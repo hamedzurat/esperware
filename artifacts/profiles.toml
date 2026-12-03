@@ -1,153 +1,293 @@
-# Build profiles for the dataset binaries (see build_dataset.py).
-# Add a profile only if it changes what Ghidra decompiles, not just the bytes.
-# "distro" = the flags Linux distributions (Debian, Fedora, Arch, ...) build their packages with.
-
-# Put before every profile's flags; a profile's own flags override these.
-# Compilers are built with different defaults per distro (Ubuntu turns on PIE, stack
-# protector, FORTIFY and CET; Arch only some). Stating every default here makes a
-# profile mean the same thing on every machine.
+# Focused profiles for learning how source and compiler options affect machine
+# code and Ghidra's recovered pseudocode. Add a profile only with a matching
+# example that makes its option visible.
+#
+# These common flags remove distro defaults that would otherwise obscure the
+# option being studied. Profiles override them where needed.
 common = [
-    "-march=x86-64", "-mtune=generic",
-    "-fno-pie", "-no-pie",
-    "-fno-stack-protector", "-fno-stack-clash-protection",
-    "-U_FORTIFY_SOURCE", "-fcf-protection=none",
+  "-march=x86-64",
+  "-mtune=generic",
+  "-fno-pie",
+  "-no-pie",
+  "-fno-stack-protector",
+  "-fno-stack-clash-protection",
+  "-U_FORTIFY_SOURCE",
+  "-fcf-protection=none",
+  "-ffp-contract=off",
 ]
 
-# gcc
-# different optimization levels
 [[profile]]
 name = "gcc-O0"
 cc = "gcc"
 flags = ["-O0"]
-
-[[profile]]
-name = "gcc-O1"
-cc = "gcc"
-flags = ["-O1"]
-
-[[profile]]
-name = "gcc-O2"
-cc = "gcc"
-flags = ["-O2"]
-
-[[profile]]
-name = "gcc-O3"
-cc = "gcc"
-flags = ["-O3"]
-
-[[profile]]
-name = "gcc-Oz"
-cc = "gcc"
-flags = ["-Oz"]
-
-
-# SIMD
-[[profile]]
-name = "gcc-O0-v1"
-cc = "gcc"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64"]
-
-[[profile]]
-name = "gcc-O0-v2"
-cc = "gcc"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v2"]
-
-[[profile]]
-name = "gcc-O0-v3"
-cc = "gcc"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v3"]
-
-[[profile]]
-name = "gcc-O0-v4"
-cc = "gcc"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v4"]
-
-[[profile]]
-name = "gcc-O3-v1"
-cc = "gcc"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64"]
-
-[[profile]]
-name = "gcc-O3-v2"
-cc = "gcc"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v2"]
-
-[[profile]]
-name = "gcc-O3-v3"
-cc = "gcc"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v3"]
-
-[[profile]]
-name = "gcc-O3-v4"
-cc = "gcc"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v4"]
-
-
-# clang
-# different optimization levels
 [[profile]]
 name = "clang-O0"
 cc = "clang"
 flags = ["-O0"]
-
+[[profile]]
+name = "gcc-O1"
+cc = "gcc"
+flags = ["-O1"]
 [[profile]]
 name = "clang-O1"
 cc = "clang"
 flags = ["-O1"]
-
+[[profile]]
+name = "gcc-O1-noinline"
+cc = "gcc"
+flags = ["-O1", "-fno-inline"]
+[[profile]]
+name = "gcc-O2"
+cc = "gcc"
+flags = ["-O2"]
 [[profile]]
 name = "clang-O2"
 cc = "clang"
 flags = ["-O2"]
-
+[[profile]]
+name = "gcc-O3"
+cc = "gcc"
+flags = ["-O3"]
 [[profile]]
 name = "clang-O3"
 cc = "clang"
 flags = ["-O3"]
-
+[[profile]]
+name = "gcc-Os"
+cc = "gcc"
+flags = ["-Os"]
+[[profile]]
+name = "clang-Os"
+cc = "clang"
+flags = ["-Os"]
+[[profile]]
+name = "gcc-Oz"
+cc = "gcc"
+flags = ["-Oz"]
 [[profile]]
 name = "clang-Oz"
 cc = "clang"
 flags = ["-Oz"]
 
-
-# SIMD
+# Switch lowering is only observable in switch-lowering.c.
 [[profile]]
-name = "clang-O0-v1"
+name = "gcc-O2-no-jump-tables"
+cc = "gcc"
+flags = ["-O2", "-fno-jump-tables"]
+[[profile]]
+name = "clang-O2-no-jump-tables"
 cc = "clang"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64"]
+flags = ["-O2", "-fno-jump-tables"]
+
+# Make optimizer decisions visible with source that gives them an opportunity.
+[[profile]]
+name = "gcc-O2-no-inline"
+cc = "gcc"
+flags = ["-O2", "-fno-inline"]
+[[profile]]
+name = "clang-O2-no-inline"
+cc = "clang"
+flags = ["-O2", "-fno-inline"]
+[[profile]]
+name = "gcc-O2-no-vectorize"
+cc = "gcc"
+flags = ["-O2", "-fno-tree-vectorize"]
+[[profile]]
+name = "clang-O2-no-vectorize"
+cc = "clang"
+flags = ["-O2", "-fno-vectorize", "-fno-slp-vectorize"]
+[[profile]]
+name = "gcc-O2-avx2"
+cc = "gcc"
+flags = ["-O2", "-mavx2"]
+[[profile]]
+name = "gcc-O2-avx512"
+cc = "gcc"
+flags = ["-O2", "-mavx512f", "-mprefer-vector-width=512"]
+[[profile]]
+name = "clang-O2-avx2"
+cc = "clang"
+flags = ["-O2", "-mavx2"]
+[[profile]]
+name = "clang-O2-avx512"
+cc = "clang"
+flags = ["-O2", "-mavx512f", "-mprefer-vector-width=512"]
+[[profile]]
+name = "gcc-O2-no-plt"
+cc = "gcc"
+flags = ["-O2", "-fno-plt"]
+[[profile]]
+name = "clang-O2-no-plt"
+cc = "clang"
+flags = ["-O2", "-fno-plt"]
+[[profile]]
+name = "gcc-O2-popcnt"
+cc = "gcc"
+flags = ["-O2", "-mpopcnt"]
+[[profile]]
+name = "clang-O2-popcnt"
+cc = "clang"
+flags = ["-O2", "-mpopcnt"]
+[[profile]]
+name = "gcc-O2-bmi"
+cc = "gcc"
+flags = ["-O2", "-mbmi"]
+[[profile]]
+name = "clang-O2-bmi"
+cc = "clang"
+flags = ["-O2", "-mbmi"]
+[[profile]]
+name = "gcc-O2-frame-pointer"
+cc = "gcc"
+flags = ["-O2", "-fno-omit-frame-pointer"]
+[[profile]]
+name = "clang-O2-frame-pointer"
+cc = "clang"
+flags = ["-O2", "-fno-omit-frame-pointer"]
+
+# Hardening and link-time transformations need matching stack and multi-file
+# examples; they are not useful on the switch or loop examples.
+[[profile]]
+name = "gcc-O2-stack-protector"
+cc = "gcc"
+flags = ["-O2", "-fstack-protector-strong"]
+[[profile]]
+name = "clang-O2-stack-protector"
+cc = "clang"
+flags = ["-O2", "-fstack-protector-strong"]
+[[profile]]
+name = "gcc-O2-cet"
+cc = "gcc"
+flags = ["-O2", "-fcf-protection=full"]
+[[profile]]
+name = "clang-O2-cet"
+cc = "clang"
+flags = ["-O2", "-fcf-protection=full"]
+[[profile]]
+name = "gcc-O2-x87"
+cc = "gcc"
+flags = ["-O2", "-mfpmath=387"]
+[[profile]]
+name = "gcc-O2-lto"
+cc = "gcc"
+flags = ["-O2", "-flto"]
+[[profile]]
+name = "clang-O2-lto"
+cc = "clang"
+flags = ["-O2", "-flto"]
+[[profile]]
+name = "gcc-O2-pie"
+cc = "gcc"
+flags = ["-O2", "-fpie", "-pie"]
+[[profile]]
+name = "clang-O2-pie"
+cc = "clang"
+flags = ["-O2", "-fpie", "-pie"]
+[[profile]]
+name = "gcc-O2-fast-math"
+cc = "gcc"
+flags = ["-O2", "-ffast-math", "-ffp-contract=fast"]
+[[profile]]
+name = "clang-O2-fast-math"
+cc = "clang"
+flags = ["-O2", "-ffast-math", "-ffp-contract=fast"]
+
+# AVX, AVX2, and FMA are separate ISA/FP changes; the generic x86-64 baseline
+# remains SSE2. The source must contain matching float or integer loops.
+[[profile]]
+name = "gcc-O2-avx"
+cc = "gcc"
+flags = ["-O2", "-mavx"]
+[[profile]]
+name = "clang-O2-avx"
+cc = "clang"
+flags = ["-O2", "-mavx"]
+[[profile]]
+name = "gcc-O2-avx2-fma"
+cc = "gcc"
+flags = ["-O2", "-mavx2", "-mfma", "-ffp-contract=fast"]
+[[profile]]
+name = "clang-O2-avx2-fma"
+cc = "clang"
+flags = ["-O2", "-mavx2", "-mfma", "-ffp-contract=fast"]
+
+# Loop shape, call boundary, compiler idiom, and data layout studies.
+[[profile]]
+name = "gcc-O2-no-sibling-calls"
+cc = "gcc"
+flags = ["-O2", "-fno-optimize-sibling-calls"]
+[[profile]]
+name = "clang-O2-no-sibling-calls"
+cc = "clang"
+flags = ["-O2", "-fno-optimize-sibling-calls"]
+[[profile]]
+name = "gcc-O2-unroll"
+cc = "gcc"
+flags = ["-O2", "-funroll-loops"]
+[[profile]]
+name = "clang-O2-no-unroll"
+cc = "clang"
+flags = ["-O2", "-fno-unroll-loops"]
+[[profile]]
+name = "gcc-O2-no-loop-patterns"
+cc = "gcc"
+flags = ["-O2", "-fno-tree-loop-distribute-patterns"]
+[[profile]]
+name = "clang-O2-no-builtin"
+cc = "clang"
+flags = ["-O2", "-fno-builtin"]
+[[profile]]
+name = "gcc-O2-pack-struct"
+cc = "gcc"
+flags = ["-O2", "-fpack-struct=1"]
+[[profile]]
+name = "clang-O2-pack-struct"
+cc = "clang"
+flags = ["-O2", "-fpack-struct=1"]
+[[profile]]
+name = "gcc-O2-short-enums"
+cc = "gcc"
+flags = ["-O2", "-fshort-enums"]
+[[profile]]
+name = "clang-O2-short-enums"
+cc = "clang"
+flags = ["-O2", "-fshort-enums"]
 
 [[profile]]
-name = "clang-O0-v2"
-cc = "clang"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v2"]
-
+name = "gcc-O0-pthread"
+cc = "gcc"
+flags = ["-O0", "-pthread"]
 [[profile]]
-name = "clang-O0-v3"
-cc = "clang"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v3"]
-
+name = "gcc-O2-pthread"
+cc = "gcc"
+flags = ["-O2", "-pthread"]
 [[profile]]
-name = "clang-O0-v4"
+name = "clang-O0-pthread"
 cc = "clang"
-flags = ["-O0", "-ftree-vectorize", "-march=x86-64-v4"]
-
+flags = ["-O0", "-pthread"]
 [[profile]]
-name = "clang-O3-v1"
+name = "clang-O2-pthread"
 cc = "clang"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64"]
+flags = ["-O2", "-pthread"]
 
+# GLib headers and libraries are resolved by pkg-config in the build script.
 [[profile]]
-name = "clang-O3-v2"
-cc = "clang"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v2"]
-
+name = "gcc-O0-glib"
+cc = "gcc"
+flags = ["-O0"]
+pkg_config = ["glib-2.0"]
 [[profile]]
-name = "clang-O3-v3"
+name = "clang-O0-glib"
 cc = "clang"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v3"]
-
+flags = ["-O0"]
+pkg_config = ["glib-2.0"]
 [[profile]]
-name = "clang-O3-v4"
+name = "gcc-O2-glib"
+cc = "gcc"
+flags = ["-O2"]
+pkg_config = ["glib-2.0"]
+[[profile]]
+name = "clang-O2-glib"
 cc = "clang"
-flags = ["-O3", "-ftree-vectorize", "-march=x86-64-v4"]
+flags = ["-O2"]
+pkg_config = ["glib-2.0"]

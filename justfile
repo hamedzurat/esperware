@@ -133,6 +133,25 @@ _launch mode binary dir fixed_port="":
 dump target:
     @python3 "{{justfile_directory()}}/artifacts/dump.py" "$1" "{{engine}}" "{{image}}"
 
+# Export initial snapshots for every dataset binary into .tmp/
+dump-all:
+    @just dump all
+
+# Format C and C++ sources and headers under artifacts/codes/
+format-codes:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v fd >/dev/null || { echo "fd is required" >&2; exit 2; }
+    command -v clang-format >/dev/null || { echo "clang-format is required" >&2; exit 2; }
+    codes_dir="{{justfile_directory()}}/artifacts/codes"
+    count=0
+    while IFS= read -r -d '' file; do
+        printf 'Formatting %s\n' "$file"
+        clang-format -i "$file"
+        ((count += 1))
+    done < <(fd -0 -e c -e h -e cpp -e hpp . "$codes_dir")
+    printf 'Formatted %d file(s).\n' "$count"
+
 # Stop a running container and wait for its name to become reusable
 stop port="8765":
     #!/usr/bin/env bash

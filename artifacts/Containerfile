@@ -14,18 +14,20 @@ ARG DATE=2026/11/24
 
 # The archive is slow; without --disable-download-timeout pacman gives up after 10 s.
 RUN echo "Server = https://archive.archlinux.org/repos/${DATE}/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist \
- && pacman -Syyuu --noconfirm --disable-download-timeout \
- && pacman -S --noconfirm --needed --disable-download-timeout \
-      gcc glibc binutils \
-      clang llvm-libs libc++ libc++abi \
-      python \
- && pacman -Scc --noconfirm
+  && pacman -Syyuu --noconfirm --disable-download-timeout \
+  && pacman -S --noconfirm --needed --disable-download-timeout \
+  gcc glibc binutils \
+  clang llvm-libs libc++ libc++abi \
+  glib2 pkgconf \
+  python \
+  && pacman -Scc --noconfirm
 
 # Fail the image build if a compiler or a runtime a profile needs is missing.
 RUN gcc --version && clang --version && ld --version \
- && printf '#include <iostream>\nint main(){std::cout<<1;}\n' > /tmp/t.cpp \
- && g++ -static /tmp/t.cpp -o /tmp/a && g++ -flto /tmp/t.cpp -o /tmp/b \
- && clang++ -stdlib=libc++ /tmp/t.cpp -o /tmp/c && clang++ -flto /tmp/t.cpp -o /tmp/d \
- && /tmp/a && /tmp/b && /tmp/c && /tmp/d && rm /tmp/t.cpp /tmp/a /tmp/b /tmp/c /tmp/d
+  && pkg-config --exists glib-2.0 \
+  && printf '#include <iostream>\nint main(){std::cout<<1;}\n' > /tmp/t.cpp \
+  && g++ -static /tmp/t.cpp -o /tmp/a && g++ -flto /tmp/t.cpp -o /tmp/b \
+  && clang++ -stdlib=libc++ /tmp/t.cpp -o /tmp/c && clang++ -flto /tmp/t.cpp -o /tmp/d \
+  && /tmp/a && /tmp/b && /tmp/c && /tmp/d && rm /tmp/t.cpp /tmp/a /tmp/b /tmp/c /tmp/d
 
 WORKDIR /work
