@@ -4,8 +4,8 @@ set -euo pipefail
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 root_dir="$(cd "$script_dir/.." && pwd)"
 
-if [[ -z "${JAVA_HOME:-}" && -x "$root_dir/.local/jdk25/bin/java" ]]; then
-  export JAVA_HOME="$root_dir/.local/jdk25"
+if [[ -z "${JAVA_HOME:-}" && -x "$root_dir/.local/jdk21/bin/java" ]]; then
+  export JAVA_HOME="$root_dir/.local/jdk21"
 fi
 
 if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]]; then
@@ -13,11 +13,11 @@ if [[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/java" ]]; then
 elif command -v java >/dev/null 2>&1; then
   JAVA_CMD="$(command -v java)"
 else
-  echo "java not found; set JAVA_HOME to JDK 25+" >&2
+  echo "java not found; set JAVA_HOME to JDK 21+" >&2
   exit 2
 fi
 
-GHIDRA_DIR="${GHIDRA_INSTALL_DIR:-$root_dir/.local/ghidra_12.2_PUBLIC}"
+GHIDRA_DIR="${GHIDRA_INSTALL_DIR:-$root_dir/.local/ghidra_12.1.4_PUBLIC}"
 if [[ ! -d "$GHIDRA_DIR/Ghidra" ]]; then
   echo "GHIDRA_INSTALL_DIR invalid or missing: $GHIDRA_DIR" >&2
   exit 2
@@ -38,11 +38,9 @@ exec "$JAVA_CMD" \
   -Djava.awt.headless=true \
   -Dfile.encoding=UTF8 -Duser.country=US -Duser.language=en \
   -Xshare:off \
-  -XX:+UseCompactObjectHeaders \
   -XX:ParallelGCThreads=2 -XX:CICompilerCount=2 \
   -Xmx"${GHIDRA_HEADLESS_MAXMEM:-2G}" \
   --enable-native-access=ALL-UNNAMED \
-  --sun-misc-unsafe-memory-access=allow \
   -Dorg.slf4j.simpleLogger.logFile=System.err \
   -Dorg.slf4j.simpleLogger.defaultLogLevel=warn \
   -Dlog4j.configurationFile="$script_dir/log4j-headless.xml" \

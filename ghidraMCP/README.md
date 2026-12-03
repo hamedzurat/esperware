@@ -1,6 +1,6 @@
 # ghidraMCP internals and architecture
 
-`ghidraMCP` is a standalone headless Java application that embeds Ghidra 12.2, Jetty 12, SQLite, and the MCP Java SDK 2.1.0 inside one JVM. It runs without Swing, AWT windows, or `Xvfb`.
+`ghidraMCP` is a standalone headless Java application that embeds Ghidra 12.1.4, Jetty 12, SQLite, and the MCP Java SDK 2.1.0 inside one JVM. It runs without Swing, AWT windows, or `Xvfb`.
 
 ## Component architecture
 
@@ -58,7 +58,7 @@ Typed `ApiError` responses map `RECOVERY_REQUIRED` and `DECOMPILER_BUSY` to HTTP
 
 ## Classloader and headless boot
 
-Ghidra 12.2 requires `-Djava.system.class.loader=ghidra.GhidraClassLoader`. Because `GhidraClassLoader` delegates parent-first to `AppClassLoader`, placing server classes on the JVM `-cp` makes them unable to resolve Ghidra module classes loaded later into `GhidraClassLoader`.
+Ghidra requires `-Djava.system.class.loader=ghidra.GhidraClassLoader`. Because `GhidraClassLoader` delegates parent-first to `AppClassLoader`, placing server classes on the JVM `-cp` makes them unable to resolve Ghidra module classes loaded later into `GhidraClassLoader`.
 
 `build.gradle` splits the build into two artifacts:
 

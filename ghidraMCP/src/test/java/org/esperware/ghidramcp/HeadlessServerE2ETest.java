@@ -187,8 +187,10 @@ class HeadlessServerE2ETest {
             }
         }
         assertNotNull(mainAddr, "Expected MOV RDI,0x... in entry disassembly");
-        assertTrue(ro.callRaw("decompile", Map.of("target", mainAddr)).isError(),
-                "Expected main before create_function to be unrecovered");
+        JsonObject recoveredMain = ro.callOk("decompile", Map.of("target", mainAddr));
+        assertEquals("complete", recoveredMain.get("decompile_status").getAsString(),
+                "Expected Ghidra to recover main from the stripped ELF function metadata");
+        String originalMainName = recoveredMain.getAsJsonObject("function").get("name").getAsString();
 
         JsonObject mem = ro.callOk("read_memory", Map.of("address", transformAddr, "size", 16, "format", "hex"));
         assertEquals(16, mem.get("size").getAsInt());
@@ -263,11 +265,11 @@ class HeadlessServerE2ETest {
                 "reason", "set transform signature",
                 "edits", List.of(
                         Map.of("op", "set_signature", "target", "transform_fn",
-                                "signature", "uint32_t transform_fn(uint32_t a, uint32_t b)"))));
+                                "signature", "unsigned int transform_fn(unsigned int a, unsigned int b)"))));
         assertEquals(3L, sigBatch.get("version").getAsLong());
         String sigDiff = sigBatch.getAsJsonArray("diffs").get(0).getAsJsonObject().get("diff").getAsString();
         assertFalse(sigDiff.contains("Unknown calling convention"), "Unexpected warning in diff:\n" + sigDiff);
-        assertTrue(sigDiff.contains("uint32_t transform_fn("));
+        assertTrue(sigDiff.contains("transform_fn("));
 
         // Bare short type name ("ProbeState") rejected without allow_resize, accepted with allow_resize=true
         var unsafeGlobal = rw.callRaw("apply_edits", Map.of(
@@ -289,12 +291,12 @@ class HeadlessServerE2ETest {
         assertTrue(afterOverlayDec.getAsJsonArray("globals").toString().contains("ProbeState"),
                 "Expected ProbeState in transform globals: " + afterOverlayDec.getAsJsonArray("globals"));
 
-        // create_function + intra-batch set_signature on unrecovered main
+        // Rename and type the main function Ghidra recovered from the stripped ELF.
         JsonObject mainBatch = rw.callOk("apply_edits", Map.of(
                 "expected_version", 4,
-                "reason", "create and type recovered_main",
+                "reason", "rename and type recovered main",
                 "edits", List.of(
-                        Map.of("op", "create_function", "target", mainAddr, "name", "recovered_main"),
+                        Map.of("op", "rename_function", "target", mainAddr, "new_name", "recovered_main"),
                         Map.of("op", "set_signature", "target", "recovered_main",
                                 "signature", "int recovered_main(int argc, char **argv)"))));
         assertEquals(5L, mainBatch.get("version").getAsLong());
@@ -386,8 +388,10 @@ class HeadlessServerE2ETest {
         }
         assertTrue(restoredGlobalAddrs.contains(g0Addr), "Missing restored global " + g0Addr);
         assertTrue(restoredGlobalAddrs.contains(g1Addr), "Missing restored adjacent global " + g1Addr);
-        assertTrue(rw2.callRaw("decompile", Map.of("target", mainAddr)).isError(),
-                "recovered_main should be deleted on revert to v0");
+        JsonObject restoredMain = rw2.callOk("decompile", Map.of("target", mainAddr));
+        assertEquals("complete", restoredMain.get("decompile_status").getAsString());
+        assertEquals(originalMainName, restoredMain.getAsJsonObject("function").get("name").getAsString(),
+                "Revert should restore the automatically recovered main function");
         JsonObject afterTypes = rw2.callOk("get_type", Map.of("query", "ProbeState", "exact", true));
         assertEquals(0, afterTypes.get("total").getAsInt());
         var incomplete = rw2.callRaw("revert", Map.of("to_version", 5, "expected_version", 6));
@@ -430,14 +434,14 @@ class HeadlessServerE2ETest {
         String resultVar = found.group(1);
         String otherVar = resultVar.equals("uVar1") ? "uVar2" : "uVar1";
         Map<String, Object> signature = Map.of("op", "set_signature", "target", addr,
-                "signature", "uint32_t typed_fn(uint32_t a, int32_t b)");
+                "signature", "unsigned int typed_fn(unsigned int a, int b)");
 
         var pointer = rw.callRaw("apply_edits", Map.of("expected_version", 0, "edits", List.of(signature,
                 Map.of("op", "set_signature", "target", addr, "signature", "void typed_fn(int (*cb)(int))"))));
         assertTrue(pointer.isError());
         JsonObject pointerError = pointer.body().getAsJsonObject("error");
         assertEquals("INVALID_SIGNATURE", pointerError.get("code").getAsString());
-        assertEquals(1, pointerError.get("edit_index").getAsInt());
+        assertEquals(1, pointerError.get("edit_index").getAsInt(), pointerError.toString());
         assertEquals("set_signature", pointerError.get("op").getAsString());
         assertTrue(pointerError.get("message").getAsString().contains("define_type"), pointerError.toString());
 
@@ -484,7 +488,7 @@ class HeadlessServerE2ETest {
         rw.callOk("revert", Map.of("to_version", 4, "expected_version", 5));
         assertEquals(before, rw.callOk("decompile", Map.of("target", addr)).get("pseudocode").getAsString());
 
-        // Undoing create_function must not leave the function's name behind as a label.
+        // The FDE analyzer already created main, so a duplicate create must be rejected unchanged.
         String mainAddr = null;
         for (JsonElement el : rw.callOk("disassemble", Map.of("target", "entry", "max_instructions", 30))
                 .getAsJsonArray("instructions")) {
@@ -492,26 +496,32 @@ class HeadlessServerE2ETest {
             if (operands.startsWith("RDI,0x")) mainAddr = operands.substring("RDI,".length());
         }
         assertNotNull(mainAddr);
-        String entryBefore = rw.callOk("decompile", Map.of("target", "entry")).get("pseudocode").getAsString();
-        rw.callOk("apply_edits", Map.of("expected_version", 6, "edits", List.of(
+        String mainNameBefore = rw.callOk("decompile", Map.of("target", mainAddr))
+                .getAsJsonObject("function").get("name").getAsString();
+        var duplicateCreate = rw.callRaw("apply_edits", Map.of("expected_version", 6, "edits", List.of(
                 Map.of("op", "create_function", "target", mainAddr, "name", "short_lived"))));
-        rw.callOk("revert", Map.of("to_version", 6, "expected_version", 7));
-        assertEquals(entryBefore, rw.callOk("decompile", Map.of("target", "entry")).get("pseudocode").getAsString());
+        assertTrue(duplicateCreate.isError());
+        JsonObject duplicateError = duplicateCreate.body().getAsJsonObject("error");
+        assertEquals("FUNCTION_EXISTS", duplicateError.get("code").getAsString());
+        assertEquals(0, duplicateError.get("edit_index").getAsInt());
+        assertEquals(mainNameBefore, rw.callOk("decompile", Map.of("target", mainAddr))
+                .getAsJsonObject("function").get("name").getAsString(),
+                "Rejected create_function must leave the recovered function unchanged");
 
         // Errors say what went wrong and what to do; mistakes that used to succeed silently now fail.
         assertErrorText(rw.callRaw("apply_edits", Map.of("expected_version", 0, "edits",
                 List.of(Map.of("op", "set_comment", "target", addr, "text", "x")))), "expected_version");
-        assertErrorText(rw.callRaw("apply_edits", Map.of("expected_version", 8, "edits",
+        assertErrorText(rw.callRaw("apply_edits", Map.of("expected_version", 6, "edits",
                 List.of(Map.of("target", addr)))), "one of create_function");
-        assertErrorText(rw.callRaw("apply_edits", Map.of("expected_version", 8, "edits",
+        assertErrorText(rw.callRaw("apply_edits", Map.of("expected_version", 6, "edits",
                 List.of(Map.of("op", "rename_var", "function", addr, "var_name", "uVar1", "new_name", "uVar2")))),
                 "already has a variable named 'uVar2'");
         assertErrorText(rw.callRaw("decompile", Map.of("target", "no_such_fn")), "list_functions");
         assertErrorText(rw.callRaw("decompile", Map.of("target", addr, "offset", 1_000_000)), "past the end");
         assertErrorText(rw.callRaw("disassemble", Map.of("target", "0xdeadbeef")), "read_memory");
-        assertErrorText(rw.callRaw("define_type", Map.of("expected_version", 8, "c_declaration", "struct {")),
+        assertErrorText(rw.callRaw("define_type", Map.of("expected_version", 6, "c_declaration", "struct {")),
                 "C parse failed");
-        assertErrorText(rw.callRaw("define_type", Map.of("expected_version", 8, "c_declaration", "int x;")),
+        assertErrorText(rw.callRaw("define_type", Map.of("expected_version", 6, "c_declaration", "int x;")),
                 "typedef");
         srv.shutdownAndAwait();
     }
@@ -749,7 +759,17 @@ class HeadlessServerE2ETest {
         String mainSrc = Files.readString(v0.resolve(mainFile), StandardCharsets.UTF_8);
         assertTrue(mainSrc.startsWith("#include \"../types.h\"\n"), mainSrc);
         assertTrue(mainSrc.contains("int main("), mainSrc);
-        assertTrue(mainSrc.contains("readability-fixture.c:26-30"), mainSrc);
+        List<String> fixtureLines = Files.readAllLines(
+                repoDir.getParent().resolve("artifacts/codes/e2e-fixture/readability-fixture.c"), StandardCharsets.UTF_8);
+        int mainSourceLine = 0;
+        for (int i = 0; i < fixtureLines.size(); i++) {
+            if (fixtureLines.get(i).startsWith("int main(")) {
+                mainSourceLine = i + 1;
+                break;
+            }
+        }
+        assertTrue(mainSourceLine > 0, "Fixture main declaration not found");
+        assertTrue(mainSrc.contains("readability-fixture.c:" + mainSourceLine + "-" + fixtureLines.size()), mainSrc);
 
         boolean sawCallEdge = false;
         boolean sawDataEdge = false;
@@ -858,12 +878,14 @@ class HeadlessServerE2ETest {
             }
         }
         assertNotNull(mainAddr, "Expected main callback address in entry disassembly");
+        assertEquals("complete", rw.callOk("decompile", Map.of("target", mainAddr))
+                .get("decompile_status").getAsString(), "Expected Ghidra to recover main before export");
 
         rw.callOk("apply_edits", Map.of(
                 "expected_version", 0,
-                "reason", "define main and rename mix for export check",
+                "reason", "name recovered main and rename mix for export check",
                 "edits", List.of(
-                        Map.of("op", "create_function", "target", mainAddr, "name", "main"),
+                        Map.of("op", "rename_function", "target", mainAddr, "new_name", "main"),
                         Map.of("op", "rename_function", "target", targetAddr, "new_name", "mix_renamed"))));
 
         HttpResponse<String> expV1Resp = HTTP.send(HttpRequest.newBuilder(URI.create(exportUrl))

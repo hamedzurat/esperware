@@ -1,6 +1,6 @@
 # Esperware
 
-Headless Ghidra 12.2 MCP server with versioned edits, read-only subagent endpoints, and a SvelteKit WebUI.
+Headless Ghidra 12.1.4 MCP server with versioned edits, read-only subagent endpoints, and a SvelteKit WebUI.
 
 ## Repository layout
 
@@ -70,7 +70,7 @@ Pass `CONTAINER_ENGINE=docker` before any `just` command to use Docker instead o
 
 ## Run locally without a container
 
-Requires JDK 25 and Ghidra 12.2 (`GHIDRA_INSTALL_DIR` or `ghidraMCP/.local/ghidra_12.2_PUBLIC`):
+Requires JDK 21 and Ghidra 12.1.4 (`GHIDRA_INSTALL_DIR` or `ghidraMCP/.local/ghidra_12.1.4_PUBLIC`):
 
 ```sh
 cd ghidraMCP

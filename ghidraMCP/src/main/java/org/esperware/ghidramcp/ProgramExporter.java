@@ -282,7 +282,9 @@ final class ProgramExporter {
             AddressSetView body, SourceMapEntry entry, Map<String, SourceMapEntry> seen) {
         if (entry == null) return;
         AddressRange range = entry.getRange();
-        boolean matches = range != null ? body.intersects(range) : body.contains(entry.getBaseAddress());
+        boolean matches = range != null
+                ? body.intersects(range.getMinAddress(), range.getMaxAddress())
+                : body.contains(entry.getBaseAddress());
         if (!matches) return;
         String file = sourceFilePath(entry.getSourceFile());
         String key = entry.getBaseAddress() + "\0" + entry.getLineNumber() + "\0" + (file == null ? "" : file);
@@ -319,7 +321,8 @@ final class ProgramExporter {
 
     private static void writeTypesHeader(Program program, Path outFile) throws Exception {
         try (Writer w = Files.newBufferedWriter(outFile, StandardCharsets.UTF_8)) {
-            new DataTypeWriter(program.getDataTypeManager(), w).write(TaskMonitor.DUMMY);
+            new DataTypeWriter(program.getDataTypeManager(), w)
+                    .write(program.getDataTypeManager(), TaskMonitor.DUMMY);
         }
         if (Files.readString(outFile, StandardCharsets.UTF_8).isBlank()) {
             Files.writeString(outFile, "/* No program-defined data types */\n", StandardCharsets.UTF_8);

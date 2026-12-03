@@ -10,14 +10,14 @@ def ghidraInstallDir = providers.gradleProperty('GHIDRA_INSTALL_DIR')
         .orNull
 
 if (!ghidraInstallDir) {
-    def localGhidra = file('.local/ghidra_12.2_PUBLIC')
+    def localGhidra = file('.local/ghidra_12.1.4_PUBLIC')
     if (localGhidra.isDirectory()) {
         ghidraInstallDir = localGhidra.absolutePath
     }
 }
 
 if (!ghidraInstallDir) {
-    throw new GradleException('Set GHIDRA_INSTALL_DIR to a Ghidra 12.2 installation directory.')
+    throw new GradleException('Set GHIDRA_INSTALL_DIR to a Ghidra 12.1.4 installation directory.')
 }
 
 def ghidraHome = file(ghidraInstallDir)
@@ -26,8 +26,8 @@ if (!new File(ghidraHome, 'Ghidra').isDirectory()) {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 repositories {
@@ -50,7 +50,7 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 25
+    options.release = 21
     options.encoding = 'UTF-8'
 }
 
