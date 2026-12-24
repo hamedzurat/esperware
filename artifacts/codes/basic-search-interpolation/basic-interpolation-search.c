@@ -1,8 +1,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast probe arithmetic, clamping, loop vs recursion, and fallback.
-size_t interp_search_u64_probe(const int32_t *arr, size_t count, int32_t target) {
+// Variants contrast probe arithmetic, clamping, loop vs recursion, and
+// fallback.
+size_t interp_search_u64_probe(const int32_t *arr, size_t count,
+                               int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -25,7 +27,8 @@ size_t interp_search_u64_probe(const int32_t *arr, size_t count, int32_t target)
   return count;
 }
 
-size_t interp_search_fixed_q16(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_fixed_q16(const int32_t *arr, size_t count,
+                               int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -49,7 +52,8 @@ size_t interp_search_fixed_q16(const int32_t *arr, size_t count, int32_t target)
   return count;
 }
 
-size_t interp_search_clamped_mid(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_clamped_mid(const int32_t *arr, size_t count,
+                                 int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -74,13 +78,14 @@ size_t interp_search_clamped_mid(const int32_t *arr, size_t count, int32_t targe
   return count;
 }
 
-size_t interp_search_linear_fallback(const int32_t *arr, size_t count, int32_t target,
-                                     size_t threshold) {
+size_t interp_search_linear_fallback(const int32_t *arr, size_t count,
+                                     int32_t target, size_t threshold) {
   if (count == 0)
     return 0;
   size_t lo = 0;
   size_t hi = count - 1;
-  while (lo <= hi && (hi - lo) > threshold && target >= arr[lo] && target <= arr[hi]) {
+  while (lo <= hi && (hi - lo) > threshold && target >= arr[lo] &&
+         target <= arr[hi]) {
     if (arr[lo] == arr[hi])
       return (arr[lo] == target) ? lo : count;
     uint64_t num = (uint64_t)((int64_t)target - (int64_t)arr[lo]);
@@ -102,7 +107,8 @@ size_t interp_search_linear_fallback(const int32_t *arr, size_t count, int32_t t
   return count;
 }
 
-size_t interp_search_binary_fallback(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_binary_fallback(const int32_t *arr, size_t count,
+                                     int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -130,8 +136,8 @@ size_t interp_search_binary_fallback(const int32_t *arr, size_t count, int32_t t
   return count;
 }
 
-size_t interp_search_recursive(const int32_t *arr, size_t count, size_t lo, size_t hi,
-                               int32_t target) {
+size_t interp_search_recursive(const int32_t *arr, size_t count, size_t lo,
+                               size_t hi, int32_t target) {
   if (count == 0 || lo > hi || target < arr[lo] || target > arr[hi])
     return count;
   if (arr[lo] == arr[hi])
@@ -148,7 +154,8 @@ size_t interp_search_recursive(const int32_t *arr, size_t count, size_t lo, size
   return count;
 }
 
-size_t interp_search_lower_bound(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_lower_bound(const int32_t *arr, size_t count,
+                                 int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -171,7 +178,8 @@ size_t interp_search_lower_bound(const int32_t *arr, size_t count, int32_t targe
   return (target <= arr[lo]) ? lo : count;
 }
 
-size_t interp_search_two_segment(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_two_segment(const int32_t *arr, size_t count,
+                                 int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -199,7 +207,8 @@ size_t interp_search_two_segment(const int32_t *arr, size_t count, int32_t targe
   return count;
 }
 
-size_t interp_search_unsigned_keys(const uint32_t *arr, size_t count, uint32_t target) {
+size_t interp_search_unsigned_keys(const uint32_t *arr, size_t count,
+                                   uint32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -222,7 +231,8 @@ size_t interp_search_unsigned_keys(const uint32_t *arr, size_t count, uint32_t t
   return count;
 }
 
-size_t interp_search_branchless_update(const int32_t *arr, size_t count, int32_t target) {
+size_t interp_search_branchless_update(const int32_t *arr, size_t count,
+                                       int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;
@@ -244,7 +254,8 @@ size_t interp_search_branchless_update(const int32_t *arr, size_t count, int32_t
   return count;
 }
 
-unsigned interp_search_step_count(const int32_t *arr, size_t count, int32_t target) {
+unsigned interp_search_step_count(const int32_t *arr, size_t count,
+                                  int32_t target) {
   if (count == 0)
     return 0;
   size_t lo = 0;

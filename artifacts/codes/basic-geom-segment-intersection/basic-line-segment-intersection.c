@@ -84,8 +84,7 @@ int segments_intersect_branchless(Segment2i s1, Segment2i s2) {
 }
 
 int segments_parallel_overlap(Segment2i s1, Segment2i s2) {
-  if (orient_sign(s1.a, s1.b, s2.a) != 0 ||
-      orient_sign(s1.a, s1.b, s2.b) != 0)
+  if (orient_sign(s1.a, s1.b, s2.a) != 0 || orient_sign(s1.a, s1.b, s2.b) != 0)
     return 0;
   int32_t s1_minx = s1.a.x < s1.b.x ? s1.a.x : s1.b.x;
   int32_t s1_maxx = s1.a.x > s1.b.x ? s1.a.x : s1.b.x;

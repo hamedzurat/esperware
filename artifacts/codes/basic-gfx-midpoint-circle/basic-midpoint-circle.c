@@ -6,7 +6,8 @@ typedef struct Point {
   int32_t y;
 } Point;
 
-// Variants contrast decision updates, octant symmetry writes, fills, and output layout.
+// Variants contrast decision updates, octant symmetry writes, fills, and output
+// layout.
 static uint32_t plot_clipped(uint8_t *grid, size_t w, size_t h, int32_t x,
                              int32_t y, uint8_t val) {
   if (x >= 0 && y >= 0 && (size_t)x < w && (size_t)y < h) {
@@ -151,12 +152,21 @@ uint32_t circle_midpoint_row_ptrs(uint8_t *grid, size_t w, size_t h, int32_t cx,
     uint8_t *rm_y = grid + (size_t)(cy - y) * w + (size_t)cx;
     uint8_t *rp_x = grid + (size_t)(cy + x) * w + (size_t)cx;
     uint8_t *rm_x = grid + (size_t)(cy - x) * w + (size_t)cx;
-    rp_y[x] = 6u; rp_y[-x] = 6u;
-    rm_y[x] = 6u; rm_y[-x] = 6u;
-    rp_x[y] = 6u; rp_x[-y] = 6u;
-    rm_x[y] = 6u; rm_x[-y] = 6u;
+    rp_y[x] = 6u;
+    rp_y[-x] = 6u;
+    rm_y[x] = 6u;
+    rm_y[-x] = 6u;
+    rp_x[y] = 6u;
+    rp_x[-y] = 6u;
+    rm_x[y] = 6u;
+    rm_x[-y] = 6u;
     count += 8u;
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return count;
@@ -166,8 +176,10 @@ static uint32_t hline(uint8_t *grid, size_t w, size_t h, int32_t x0, int32_t x1,
                       int32_t y, uint8_t val) {
   if (y < 0 || (size_t)y >= h)
     return 0u;
-  if (x0 < 0) x0 = 0;
-  if ((size_t)x1 >= w) x1 = (int32_t)w - 1;
+  if (x0 < 0)
+    x0 = 0;
+  if ((size_t)x1 >= w)
+    x1 = (int32_t)w - 1;
   uint32_t n = 0;
   uint8_t *row = grid + (size_t)y * w;
   for (int32_t x = x0; x <= x1; ++x) {
@@ -188,7 +200,12 @@ uint32_t circle_filled_scanlines(uint8_t *grid, size_t w, size_t h, int32_t cx,
     count += hline(grid, w, h, cx - x, cx + x, cy - y, 7u);
     count += hline(grid, w, h, cx - y, cx + y, cy + x, 7u);
     count += hline(grid, w, h, cx - y, cx + y, cy - x, 7u);
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return count;
@@ -213,7 +230,12 @@ uint32_t circle_filled_no_overlap(uint8_t *grid, size_t w, size_t h, int32_t cx,
       count += hline(grid, w, h, cx - x, cx + x, cy - y, 8u);
       prev_y = y;
     }
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return count;
@@ -244,7 +266,12 @@ size_t circle_octant_record_aos(Point *out, size_t cap, int32_t r) {
     out[n].x = x;
     out[n].y = y;
     n += 1u;
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return n;
@@ -260,7 +287,12 @@ size_t circle_octant_record_soa(int32_t *xs, int32_t *ys, size_t cap,
     xs[n] = x;
     ys[n] = y;
     n += 1u;
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return n;
@@ -273,7 +305,12 @@ uint32_t circle_midpoint_checksum(int32_t cx, int32_t cy, int32_t r) {
   uint32_t acc = 0;
   while (x <= y) {
     acc = acc * 17u + (uint32_t)(cx + x + 64) + (uint32_t)(cy + y + 64) * 3u;
-    if (d < 0) { d += 2 * x + 3; } else { d += 2 * (x - y) + 5; y -= 1; }
+    if (d < 0) {
+      d += 2 * x + 3;
+    } else {
+      d += 2 * (x - y) + 5;
+      y -= 1;
+    }
     x += 1;
   }
   return acc;

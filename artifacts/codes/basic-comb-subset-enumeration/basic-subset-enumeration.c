@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Subset enumeration variants contrasting bitmasks, Gray order, Gosper's hack, and recursion.
+// Subset enumeration variants contrasting bitmasks, Gray order, Gosper's hack,
+// and recursion.
 uint32_t subsets_bitmask_loop(const uint32_t *items, uint32_t n) {
   uint32_t limit = 1u << n;
   uint32_t acc = 0;
@@ -199,7 +200,8 @@ uint32_t subsets_explicit_stack(const uint32_t *items, uint32_t n) {
   return acc;
 }
 
-uint32_t subsets_count_sum_eq(const uint32_t *items, uint32_t n, uint32_t target) {
+uint32_t subsets_count_sum_eq(const uint32_t *items, uint32_t n,
+                              uint32_t target) {
   uint32_t limit = 1u << n;
   uint32_t hits = 0;
   for (uint32_t mask = 0; mask < limit; ++mask) {
@@ -213,8 +215,8 @@ uint32_t subsets_count_sum_eq(const uint32_t *items, uint32_t n, uint32_t target
   return hits;
 }
 
-static uint32_t subsets_cap_go(const uint32_t *items, uint32_t n,
-                               uint32_t idx, uint32_t sum, uint32_t cap) {
+static uint32_t subsets_cap_go(const uint32_t *items, uint32_t n, uint32_t idx,
+                               uint32_t sum, uint32_t cap) {
   if (sum > cap)
     return 0u;
   if (idx == n)
@@ -224,7 +226,8 @@ static uint32_t subsets_cap_go(const uint32_t *items, uint32_t n,
   return a > b ? a : b;
 }
 
-uint32_t subsets_max_bounded_sum(const uint32_t *items, uint32_t n, uint32_t cap) {
+uint32_t subsets_max_bounded_sum(const uint32_t *items, uint32_t n,
+                                 uint32_t cap) {
   return subsets_cap_go(items, n, 0u, 0u, cap);
 }
 
@@ -247,6 +250,7 @@ int main(int argc, char **argv) {
   acc ^= subsets_k_iterative(items, n, k);
   acc += subsets_explicit_stack(items, n);
   acc ^= subsets_count_sum_eq(items, n, 20u + ((uint32_t)(unsigned)argc & 7u));
-  acc += subsets_max_bounded_sum(items, n, 25u + ((uint32_t)(unsigned)argc & 7u));
+  acc +=
+      subsets_max_bounded_sum(items, n, 25u + ((uint32_t)(unsigned)argc & 7u));
   return (int)((acc + (uint32_t)(unsigned char)argv[0][0]) & 0x7fu);
 }

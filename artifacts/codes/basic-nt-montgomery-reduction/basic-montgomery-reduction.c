@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast REDC branchy vs masked, multi-limb SOS/CIOS, inverse, and modexp.
+// Variants contrast REDC branchy vs masked, multi-limb SOS/CIOS, inverse, and
+// modexp.
 uint32_t mont_ninv_u32_newton(uint32_t mod) {
   uint32_t inv = 1u;
   for (unsigned i = 0u; i < 5u; ++i)
@@ -133,7 +134,8 @@ static uint32_t mont_r2_mod(uint32_t mod) {
 
 uint32_t mont_to_space_u32(uint32_t a, uint32_t mod, uint32_t ninv) {
   uint32_t r2 = mont_r2_mod(mod);
-  return mont_redc_u32_branchless((uint64_t)(a % mod) * (uint64_t)r2, mod, ninv);
+  return mont_redc_u32_branchless((uint64_t)(a % mod) * (uint64_t)r2, mod,
+                                  ninv);
 }
 
 uint32_t mont_from_space_u32(uint32_t a_mont, uint32_t mod, uint32_t ninv) {
@@ -166,8 +168,10 @@ uint32_t mont_powmod_u32_ladder(uint32_t base, uint32_t exp, uint32_t mod) {
     uint32_t mask = 0u - bit;
     uint32_t x0 = (r1 & mask) | (r0 & ~mask);
     uint32_t x1 = (r0 & mask) | (r1 & ~mask);
-    uint32_t prod = mont_redc_u32_branchless((uint64_t)x0 * (uint64_t)x1, mod, ninv);
-    uint32_t sq = mont_redc_u32_branchless((uint64_t)x0 * (uint64_t)x0, mod, ninv);
+    uint32_t prod =
+        mont_redc_u32_branchless((uint64_t)x0 * (uint64_t)x1, mod, ninv);
+    uint32_t sq =
+        mont_redc_u32_branchless((uint64_t)x0 * (uint64_t)x0, mod, ninv);
     r0 = (prod & mask) | (sq & ~mask);
     r1 = (sq & mask) | (prod & ~mask);
   }
@@ -184,15 +188,13 @@ int main(int argc, char **argv) {
   uint32_t ninv_euclid = mont_ninv_u32_ext_euclid(mod);
   uint32_t ninv16 = ninv & 0xffffu;
   uint64_t t = (uint64_t)a * (uint64_t)b;
-  uint32_t mix = ninv ^ ninv_euclid ^
-                 mont_redc_u32_branch(t, mod, ninv) ^
-                 mont_redc_u32_branchless(t, mod, ninv) ^
-                 mont_redc_u32_bit_by_bit(a, b, mod) ^
-                 mont_redc_u32_sos_words(a, b, mod, ninv16) ^
-                 mont_redc_u32_cios_words(a, b, mod, ninv16) ^
-                 mont_to_space_u32(a, mod, ninv) ^
-                 mont_from_space_u32(b, mod, ninv) ^
-                 mont_powmod_u32_binary(a, exp, mod) ^
-                 mont_powmod_u32_ladder(a, exp, mod);
+  uint32_t mix =
+      ninv ^ ninv_euclid ^ mont_redc_u32_branch(t, mod, ninv) ^
+      mont_redc_u32_branchless(t, mod, ninv) ^
+      mont_redc_u32_bit_by_bit(a, b, mod) ^
+      mont_redc_u32_sos_words(a, b, mod, ninv16) ^
+      mont_redc_u32_cios_words(a, b, mod, ninv16) ^
+      mont_to_space_u32(a, mod, ninv) ^ mont_from_space_u32(b, mod, ninv) ^
+      mont_powmod_u32_binary(a, exp, mod) ^ mont_powmod_u32_ladder(a, exp, mod);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

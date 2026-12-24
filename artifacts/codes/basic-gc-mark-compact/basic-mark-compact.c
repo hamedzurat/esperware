@@ -17,7 +17,8 @@ struct mc_break_entry {
   uint32_t length;
 };
 
-// Contrast: stack mark, prefix/bitset fwd, AoS/SoA ref update, sliding/branchless/two-finger compact, break-table lookup.
+// Contrast: stack mark, prefix/bitset fwd, AoS/SoA ref update,
+// sliding/branchless/two-finger compact, break-table lookup.
 uint32_t mc_mark_stack(struct mc_obj *heap, size_t count, uint32_t root) {
   uint32_t stack[MC_CAP];
   size_t top = 0;

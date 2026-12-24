@@ -41,11 +41,10 @@ uint32_t recip_nr_q30_fixed(uint32_t d_q30) {
 }
 
 uint32_t recip_nr_q30_lut_seed(uint32_t d_q30) {
-  const uint32_t lut[16] = {
-      2080374784u, 1953433757u, 1841100770u, 1740996401u,
-      1651249828u, 1570316827u, 1496972540u, 1430164195u,
-      1369062357u, 1312979541u, 1261296839u, 1213537806u,
-      1169270182u, 1128120780u, 1089763195u, 1053914084u};
+  const uint32_t lut[16] = {2080374784u, 1953433757u, 1841100770u, 1740996401u,
+                            1651249828u, 1570316827u, 1496972540u, 1430164195u,
+                            1369062357u, 1312979541u, 1261296839u, 1213537806u,
+                            1169270182u, 1128120780u, 1089763195u, 1053914084u};
   unsigned idx = (d_q30 >> 26u) & 0xfu;
   uint32_t x = lut[idx];
   uint64_t two = (uint64_t)2u << 30u;
@@ -189,7 +188,8 @@ uint32_t div_nr_double_unrolled(uint32_t n, uint32_t d) {
   return (uint32_t)((double)n * inv);
 }
 
-uint32_t div_nr_batch_const_divisor(const uint32_t *nums, size_t count, uint32_t d) {
+uint32_t div_nr_batch_const_divisor(const uint32_t *nums, size_t count,
+                                    uint32_t d) {
   if (d == 0u)
     return 0u;
   unsigned shift = 0u;
@@ -219,16 +219,12 @@ int main(int argc, char **argv) {
   uint32_t n_q30 = (1u << 28u) + ((base * 4093u) & 0x0fffffffu);
   uint32_t n = nums[0];
   uint32_t d = (base * 13u) % 997u + 17u;
-  uint32_t mix = recip_nr_q16_fixed(d_q16) ^
-                 recip_nr_q30_fixed(d_q30) ^
-                 recip_nr_q30_lut_seed(d_q30) ^
-                 recip_nr_q30_linear_seed(d_q30) ^
-                 recip_nr_q30_early_exit(d_q30) ^
-                 div_nr_u32_by_recip(n, d) ^
-                 div_nr_goldschmidt_q30(n_q30, d_q30) ^
-                 div_nr_double_basic(n, d) ^
-                 div_nr_double_linear_seed(n, d) ^
-                 div_nr_double_unrolled(n, d) ^
-                 div_nr_batch_const_divisor(nums, 32u, d);
+  uint32_t mix =
+      recip_nr_q16_fixed(d_q16) ^ recip_nr_q30_fixed(d_q30) ^
+      recip_nr_q30_lut_seed(d_q30) ^ recip_nr_q30_linear_seed(d_q30) ^
+      recip_nr_q30_early_exit(d_q30) ^ div_nr_u32_by_recip(n, d) ^
+      div_nr_goldschmidt_q30(n_q30, d_q30) ^ div_nr_double_basic(n, d) ^
+      div_nr_double_linear_seed(n, d) ^ div_nr_double_unrolled(n, d) ^
+      div_nr_batch_const_divisor(nums, 32u, d);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts naive 8-mul, Strassen 7-mul, Winograd 7-mul, quadrant split/join, and padded recursion.
+// Contrasts naive 8-mul, Strassen 7-mul, Winograd 7-mul, quadrant split/join,
+// and padded recursion.
 void strassen_mat_add(const int32_t *a, const int32_t *b, int32_t *out,
                       size_t n) {
   for (size_t i = 0; i < n * n; ++i)

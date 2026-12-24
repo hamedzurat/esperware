@@ -1,6 +1,7 @@
 #include <stdint.h>
 
-// Binary min-heaps contrast O(n log n) top-down push against O(n) bottom-up Floyd heapify.
+// Binary min-heaps contrast O(n log n) top-down push against O(n) bottom-up
+// Floyd heapify.
 typedef struct binary_heap {
   int32_t data[64];
   uint32_t size;

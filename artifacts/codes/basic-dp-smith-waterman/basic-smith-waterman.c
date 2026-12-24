@@ -14,7 +14,8 @@ typedef struct {
   int32_t gap_extend;
 } SwParams;
 
-// Variants contrast layout, gap model, branching, and scan order for Smith-Waterman.
+// Variants contrast layout, gap model, branching, and scan order for
+// Smith-Waterman.
 int32_t sw_score_full_table(const uint8_t *a, size_t n, const uint8_t *b,
                             size_t m, int32_t *dp) {
   size_t stride = m + 1;

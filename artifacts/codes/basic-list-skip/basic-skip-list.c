@@ -4,7 +4,8 @@
 
 #define SKIP_MAX_LEVEL 6u
 
-// Searches contrast descent shapes; updates contrast saved slots and in-place unlinking.
+// Searches contrast descent shapes; updates contrast saved slots and in-place
+// unlinking.
 struct skip_node {
   uint32_t key;
   size_t height;
@@ -26,8 +27,7 @@ size_t height_from_key_bits(uint32_t key) {
 }
 
 struct skip_node *node_create(uint32_t key, size_t height) {
-  struct skip_node *node =
-      malloc(sizeof *node + height * sizeof node->next[0]);
+  struct skip_node *node = malloc(sizeof *node + height * sizeof node->next[0]);
   if (node == NULL)
     return NULL;
   node->key = key;
@@ -157,9 +157,9 @@ int main(int argc, char **argv) {
     uint32_t key = (i * 13u + seed) % 101u;
     score += (uint64_t)contains_iterative_descent(&list, key);
     score += (uint64_t)contains_early_exit(&list, key) * 3u;
-    score += (uint64_t)contains_tail_recursive(list.head,
-                                               SKIP_MAX_LEVEL - 1u, key) *
-             5u;
+    score +=
+        (uint64_t)contains_tail_recursive(list.head, SKIP_MAX_LEVEL - 1u, key) *
+        5u;
     score += (uint64_t)contains_bottom_level_scan(&list, key) * 7u;
   }
 

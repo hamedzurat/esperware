@@ -7,8 +7,10 @@ struct csp_arc {
   uint8_t op;
 };
 
-// Variants contrast arc-revision lowering and AC-3 queue/worklist scheduling strategies.
-uint32_t revise_arc_ineq(uint16_t *domains, uint8_t xi, uint8_t xj, uint8_t op) {
+// Variants contrast arc-revision lowering and AC-3 queue/worklist scheduling
+// strategies.
+uint32_t revise_arc_ineq(uint16_t *domains, uint8_t xi, uint8_t xj,
+                         uint8_t op) {
   uint16_t di = domains[xi];
   uint16_t dj = domains[xj];
   uint16_t keep = 0u;
@@ -19,8 +21,8 @@ uint32_t revise_arc_ineq(uint16_t *domains, uint8_t xi, uint8_t xj, uint8_t op) 
     for (uint32_t b = 0; b < 12u; ++b) {
       if ((dj & (1u << b)) == 0u)
         continue;
-      if ((op == 0u && a != b) || (op == 1u && a < b) ||
-          (op == 2u && a > b) || (op == 3u && a == b)) {
+      if ((op == 0u && a != b) || (op == 1u && a < b) || (op == 2u && a > b) ||
+          (op == 3u && a == b)) {
         ok = 1u;
         break;
       }
@@ -288,7 +290,8 @@ int main(int argc, char **argv) {
   uint32_t r3 = ac3_min_domain_priority(d3, arcs, narcs);
   uint32_t r4 = ac3_fixpoint_sweep(d4, arcs, narcs);
   uint32_t r5 = ac3_bitset_worklist(d5, arcs, narcs);
-  uint32_t fc = ac3_forward_check_step(d6, arcs, narcs, 0u, (uint16_t)(1u << (seed % 6u)));
+  uint32_t fc = ac3_forward_check_step(d6, arcs, narcs, 0u,
+                                       (uint16_t)(1u << (seed % 6u)));
   uint32_t blt = revise_arc_bitmask_lt(d6, 1u, 2u);
   uint32_t bgt = revise_arc_bitmask_gt(d6, 3u, 4u);
   uint32_t tbl = revise_arc_table(d6, 5u, 6u, support);

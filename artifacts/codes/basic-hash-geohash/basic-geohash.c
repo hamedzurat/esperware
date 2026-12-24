@@ -8,7 +8,8 @@ typedef struct {
   int32_t max_lon;
 } GeoBox;
 
-// Contrasts iterative bisection vs bit-spread Morton interleaving and integer cell math.
+// Contrasts iterative bisection vs bit-spread Morton interleaving and integer
+// cell math.
 uint32_t geohash_bisect_interleave(int32_t lat, int32_t lon, uint32_t bits) {
   int32_t lat_lo = -90000, lat_hi = 90000;
   int32_t lon_lo = -180000, lon_hi = 180000;
@@ -163,8 +164,8 @@ int main(int argc, char **argv) {
     uint32_t nb = geohash_neighbor_shift(z2, 1, -1);
     uint32_t cp = geohash_common_prefix_bits(z1, nb, 32u);
     uint32_t inb = geohash_bbox_contains(box, lat, lon);
-    sum ^= gh ^ z1 ^ z2 ^ dv ^ (uint32_t)cl ^ (uint32_t)(dc + 1) ^ nb ^ cp ^
-           inb;
+    sum ^=
+        gh ^ z1 ^ z2 ^ dv ^ (uint32_t)cl ^ (uint32_t)(dc + 1) ^ nb ^ cp ^ inb;
   }
   sum ^= (uint32_t)(argv[0][0] == 0);
   return (int)(sum & 0x7fu);

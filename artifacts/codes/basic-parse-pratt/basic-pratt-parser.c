@@ -25,7 +25,8 @@ struct pr_node {
   uint16_t rhs;
 };
 
-// Contrast: binding power lookup (switch/table/packed), eval vs AST vs RPN, recursive vs explicit-stack Pratt.
+// Contrast: binding power lookup (switch/table/packed), eval vs AST vs RPN,
+// recursive vs explicit-stack Pratt.
 uint8_t bp_left_switch(uint8_t kind) {
   switch (kind) {
   case PR_ADD:
@@ -69,9 +70,15 @@ void bp_pair_table(uint8_t kind, uint8_t *lbp, uint8_t *rbp) {
 }
 
 uint16_t bp_packed_lookup(uint8_t kind) {
-  static const uint16_t packed[9] = {
-      0,          (10u << 8) | 11u, (10u << 8) | 11u, (20u << 8) | 21u,
-      (20u << 8) | 21u, (30u << 8) | 30u, 0, 0, 0};
+  static const uint16_t packed[9] = {0,
+                                     (10u << 8) | 11u,
+                                     (10u << 8) | 11u,
+                                     (20u << 8) | 21u,
+                                     (20u << 8) | 21u,
+                                     (30u << 8) | 30u,
+                                     0,
+                                     0,
+                                     0};
   return kind < 9u ? packed[kind] : 0u;
 }
 
@@ -302,8 +309,8 @@ uint16_t pratt_build_ast(const struct pr_tok *toks, size_t len, size_t *pos,
     if (lbp == 0u || lbp < min_bp)
       break;
     ++(*pos);
-    uint16_t rhs = pratt_build_ast(toks, len, pos, (uint8_t)(p & 0xffu), pool,
-                                   count, cap);
+    uint16_t rhs =
+        pratt_build_ast(toks, len, pos, (uint8_t)(p & 0xffu), pool, count, cap);
     uint16_t id = (*count)++;
     pool[id] = (struct pr_node){op, 0, lhs, rhs};
     lhs = id;
@@ -344,11 +351,14 @@ void pratt_emit_rpn(const struct pr_tok *toks, size_t len, size_t *pos,
 
 int main(int argc, char **argv) {
   uint32_t x = (uint32_t)argc;
-  struct pr_tok toks[15] = {
-      {PR_SUB, 0},     {PR_LP, 0},  {PR_NUM, x + 2u}, {PR_ADD, 0},
-      {PR_NUM, x + 4u}, {PR_RP, 0}, {PR_MUL, 0},      {PR_NUM, 3u},
-      {PR_SUB, 0},     {PR_NUM, 2u}, {PR_POW, 0},     {PR_NUM, 2u},
-      {PR_POW, 0},     {PR_NUM, (x & 1u) + 1u}, {PR_ADD, 0}};
+  struct pr_tok toks[15] = {{PR_SUB, 0},      {PR_LP, 0},
+                            {PR_NUM, x + 2u}, {PR_ADD, 0},
+                            {PR_NUM, x + 4u}, {PR_RP, 0},
+                            {PR_MUL, 0},      {PR_NUM, 3u},
+                            {PR_SUB, 0},      {PR_NUM, 2u},
+                            {PR_POW, 0},      {PR_NUM, 2u},
+                            {PR_POW, 0},      {PR_NUM, (x & 1u) + 1u},
+                            {PR_ADD, 0}};
   size_t p1 = 0, p2 = 0, p3 = 0, p4 = 0, p5 = 0, rlen = 0;
   uint8_t err = 0;
   uint32_t acc = pratt_eval_switch(toks, 14, &p1, 0, &err);

@@ -6,7 +6,8 @@ typedef struct {
   uint64_t lazy;
 } LazySegNode;
 
-// Iterative bottom-up trees index by 2*i; recursive top-down trees split [l, r].
+// Iterative bottom-up trees index by 2*i; recursive top-down trees split [l,
+// r].
 void segtree_build_iterative(const uint32_t *values, size_t n, uint64_t *tree) {
   for (size_t i = 0; i < n; ++i)
     tree[n + i] = values[i];
@@ -257,7 +258,8 @@ int main(int argc, char **argv) {
   acc += segtree_query_xor_iterative(values, N, l, r, xor_tree);
 
   for (size_t i = 0; i < N; ++i)
-    acc += segtree_range_add_query_lazy(lazy_tree, 1, 0, N - 1, i, i, values[i]);
+    acc +=
+        segtree_range_add_query_lazy(lazy_tree, 1, 0, N - 1, i, i, values[i]);
   acc += segtree_range_add_query_lazy(lazy_tree, 1, 0, N - 1, l, r - 1, 9u);
   acc += segtree_first_prefix_at_least(rec_sum, N, (seed & 0x7fu) * 5u + 1u);
 

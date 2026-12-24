@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Brute-force search variants differing in traversal, bounds checks, and branching.
+// Brute-force search variants differing in traversal, bounds checks, and
+// branching.
 size_t find_first_index(const int32_t *values, size_t count, int32_t target) {
   for (size_t i = 0; i < count; ++i) {
     if (values[i] == target)
@@ -61,7 +62,8 @@ size_t find_unrolled4(const int32_t *values, size_t count, int32_t target) {
   return count;
 }
 
-size_t find_branchless_last(const int32_t *values, size_t count, int32_t target) {
+size_t find_branchless_last(const int32_t *values, size_t count,
+                            int32_t target) {
   size_t found = count;
   for (size_t i = 0; i < count; ++i) {
     size_t mask = (size_t)0 - (size_t)(values[i] == target);
@@ -70,7 +72,8 @@ size_t find_branchless_last(const int32_t *values, size_t count, int32_t target)
   return found;
 }
 
-uint32_t count_matches_branch(const int32_t *values, size_t count, int32_t target) {
+uint32_t count_matches_branch(const int32_t *values, size_t count,
+                              int32_t target) {
   uint32_t hits = 0;
   for (size_t i = 0; i < count; ++i) {
     if (values[i] == target)
@@ -79,7 +82,8 @@ uint32_t count_matches_branch(const int32_t *values, size_t count, int32_t targe
   return hits;
 }
 
-uint32_t count_matches_branchless(const int32_t *values, size_t count, int32_t target) {
+uint32_t count_matches_branchless(const int32_t *values, size_t count,
+                                  int32_t target) {
   uint32_t hits = 0;
   for (size_t i = 0; i < count; ++i)
     hits += (uint32_t)(values[i] == target);
@@ -100,7 +104,8 @@ size_t find_min_index(const int32_t *values, size_t count) {
   return best;
 }
 
-uint32_t find_pair_sum_nested(const int32_t *values, size_t count, int64_t target) {
+uint32_t find_pair_sum_nested(const int32_t *values, size_t count,
+                              int64_t target) {
   uint32_t pairs = 0;
   for (size_t i = 0; i < count; ++i) {
     for (size_t j = i + 1; j < count; ++j) {

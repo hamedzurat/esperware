@@ -196,7 +196,8 @@ size_t monotone_chain_index_out(const Point2i *pts, size_t n, size_t *order,
     for (size_t step = 0; step < n; ++step) {
       size_t idx = order[pass == 0 ? step : (n - 1 - step)];
       while (k >= start_k + 2) {
-        Point2i a = pts[hull_idx[k - 2]], b = pts[hull_idx[k - 1]], c = pts[idx];
+        Point2i a = pts[hull_idx[k - 2]], b = pts[hull_idx[k - 1]],
+                c = pts[idx];
         int64_t cross = (int64_t)(b.x - a.x) * (int64_t)(c.y - a.y) -
                         (int64_t)(b.y - a.y) * (int64_t)(c.x - a.x);
         if (cross > 0)

@@ -25,7 +25,8 @@ struct rc_delta {
   int32_t delta;
 };
 
-// Contrast: checked vs saturating retain, eager vs branchless vs deferred ZCT, iter/rec/stack release, SoA, coalescing, cycles.
+// Contrast: checked vs saturating retain, eager vs branchless vs deferred ZCT,
+// iter/rec/stack release, SoA, coalescing, cycles.
 uint32_t rc_retain_checked(struct rc_node *nodes, size_t count, uint32_t idx) {
   if (idx >= count || nodes[idx].alive == 0)
     return 0;
@@ -61,7 +62,8 @@ uint32_t rc_release_branchless(struct rc_node *nodes, size_t count,
                                uint32_t idx) {
   if (idx >= count)
     return 0;
-  uint32_t active = (uint32_t)(nodes[idx].alive != 0 && nodes[idx].refcount > 0);
+  uint32_t active =
+      (uint32_t)(nodes[idx].alive != 0 && nodes[idx].refcount > 0);
   uint32_t next = nodes[idx].refcount - active;
   uint32_t dead_now = active & (uint32_t)(next == 0);
   uint32_t keep_mask = (uint32_t)0 - (dead_now ^ 1u);
@@ -100,7 +102,8 @@ uint32_t rc_release_chain_rec(struct rc_node *nodes, size_t count, uint32_t idx,
     return 0;
   nodes[idx].alive = 0;
   uint32_t freed = nodes[idx].payload + 1u;
-  return freed + rc_release_chain_rec(nodes, count, nodes[idx].child, depth - 1u);
+  return freed +
+         rc_release_chain_rec(nodes, count, nodes[idx].child, depth - 1u);
 }
 
 uint32_t rc_release_tree_stack(struct rc_bin_node *nodes, size_t count,

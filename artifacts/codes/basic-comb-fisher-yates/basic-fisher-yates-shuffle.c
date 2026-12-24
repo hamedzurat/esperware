@@ -6,7 +6,8 @@ typedef struct {
   uint32_t val;
 } ShuffleItem;
 
-// Fisher-Yates variants contrasting direction, bounded-range sampling, and AoS/SoA layouts.
+// Fisher-Yates variants contrasting direction, bounded-range sampling, and
+// AoS/SoA layouts.
 static uint32_t xorshift32(uint32_t *state) {
   uint32_t x = *state;
   x ^= x << 13u;

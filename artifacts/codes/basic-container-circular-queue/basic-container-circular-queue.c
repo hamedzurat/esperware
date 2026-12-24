@@ -25,7 +25,8 @@ typedef struct {
   uint32_t tail;
 } cq_mirror;
 
-// Variants contrast modulo vs branch vs mask wrap, count vs sentinel vs free-running full checks, and single vs split scans.
+// Variants contrast modulo vs branch vs mask wrap, count vs sentinel vs
+// free-running full checks, and single vs split scans.
 int cq_push_modulo(cq_arb *q, int32_t value) {
   if (q->count == CQ_ARB_CAP)
     return 0;
@@ -75,7 +76,8 @@ int cq_push_sentinel_slot(cq_mirror *q, int32_t value) {
 }
 
 int cq_push_mirror_index(cq_mirror *q, int32_t value) {
-  // Free-running unsigned counters distinguish empty (==) from full (diff == CAP) without a count field.
+  // Free-running unsigned counters distinguish empty (==) from full (diff ==
+  // CAP) without a count field.
   if ((uint32_t)(q->tail - q->head) == CQ_POW2_CAP)
     return 0;
   q->data[q->tail & CQ_POW2_MASK] = value;

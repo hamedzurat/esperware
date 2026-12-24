@@ -13,7 +13,8 @@ typedef struct {
   uint32_t range;
 } RangeDec;
 
-// Contrasts division vs shift splits, carry propagation strategies, and CDF scans.
+// Contrasts division vs shift splits, carry propagation strategies, and CDF
+// scans.
 uint32_t range_update_divide(RangeEnc *e, uint32_t cum, uint32_t freq,
                              uint32_t total) {
   uint32_t r = e->range / total;
@@ -98,7 +99,8 @@ uint32_t range_carry_delayed_emit(RangeEnc *e, uint8_t *out, size_t *pos,
   return emitted;
 }
 
-uint32_t range_find_cdf_branchy(const uint32_t *cdf, size_t n, uint32_t target) {
+uint32_t range_find_cdf_branchy(const uint32_t *cdf, size_t n,
+                                uint32_t target) {
   for (size_t i = 0; i < n; ++i) {
     if (target < cdf[i + 1u])
       return (uint32_t)i;

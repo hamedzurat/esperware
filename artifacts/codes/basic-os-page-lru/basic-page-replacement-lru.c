@@ -17,7 +17,8 @@ struct lru_dnode {
   uint32_t next;
 };
 
-// Contrast: counter/branchless/rescale, reference matrix, 8-bit aging, stack move vs dlist, MRU, AoS vs SoA, hash, LRU-2.
+// Contrast: counter/branchless/rescale, reference matrix, 8-bit aging, stack
+// move vs dlist, MRU, AoS vs SoA, hash, LRU-2.
 uint32_t lru_counter_scan(const uint32_t *stream, size_t len, size_t cap) {
   uint32_t pages[LRU_FRAMES];
   uint32_t stamps[LRU_FRAMES];

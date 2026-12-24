@@ -6,7 +6,8 @@ struct neighbor {
   uint8_t label;
 };
 
-// Contrast: distance metrics, unrolled/pointer/SoA loops, insertion/worst-replace/heap/partial-sort top-k, voting.
+// Contrast: distance metrics, unrolled/pointer/SoA loops,
+// insertion/worst-replace/heap/partial-sort top-k, voting.
 int64_t distance_l2_sq_pointer(const int32_t *a, const int32_t *b,
                                size_t dims) {
   int64_t sum = 0;
@@ -282,15 +283,18 @@ int main(int argc, char **argv) {
     int32_t probe[4];
     for (size_t d = 0; d < 4; ++d)
       probe[d] = query[d] + (int32_t)q * 7;
-    digest = digest * 31u + knn_insert_predict(train_x, train_y, 48, 4, probe, 5);
+    digest =
+        digest * 31u + knn_insert_predict(train_x, train_y, 48, 4, probe, 5);
     digest = digest * 31u +
              knn_replace_worst_predict(train_x, train_y, 48, 4, probe, 5);
     digest =
         digest * 31u + knn_max_heap_predict(train_x, train_y, 48, 4, probe, 5);
     digest =
         digest * 31u + knn_full_sort_predict(train_x, train_y, 48, 4, probe, 5);
-    digest = digest * 31u + knn_weighted_predict(train_x, train_y, 48, probe, 5);
-    digest = digest * 31u + knn_soa_l2_nearest(f0, f1, f2, f3, train_y, 48, probe);
+    digest =
+        digest * 31u + knn_weighted_predict(train_x, train_y, 48, probe, 5);
+    digest =
+        digest * 31u + knn_soa_l2_nearest(f0, f1, f2, f3, train_y, 48, probe);
   }
   return (int)(digest & 0x7fu) + (argv[0][0] == 0);
 }

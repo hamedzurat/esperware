@@ -6,10 +6,9 @@ typedef struct Point {
   int32_t y;
 } Point;
 
-// Fixed-point DDA variants avoid libm while contrasting rounding, layout, and shading.
-static int32_t abs_i32(int32_t v) {
-  return v < 0 ? -v : v;
-}
+// Fixed-point DDA variants avoid libm while contrasting rounding, layout, and
+// shading.
+static int32_t abs_i32(int32_t v) { return v < 0 ? -v : v; }
 
 static int32_t round_div_pos(int64_t num, int64_t den) {
   if (num >= 0)
@@ -234,8 +233,10 @@ uint32_t dda_q16_gradient(uint8_t *grid, size_t w, size_t h, int32_t x0,
     int32_t px = round_div_pos(x, 65536);
     int32_t py = round_div_pos(y, 65536);
     int32_t cv = round_div_pos(c, 65536);
-    if (cv < 0) cv = 0;
-    if (cv > 255) cv = 255;
+    if (cv < 0)
+      cv = 0;
+    if (cv > 255)
+      cv = 255;
     if (px >= 0 && py >= 0 && (size_t)px < w && (size_t)py < h) {
       grid[(size_t)py * w + (size_t)px] = (uint8_t)cv;
       acc += (uint32_t)cv;

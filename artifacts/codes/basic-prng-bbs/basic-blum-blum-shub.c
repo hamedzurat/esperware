@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts direct squaring, Barrett reduction, parity extractors, and exponent jump.
+// Contrasts direct squaring, Barrett reduction, parity extractors, and exponent
+// jump.
 uint32_t bbs_mod_mul_u64(uint32_t a, uint32_t b, uint32_t m) {
   return (uint32_t)(((uint64_t)a * (uint64_t)b) % (uint64_t)m);
 }

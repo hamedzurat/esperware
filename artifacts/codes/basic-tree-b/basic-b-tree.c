@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// B-trees of minimum degree 3 store up to 5 keys per node and split full children top-down.
+// B-trees of minimum degree 3 store up to 5 keys per node and split full
+// children top-down.
 typedef struct bt_node {
   int32_t keys[5];
   struct bt_node *children[6];

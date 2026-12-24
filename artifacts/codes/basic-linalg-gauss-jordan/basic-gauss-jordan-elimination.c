@@ -3,12 +3,13 @@
 
 static const int64_t GJ_SCALE = 1024;
 
-// Q10 fixed-point Gauss-Jordan elimination: branching vs split loops, solve, RREF, inverse.
+// Q10 fixed-point Gauss-Jordan elimination: branching vs split loops, solve,
+// RREF, inverse.
 size_t gj_find_pivot_row(const int64_t *m, size_t cols, size_t rows, size_t r0,
                          size_t col) {
   size_t best = r0;
-  int64_t best_abs = (m[r0 * cols + col] < 0) ? -m[r0 * cols + col]
-                                              : m[r0 * cols + col];
+  int64_t best_abs =
+      (m[r0 * cols + col] < 0) ? -m[r0 * cols + col] : m[r0 * cols + col];
   for (size_t r = r0 + 1u; r < rows; ++r) {
     int64_t v = m[r * cols + col];
     int64_t av = (v < 0) ? -v : v;
@@ -171,8 +172,9 @@ int main(int argc, char **argv) {
   int64_t seed = (int64_t)(argc & 7);
   for (size_t r = 0; r < n; ++r) {
     for (size_t c = 0; c < n; ++c) {
-      int64_t v = (r == c) ? (7 + seed) * GJ_SCALE
-                           : ((int64_t)((r * 2u + c) & 3u) - 1) * (GJ_SCALE / 4);
+      int64_t v = (r == c)
+                      ? (7 + seed) * GJ_SCALE
+                      : ((int64_t)((r * 2u + c) & 3u) - 1) * (GJ_SCALE / 4);
       a[r * n + c] = v;
       a_sep[r * n + c] = v;
       aug[r * (n + 1u) + c] = v;
@@ -183,8 +185,8 @@ int main(int argc, char **argv) {
   }
   for (size_t r = 0; r < 3u; ++r) {
     for (size_t c = 0; c < 5u; ++c)
-      rect[r * 5u + c] = (int64_t)(((r + 1u) * (c + 1u) + (size_t)seed) & 7u) *
-                         (GJ_SCALE / 2);
+      rect[r * 5u + c] =
+          (int64_t)(((r + 1u) * (c + 1u) + (size_t)seed) & 7u) * (GJ_SCALE / 2);
   }
   int ok1 = gj_solve_augmented(aug, n);
   int ok2 = gj_solve_separate_rhs(a_sep, b_sep, n);

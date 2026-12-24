@@ -124,8 +124,7 @@ int pip_winding_number(const Point2i *pts, size_t n, Point2i q) {
   return wn;
 }
 
-int pip_winding_soa(const int32_t *xs, const int32_t *ys, size_t n,
-                    Point2i q) {
+int pip_winding_soa(const int32_t *xs, const int32_t *ys, size_t n, Point2i q) {
   int32_t wn = 0;
   size_t prev = n - 1;
   for (size_t i = 0; i < n; ++i) {
@@ -195,9 +194,8 @@ int pip_convex_binary_search(const Point2i *pts, size_t n, Point2i q) {
     else
       hi = mid;
   }
-  int64_t edge =
-      (int64_t)(pts[hi].x - pts[lo].x) * (int64_t)(q.y - pts[lo].y) -
-      (int64_t)(pts[hi].y - pts[lo].y) * (int64_t)(q.x - pts[lo].x);
+  int64_t edge = (int64_t)(pts[hi].x - pts[lo].x) * (int64_t)(q.y - pts[lo].y) -
+                 (int64_t)(pts[hi].y - pts[lo].y) * (int64_t)(q.x - pts[lo].x);
   return edge >= 0;
 }
 

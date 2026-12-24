@@ -192,8 +192,8 @@ int main(int argc, char **argv) {
   union Block *recycled = lazy_pool_alloc(&pool);
   union Block *fresh = lazy_pool_alloc(&pool);
   if (recycled != NULL && fresh != NULL)
-    result += (uint32_t)(recycled - pool.blocks) +
-              (uint32_t)(fresh - pool.blocks);
+    result +=
+        (uint32_t)(recycled - pool.blocks) + (uint32_t)(fresh - pool.blocks);
 
   struct FifoList fifo;
   fifo.head = NIL;

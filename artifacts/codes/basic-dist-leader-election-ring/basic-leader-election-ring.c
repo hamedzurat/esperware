@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: modulo vs branch vs bitmask ring advance, max-scan oracle, LCR synchronous, Chang-Roberts, Hirschberg-Sinclair, token collect, verify.
+// Contrast: modulo vs branch vs bitmask ring advance, max-scan oracle, LCR
+// synchronous, Chang-Roberts, Hirschberg-Sinclair, token collect, verify.
 size_t ring_next_modulo(size_t idx, size_t n) { return (idx + 1u) % n; }
 
 size_t ring_next_branch(size_t idx, size_t n) {
@@ -192,7 +193,8 @@ int main(int argc, char **argv) {
   uint32_t cr_msgs = ring_chang_roberts_msgs(ids, n);
   size_t surv = ring_chang_roberts_survivors(ids, n, elected);
   uint32_t hs_msgs = ring_hs_total_msgs(ids, n);
-  size_t tok_idx = ring_token_collect_max(ids, n, (size_t)((unsigned)argc & 15u));
+  size_t tok_idx =
+      ring_token_collect_max(ids, n, (size_t)((unsigned)argc & 15u));
   int ok = ring_verify_unique_leader(ids, elected, n);
 
   uint32_t acc = (uint32_t)oracle + lcr_id + (uint32_t)rounds + cr_msgs +

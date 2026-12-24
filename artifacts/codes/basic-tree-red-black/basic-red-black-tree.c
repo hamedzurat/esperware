@@ -2,7 +2,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// The same red-black rebalancing, reached by recursion and by an explicit path loop.
+// The same red-black rebalancing, reached by recursion and by an explicit path
+// loop.
 enum rb_color { RB_RED, RB_BLACK };
 
 struct rb_node {
@@ -132,7 +133,8 @@ struct rb_node *rb_insert_iterative(struct rb_node *root, int32_t key) {
   return sub;
 }
 
-static const struct rb_node *rb_find_recursive(const struct rb_node *n, int32_t key) {
+static const struct rb_node *rb_find_recursive(const struct rb_node *n,
+                                               int32_t key) {
   if (n == NULL || n->key == key)
     return n;
   if (key < n->key)
@@ -140,7 +142,8 @@ static const struct rb_node *rb_find_recursive(const struct rb_node *n, int32_t 
   return rb_find_recursive(n->right, key);
 }
 
-static const struct rb_node *rb_find_iterative(const struct rb_node *n, int32_t key) {
+static const struct rb_node *rb_find_iterative(const struct rb_node *n,
+                                               int32_t key) {
   while (n != NULL && n->key != key)
     n = key < n->key ? n->left : n->right;
   return n;
@@ -201,8 +204,8 @@ int main(int argc, char **argv) {
   black_rec = rb_black_height(rec_root);
   black_it = rb_black_height(it_root);
 
-  result = (hit_rec != NULL ? hit_rec->key : 0) +
-           (hit_it != NULL ? hit_it->key : 0);
+  result =
+      (hit_rec != NULL ? hit_rec->key : 0) + (hit_it != NULL ? hit_it->key : 0);
   result += (black_rec > 0) + (black_it > 0) + (argv[0][0] == 0);
 
   rb_free_tree(rec_root);

@@ -1,26 +1,45 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast switch vs LUT maps, H/W rules, refined codes, packing, and scoring.
+// Variants contrast switch vs LUT maps, H/W rules, refined codes, packing, and
+// scoring.
 uint8_t soundex_map_switch(uint8_t ch) {
   if (ch >= 'a' && ch <= 'z')
     ch = (uint8_t)(ch - ('a' - 'A'));
   switch (ch) {
-  case 'B': case 'F': case 'P': case 'V': return '1';
-  case 'C': case 'G': case 'J': case 'K':
-  case 'Q': case 'S': case 'X': case 'Z': return '2';
-  case 'D': case 'T': return '3';
-  case 'L': return '4';
-  case 'M': case 'N': return '5';
-  case 'R': return '6';
-  default: return '0';
+  case 'B':
+  case 'F':
+  case 'P':
+  case 'V':
+    return '1';
+  case 'C':
+  case 'G':
+  case 'J':
+  case 'K':
+  case 'Q':
+  case 'S':
+  case 'X':
+  case 'Z':
+    return '2';
+  case 'D':
+  case 'T':
+    return '3';
+  case 'L':
+    return '4';
+  case 'M':
+  case 'N':
+    return '5';
+  case 'R':
+    return '6';
+  default:
+    return '0';
   }
 }
 
 uint8_t soundex_map_lut(uint8_t ch) {
-  static const uint8_t lut[26] = {
-      '0', '1', '2', '3', '0', '1', '2', '0', '0', '2', '2', '4', '5',
-      '5', '0', '1', '2', '6', '2', '3', '0', '1', '0', '2', '0', '2'};
+  static const uint8_t lut[26] = {'0', '1', '2', '3', '0', '1', '2', '0', '0',
+                                  '2', '2', '4', '5', '5', '0', '1', '2', '6',
+                                  '2', '3', '0', '1', '0', '2', '0', '2'};
   if (ch >= 'a' && ch <= 'z')
     ch = (uint8_t)(ch - ('a' - 'A'));
   if (ch < 'A' || ch > 'Z')
@@ -29,9 +48,9 @@ uint8_t soundex_map_lut(uint8_t ch) {
 }
 
 uint8_t soundex_map_refined(uint8_t ch) {
-  static const uint8_t lut[26] = {
-      '0', '1', '3', '6', '0', '2', '4', '0', '0', '4', '3', '7', '8',
-      '8', '0', '1', '5', '9', '3', '6', '0', '2', '0', '5', '0', '5'};
+  static const uint8_t lut[26] = {'0', '1', '3', '6', '0', '2', '4', '0', '0',
+                                  '4', '3', '7', '8', '8', '0', '1', '5', '9',
+                                  '3', '6', '0', '2', '0', '5', '0', '5'};
   if (ch >= 'a' && ch <= 'z')
     ch = (uint8_t)(ch - ('a' - 'A'));
   if (ch < 'A' || ch > 'Z')
@@ -40,7 +59,10 @@ uint8_t soundex_map_refined(uint8_t ch) {
 }
 
 void soundex_encode_hw_collapse(const uint8_t *s, size_t len, uint8_t out[4]) {
-  out[0] = '0'; out[1] = '0'; out[2] = '0'; out[3] = '0';
+  out[0] = '0';
+  out[1] = '0';
+  out[2] = '0';
+  out[3] = '0';
   if (len == 0)
     return;
   uint8_t first = s[0];
@@ -63,7 +85,10 @@ void soundex_encode_hw_collapse(const uint8_t *s, size_t len, uint8_t out[4]) {
 }
 
 void soundex_encode_vowel_sep(const uint8_t *s, size_t len, uint8_t out[4]) {
-  out[0] = '0'; out[1] = '0'; out[2] = '0'; out[3] = '0';
+  out[0] = '0';
+  out[1] = '0';
+  out[2] = '0';
+  out[3] = '0';
   if (len == 0)
     return;
   uint8_t first = s[0];
@@ -87,8 +112,8 @@ uint32_t soundex_encode_u32_pack(const uint8_t *s, size_t len) {
          ((uint32_t)code[2] << 8) | (uint32_t)code[3];
 }
 
-size_t soundex_encode_extended(const uint8_t *s, size_t len,
-                               uint8_t *out, size_t max_out) {
+size_t soundex_encode_extended(const uint8_t *s, size_t len, uint8_t *out,
+                               size_t max_out) {
   if (len == 0 || max_out == 0)
     return 0;
   uint8_t first = s[0];
@@ -111,8 +136,8 @@ size_t soundex_encode_extended(const uint8_t *s, size_t len,
   return k;
 }
 
-size_t soundex_encode_refined(const uint8_t *s, size_t len,
-                              uint8_t *out, size_t max_out) {
+size_t soundex_encode_refined(const uint8_t *s, size_t len, uint8_t *out,
+                              size_t max_out) {
   if (len == 0 || max_out == 0)
     return 0;
   uint8_t first = s[0];
@@ -131,7 +156,10 @@ size_t soundex_encode_refined(const uint8_t *s, size_t len,
 }
 
 void soundex_encode_alpha_filter(const uint8_t *s, size_t len, uint8_t out[4]) {
-  out[0] = '0'; out[1] = '0'; out[2] = '0'; out[3] = '0';
+  out[0] = '0';
+  out[1] = '0';
+  out[2] = '0';
+  out[3] = '0';
   size_t i = 0;
   while (i < len) {
     uint8_t c = s[i];
@@ -163,8 +191,8 @@ void soundex_encode_alpha_filter(const uint8_t *s, size_t len, uint8_t out[4]) {
 }
 
 int soundex_match_exact(const uint8_t a[4], const uint8_t b[4]) {
-  uint8_t diff = (uint8_t)((a[0] ^ b[0]) | (a[1] ^ b[1]) |
-                           (a[2] ^ b[2]) | (a[3] ^ b[3]));
+  uint8_t diff =
+      (uint8_t)((a[0] ^ b[0]) | (a[1] ^ b[1]) | (a[2] ^ b[2]) | (a[3] ^ b[3]));
   return diff == 0;
 }
 

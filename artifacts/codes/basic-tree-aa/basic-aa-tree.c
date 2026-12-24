@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// AA trees rebalance with two local rules, skew and split; lookups differ only in control flow.
+// AA trees rebalance with two local rules, skew and split; lookups differ only
+// in control flow.
 typedef struct aa_node {
   int32_t key;
   uint32_t level;
@@ -35,7 +36,8 @@ aa_node *aa_split(aa_node *node) {
   if (node == NULL)
     return NULL;
   aa_node *right = node->right;
-  if (right == NULL || right->right == NULL || right->right->level != node->level)
+  if (right == NULL || right->right == NULL ||
+      right->right->level != node->level)
     return node;
   node->right = right->left;
   right->left = node;
@@ -110,8 +112,8 @@ int main(int argc, char **argv) {
 
   uint32_t root_level = root != NULL ? root->level : 0u;
   uint32_t root_key = root != NULL ? (uint32_t)root->key : 0u;
-  uint32_t result = (uint32_t)iter_hits * 3u + (uint32_t)rec_hits +
-                    root_level + root_key;
+  uint32_t result =
+      (uint32_t)iter_hits * 3u + (uint32_t)rec_hits + root_level + root_key;
 
   aa_free_postorder(root);
   return (int)(result & 0x7fu) + (argv[0][0] == 0);

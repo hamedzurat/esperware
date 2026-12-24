@@ -20,7 +20,8 @@ typedef struct {
   uint32_t count;
 } RTree;
 
-// Bounding-box helpers, split heuristics, and stack-based queries contrast branch, arithmetic, and traversal lowering.
+// Bounding-box helpers, split heuristics, and stack-based queries contrast
+// branch, arithmetic, and traversal lowering.
 uint64_t rbox_area(RBox b) {
   int64_t dx = (int64_t)b.max_x - (int64_t)b.min_x;
   int64_t dy = (int64_t)b.max_y - (int64_t)b.min_y;
@@ -100,7 +101,8 @@ uint64_t rbox_min_dist2(RBox b, int32_t px, int32_t py) {
   return (uint64_t)dx * (uint64_t)dx + (uint64_t)dy * (uint64_t)dy;
 }
 
-uint32_t rtree_choose_min_enlargement(const RTree *t, uint32_t node_idx, RBox item) {
+uint32_t rtree_choose_min_enlargement(const RTree *t, uint32_t node_idx,
+                                      RBox item) {
   const RNode *n = &t->nodes[node_idx];
   uint32_t best = 0;
   uint64_t best_enl = UINT64_MAX;
@@ -118,7 +120,8 @@ uint32_t rtree_choose_min_enlargement(const RTree *t, uint32_t node_idx, RBox it
   return best;
 }
 
-uint32_t rtree_choose_min_overlap(const RTree *t, uint32_t node_idx, RBox item) {
+uint32_t rtree_choose_min_overlap(const RTree *t, uint32_t node_idx,
+                                  RBox item) {
   const RNode *n = &t->nodes[node_idx];
   uint32_t best = 0;
   uint64_t best_delta = UINT64_MAX;
@@ -192,7 +195,8 @@ uint32_t rtree_search_stack(const RTree *t, uint32_t root, RBox query) {
   return hits;
 }
 
-uint64_t rtree_knn_stack(const RTree *t, uint32_t root, int32_t px, int32_t py) {
+uint64_t rtree_knn_stack(const RTree *t, uint32_t root, int32_t px,
+                         int32_t py) {
   uint32_t stack[64];
   uint32_t sp = 0;
   uint64_t best = UINT64_MAX;

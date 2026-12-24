@@ -13,7 +13,8 @@ typedef struct {
   int32_t child[17];
 } BkTableNode;
 
-// Contrasts metric kernels, sibling-list vs dense child tables, and stack vs recursive queries.
+// Contrasts metric kernels, sibling-list vs dense child tables, and stack vs
+// recursive queries.
 uint32_t metric_hamming_loop(uint32_t a, uint32_t b) {
   uint32_t x = a ^ b;
   uint32_t d = 0;
@@ -256,7 +257,8 @@ uint32_t bk_nearest_bounded_stack(const BkNode *nodes, size_t count,
 int main(int argc, char **argv) {
   enum { N = 48 };
   uint32_t keys[N];
-  uint32_t seed = (uint32_t)argc * 0x9e3779b1u + (uint32_t)(unsigned char)argv[0][0];
+  uint32_t seed =
+      (uint32_t)argc * 0x9e3779b1u + (uint32_t)(unsigned char)argv[0][0];
   for (size_t i = 0; i < N; ++i) {
     seed = seed * 1664525u + 1013904223u;
     keys[i] = (seed >> 16u) & 0xffffu;

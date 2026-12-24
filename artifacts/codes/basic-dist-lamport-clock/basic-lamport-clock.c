@@ -13,7 +13,8 @@ struct lamport_op {
   uint8_t msg_id;
 };
 
-// Contrast: branch vs branchless vs saturating merge, unrolled batch fold, total-order sort, causal trace replay and verification.
+// Contrast: branch vs branchless vs saturating merge, unrolled batch fold,
+// total-order sort, causal trace replay and verification.
 uint32_t clock_tick(uint32_t local) { return local + 1u; }
 
 uint32_t clock_merge_branch(uint32_t local, uint32_t remote) {

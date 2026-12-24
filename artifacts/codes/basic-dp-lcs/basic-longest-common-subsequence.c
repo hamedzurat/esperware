@@ -176,9 +176,8 @@ uint32_t lcs_reconstruct_hash(const uint8_t *a, size_t m, const uint8_t *b,
       if (a[i] == b[j])
         dp[(i + 1u) * stride + j + 1u] = dp[i * stride + j] + 1u;
       else
-        dp[(i + 1u) * stride + j + 1u] =
-            max_u32_branchless(dp[i * stride + j + 1u],
-                               dp[(i + 1u) * stride + j]);
+        dp[(i + 1u) * stride + j + 1u] = max_u32_branchless(
+            dp[i * stride + j + 1u], dp[(i + 1u) * stride + j]);
     }
   }
   uint32_t hash = 2166136261u;

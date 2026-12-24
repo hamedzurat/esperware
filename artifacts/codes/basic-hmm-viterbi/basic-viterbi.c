@@ -17,7 +17,8 @@ typedef struct {
   const uint32_t *emit_q12;
 } HmmProbModel;
 
-// Variants contrast min-plus vs Q12 max-product, layouts, unrolling, and banding.
+// Variants contrast min-plus vs Q12 max-product, layouts, unrolling, and
+// banding.
 int32_t viterbi_log_full_table(const HmmLogModel *m, const uint8_t *obs,
                                size_t t_len, int32_t *dp, uint8_t *bp) {
   size_t ns = m->n_states;
@@ -237,16 +238,21 @@ uint32_t viterbi_prob_q12(const HmmProbModel *m, const uint8_t *obs,
                           size_t t_len, uint32_t *prev, uint32_t *curr) {
   size_t ns = m->n_states;
   for (size_t s = 0; s < ns; ++s)
-    prev[s] = (uint32_t)(((uint64_t)m->init_q12[s] * m->emit_q12[s * m->n_obs + obs[0]]) >> 12);
+    prev[s] = (uint32_t)(((uint64_t)m->init_q12[s] *
+                          m->emit_q12[s * m->n_obs + obs[0]]) >>
+                         12);
   for (size_t t = 1; t < t_len; ++t) {
     uint32_t max_row = 0;
     for (size_t s = 0; s < ns; ++s) {
       uint32_t best = 0;
       for (size_t p = 0; p < ns; ++p) {
-        uint32_t c = (uint32_t)(((uint64_t)prev[p] * m->trans_q12[p * ns + s]) >> 12);
+        uint32_t c =
+            (uint32_t)(((uint64_t)prev[p] * m->trans_q12[p * ns + s]) >> 12);
         best = c > best ? c : best;
       }
-      curr[s] = (uint32_t)(((uint64_t)best * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
+      curr[s] =
+          (uint32_t)(((uint64_t)best * m->emit_q12[s * m->n_obs + obs[t]]) >>
+                     12);
       max_row = curr[s] > max_row ? curr[s] : max_row;
     }
     while (max_row > 0 && max_row < 2048u) {
@@ -296,9 +302,9 @@ int32_t viterbi_log_second_best(const HmmLogModel *m, const uint8_t *obs,
   return second - first;
 }
 
-int32_t viterbi_log_transposed(const HmmLogModel *m,
-                               const int32_t *trans_t, const uint8_t *obs,
-                               size_t t_len, int32_t *prev, int32_t *curr) {
+int32_t viterbi_log_transposed(const HmmLogModel *m, const int32_t *trans_t,
+                               const uint8_t *obs, size_t t_len, int32_t *prev,
+                               int32_t *curr) {
   size_t ns = m->n_states;
   for (size_t s = 0; s < ns; ++s)
     prev[s] = m->init_cost[s] + m->emit_cost[s * m->n_obs + obs[0]];
@@ -338,11 +344,14 @@ int main(int argc, char **argv) {
       int32_t c = (int32_t)(1u + ((seed + (uint32_t)(p * 5 + s * 3)) & 15u));
       trans_c[p * 4 + s] = c;
       trans_t[s * 4 + p] = c;
-      trans_q[p * 4 + s] = 512u + ((seed + (uint32_t)(p * 193 + s * 71)) & 1023u);
+      trans_q[p * 4 + s] =
+          512u + ((seed + (uint32_t)(p * 193 + s * 71)) & 1023u);
     }
     for (size_t o = 0; o < 8; ++o) {
-      emit_c[s * 8 + o] = (int32_t)(1u + ((seed + (uint32_t)(s * 7 + o * 5)) & 15u));
-      emit_q[s * 8 + o] = 1024u + ((seed + (uint32_t)(s * 97 + o * 131)) & 2047u);
+      emit_c[s * 8 + o] =
+          (int32_t)(1u + ((seed + (uint32_t)(s * 7 + o * 5)) & 15u));
+      emit_q[s * 8 + o] =
+          1024u + ((seed + (uint32_t)(s * 97 + o * 131)) & 2047u);
     }
   }
   for (size_t t = 0; t < 16; ++t)
@@ -361,6 +370,7 @@ int main(int argc, char **argv) {
   uint32_t bh = viterbi_log_backtrace_hash(dp + 15 * 4, bp, 4, 16, path);
   acc += viterbi_log_second_best(&lm, obs, 16, r0, r1);
   acc += viterbi_log_transposed(&lm, trans_t, obs, 16, r0, r1);
-  return (int)((((uint32_t)acc ^ pq ^ bh) + (uint32_t)(unsigned char)argv[0][0]) &
-               0x7fu);
+  return (
+      int)((((uint32_t)acc ^ pq ^ bh) + (uint32_t)(unsigned char)argv[0][0]) &
+           0x7fu);
 }

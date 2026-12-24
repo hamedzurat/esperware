@@ -246,8 +246,8 @@ uint32_t sat_mean_exceed_count(const uint32_t *grid, size_t rows, size_t cols,
   for (size_t r = 0; r + 2u <= rows; ++r) {
     for (size_t c = 0; c + 3u <= cols; ++c) {
       uint32_t sum = sat[(r + 2u) * stride + (c + 3u)] -
-                     sat[r * stride + (c + 3u)] -
-                     sat[(r + 2u) * stride + c] + sat[r * stride + c];
+                     sat[r * stride + (c + 3u)] - sat[(r + 2u) * stride + c] +
+                     sat[r * stride + c];
       if (sum > thresh * 6u)
         ++hits;
     }

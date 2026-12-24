@@ -19,7 +19,8 @@ struct gauss_nb {
   int32_t var[2][4];
 };
 
-// Contrast: Bernoulli/multinomial/Gaussian models, branch/branchless fit, product/log/LUT scoring.
+// Contrast: Bernoulli/multinomial/Gaussian models, branch/branchless fit,
+// product/log/LUT scoring.
 int32_t log2_q8(uint32_t value) {
   if (value == 0)
     return 0;
@@ -143,7 +144,8 @@ uint8_t predict_multinomial_log(const struct multi_nb *model,
     int32_t acc = log2_q8(model->class_count[c] + 1u);
     int32_t log_denom = log2_q8(model->total_words[c] + 4u);
     for (size_t f = 0; f < 4; ++f)
-      acc += (int32_t)counts[f] * (log2_q8(model->feat_sum[c][f] + 1u) - log_denom);
+      acc += (int32_t)counts[f] *
+             (log2_q8(model->feat_sum[c][f] + 1u) - log_denom);
     scores[c] = acc;
   }
   return predict_multiclass_argmax(scores, 4);
@@ -160,7 +162,8 @@ void fit_gaussian_two_pass(struct gauss_nb *model, const int32_t *values,
       sum[c][f] += values[i * 4u + f];
   }
   for (size_t c = 0; c < 2; ++c) {
-    int64_t denom = (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
+    int64_t denom =
+        (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
     for (size_t f = 0; f < 4; ++f)
       model->mean[c][f] = (int32_t)(sum[c][f] / denom);
   }
@@ -172,7 +175,8 @@ void fit_gaussian_two_pass(struct gauss_nb *model, const int32_t *values,
     }
   }
   for (size_t c = 0; c < 2; ++c) {
-    int64_t denom = (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
+    int64_t denom =
+        (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
     for (size_t f = 0; f < 4; ++f) {
       int32_t v = (int32_t)(sq[c][f] / denom);
       model->var[c][f] = v < 1 ? 1 : v;
@@ -194,7 +198,8 @@ void fit_gaussian_one_pass(struct gauss_nb *model, const int32_t *values,
     }
   }
   for (size_t c = 0; c < 2; ++c) {
-    int64_t denom = (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
+    int64_t denom =
+        (int64_t)(model->class_count[c] ? model->class_count[c] : 1u);
     for (size_t f = 0; f < 4; ++f) {
       int64_t mu = sum[c][f] / denom;
       int64_t v = sq[c][f] / denom - mu * mu;

@@ -20,9 +20,11 @@ struct adj_pool {
   uint32_t edge_count;
 };
 
-/* Contrasts heap-allocated linked-node adjacency lists against array-backed forward-star pools. */
+/* Contrasts heap-allocated linked-node adjacency lists against array-backed
+ * forward-star pools. */
 
-static uint32_t adj_node_push_front(struct adj_node **head, uint32_t to, uint32_t weight) {
+static uint32_t adj_node_push_front(struct adj_node **head, uint32_t to,
+                                    uint32_t weight) {
   struct adj_node *node = (struct adj_node *)malloc(sizeof(*node));
   if (node == NULL) {
     return 0u;
@@ -49,7 +51,8 @@ static uint32_t adj_list_free(struct adj_node **heads, uint32_t n) {
   return freed;
 }
 
-static uint32_t adj_list_has_edge(struct adj_node *const *heads, uint32_t u, uint32_t v) {
+static uint32_t adj_list_has_edge(struct adj_node *const *heads, uint32_t u,
+                                  uint32_t v) {
   for (const struct adj_node *cur = heads[u]; cur != NULL; cur = cur->next) {
     if (cur->to == v) {
       return 1u;
@@ -76,7 +79,8 @@ static uint32_t adj_list_max_weight(struct adj_node *const *heads, uint32_t u) {
   return best;
 }
 
-static uint32_t adj_list_remove_edge(struct adj_node **heads, uint32_t u, uint32_t v) {
+static uint32_t adj_list_remove_edge(struct adj_node **heads, uint32_t u,
+                                     uint32_t v) {
   struct adj_node **link = &heads[u];
   while (*link != NULL) {
     if ((*link)->to == v) {
@@ -103,7 +107,8 @@ static uint32_t adj_list_reverse_bucket(struct adj_node **heads, uint32_t u) {
   return prev != NULL ? prev->to + 1u : 0u;
 }
 
-static uint32_t adj_pool_add_edge(struct adj_pool *p, uint32_t u, uint32_t v, uint32_t w) {
+static uint32_t adj_pool_add_edge(struct adj_pool *p, uint32_t u, uint32_t v,
+                                  uint32_t w) {
   if (p->edge_count >= ADJ_MAX_EDGES) {
     return 0u;
   }
@@ -115,7 +120,8 @@ static uint32_t adj_pool_add_edge(struct adj_pool *p, uint32_t u, uint32_t v, ui
   return 1u;
 }
 
-static uint32_t adj_pool_has_edge(const struct adj_pool *p, uint32_t u, uint32_t v) {
+static uint32_t adj_pool_has_edge(const struct adj_pool *p, uint32_t u,
+                                  uint32_t v) {
   for (uint32_t e = p->head[u]; e != ADJ_NIL; e = p->next[e]) {
     if (p->to[e] == v) {
       return 1u;
@@ -132,7 +138,8 @@ static uint32_t adj_pool_weight_sum(const struct adj_pool *p, uint32_t u) {
   return sum;
 }
 
-static uint32_t adj_pool_in_degrees(const struct adj_pool *p, uint32_t n, uint32_t *in_deg) {
+static uint32_t adj_pool_in_degrees(const struct adj_pool *p, uint32_t n,
+                                    uint32_t *in_deg) {
   uint32_t max_deg = 0u;
   for (uint32_t u = 0u; u < n; ++u) {
     in_deg[u] = 0u;
@@ -149,7 +156,8 @@ static uint32_t adj_pool_in_degrees(const struct adj_pool *p, uint32_t n, uint32
   return max_deg;
 }
 
-static uint32_t adj_pool_to_undirected_count(const struct adj_pool *p, uint32_t n) {
+static uint32_t adj_pool_to_undirected_count(const struct adj_pool *p,
+                                             uint32_t n) {
   uint32_t pairs = 0u;
   for (uint32_t u = 0u; u < n; ++u) {
     for (uint32_t e = p->head[u]; e != ADJ_NIL; e = p->next[e]) {

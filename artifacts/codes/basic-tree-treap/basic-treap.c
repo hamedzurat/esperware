@@ -72,7 +72,8 @@ struct node *treap_insert_rotate(struct node *root, uint32_t key) {
   return root;
 }
 
-void split(struct node *root, uint32_t key, struct node **less, struct node **geq) {
+void split(struct node *root, uint32_t key, struct node **less,
+           struct node **geq) {
   if (root == NULL) {
     *less = NULL;
     *geq = NULL;

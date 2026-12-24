@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast window sorting strategies, sorting networks, border handling, and stencils.
+// Variants contrast window sorting strategies, sorting networks, border
+// handling, and stencils.
 static void cas_u8(uint8_t *a, uint8_t *b) {
   uint8_t lo = *a < *b ? *a : *b;
   uint8_t hi = *a < *b ? *b : *a;
@@ -29,12 +30,24 @@ uint8_t median9_sort_network(const uint8_t in[9]) {
   uint8_t w[9];
   for (size_t i = 0; i < 9u; ++i)
     w[i] = in[i];
-  cas_u8(&w[1], &w[2]); cas_u8(&w[4], &w[5]); cas_u8(&w[7], &w[8]);
-  cas_u8(&w[0], &w[1]); cas_u8(&w[3], &w[4]); cas_u8(&w[6], &w[7]);
-  cas_u8(&w[1], &w[2]); cas_u8(&w[4], &w[5]); cas_u8(&w[7], &w[8]);
-  cas_u8(&w[0], &w[3]); cas_u8(&w[5], &w[8]); cas_u8(&w[4], &w[7]);
-  cas_u8(&w[3], &w[6]); cas_u8(&w[1], &w[4]); cas_u8(&w[2], &w[5]);
-  cas_u8(&w[4], &w[7]); cas_u8(&w[4], &w[2]); cas_u8(&w[6], &w[4]);
+  cas_u8(&w[1], &w[2]);
+  cas_u8(&w[4], &w[5]);
+  cas_u8(&w[7], &w[8]);
+  cas_u8(&w[0], &w[1]);
+  cas_u8(&w[3], &w[4]);
+  cas_u8(&w[6], &w[7]);
+  cas_u8(&w[1], &w[2]);
+  cas_u8(&w[4], &w[5]);
+  cas_u8(&w[7], &w[8]);
+  cas_u8(&w[0], &w[3]);
+  cas_u8(&w[5], &w[8]);
+  cas_u8(&w[4], &w[7]);
+  cas_u8(&w[3], &w[6]);
+  cas_u8(&w[1], &w[4]);
+  cas_u8(&w[2], &w[5]);
+  cas_u8(&w[4], &w[7]);
+  cas_u8(&w[4], &w[2]);
+  cas_u8(&w[6], &w[4]);
   cas_u8(&w[4], &w[2]);
   return w[4];
 }
@@ -150,9 +163,15 @@ uint32_t median3x3_clamp_border(const uint8_t *src, uint8_t *dst, size_t w,
     for (size_t x = 0; x < w; ++x) {
       size_t x0 = x > 0u ? x - 1u : 0u;
       size_t x2 = x + 1u < w ? x + 1u : w - 1u;
-      win[0] = src[y0 * w + x0]; win[1] = src[y0 * w + x]; win[2] = src[y0 * w + x2];
-      win[3] = src[y * w + x0];  win[4] = src[y * w + x];  win[5] = src[y * w + x2];
-      win[6] = src[y2 * w + x0]; win[7] = src[y2 * w + x]; win[8] = src[y2 * w + x2];
+      win[0] = src[y0 * w + x0];
+      win[1] = src[y0 * w + x];
+      win[2] = src[y0 * w + x2];
+      win[3] = src[y * w + x0];
+      win[4] = src[y * w + x];
+      win[5] = src[y * w + x2];
+      win[6] = src[y2 * w + x0];
+      win[7] = src[y2 * w + x];
+      win[8] = src[y2 * w + x2];
       uint8_t m = median9_sort_network(win);
       dst[y * w + x] = m;
       acc += m;
@@ -196,9 +215,15 @@ uint32_t median3x3_row_ptrs(const uint8_t *src, uint8_t *dst, size_t w,
     const uint8_t *r2 = r1 + w;
     uint8_t *out = dst + y * w;
     for (size_t x = 1u; x + 1u < w; ++x) {
-      win[0] = r0[x - 1u]; win[1] = r0[x]; win[2] = r0[x + 1u];
-      win[3] = r1[x - 1u]; win[4] = r1[x]; win[5] = r1[x + 1u];
-      win[6] = r2[x - 1u]; win[7] = r2[x]; win[8] = r2[x + 1u];
+      win[0] = r0[x - 1u];
+      win[1] = r0[x];
+      win[2] = r0[x + 1u];
+      win[3] = r1[x - 1u];
+      win[4] = r1[x];
+      win[5] = r1[x + 1u];
+      win[6] = r2[x - 1u];
+      win[7] = r2[x];
+      win[8] = r2[x + 1u];
       uint8_t m = median9_sort_network(win);
       out[x] = m;
       acc += m;

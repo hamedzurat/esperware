@@ -12,7 +12,8 @@ typedef struct {
   uint32_t bits;
 } ArithOut;
 
-// Contrasts division vs shift interval narrowing, E1/E2/E3 renorm, and CDF search.
+// Contrasts division vs shift interval narrowing, E1/E2/E3 renorm, and CDF
+// search.
 uint32_t arith_build_cdf(const uint32_t *freq, uint32_t *cdf, size_t n) {
   uint32_t total = 0;
   cdf[0] = 0;
@@ -153,8 +154,8 @@ uint32_t arith_roundtrip_digest(const uint8_t *src, size_t len) {
   uint32_t total = arith_build_cdf(freq, cdf, 4u);
   ArithState enc = {0u, 0xffffu, 0u};
   for (size_t i = 0; i < len; ++i)
-    enc = arith_narrow_pow2_shift(enc, cdf[src[i] & 3u], cdf[(src[i] & 3u) + 1u],
-                                  3u);
+    enc = arith_narrow_pow2_shift(enc, cdf[src[i] & 3u],
+                                  cdf[(src[i] & 3u) + 1u], 3u);
   uint32_t code = enc.low + ((enc.high - enc.low) >> 1u);
   ArithState dec = {0u, 0xffffu, 0u};
   uint32_t acc = 0;

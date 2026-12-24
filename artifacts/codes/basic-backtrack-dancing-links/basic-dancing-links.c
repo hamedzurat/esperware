@@ -29,9 +29,10 @@ struct dlx_soa {
   uint16_t count;
 };
 
-// Variants contrast AoS vs SoA toroidal links, MRV vs first-column, and rec vs iter search.
-void dlx_build_aos_rowmajor(struct dlx_aos *d, const uint8_t *mat,
-                            size_t nrows, size_t ncols) {
+// Variants contrast AoS vs SoA toroidal links, MRV vs first-column, and rec vs
+// iter search.
+void dlx_build_aos_rowmajor(struct dlx_aos *d, const uint8_t *mat, size_t nrows,
+                            size_t ncols) {
   d->ncols = (uint16_t)ncols;
   d->count = (uint16_t)(ncols + 1u);
   for (uint16_t i = 0; i <= d->ncols; ++i) {
@@ -73,8 +74,8 @@ void dlx_build_aos_rowmajor(struct dlx_aos *d, const uint8_t *mat,
   }
 }
 
-void dlx_build_soa_colmajor(struct dlx_soa *d, const uint8_t *mat,
-                            size_t nrows, size_t ncols) {
+void dlx_build_soa_colmajor(struct dlx_soa *d, const uint8_t *mat, size_t nrows,
+                            size_t ncols) {
   uint16_t row_head[16];
   for (size_t r = 0; r < 16u; ++r)
     row_head[r] = 0u;
@@ -344,7 +345,8 @@ int main(int argc, char **argv) {
   uint32_t ok1 = dlx_search_rec_aos(&a1, 0u, sol1, &len1);
   uint32_t ok2 = dlx_search_rec_soa(&s1, 0u, sol2, &len2);
   uint32_t ok3 = dlx_search_iter_aos(&a2, sol3, &len3);
-  uint32_t acc = v0 + v1 + cf + cm1 + cm2 + ok1 + ok2 + ok3 + len1 + len2 + len3;
+  uint32_t acc =
+      v0 + v1 + cf + cm1 + cm2 + ok1 + ok2 + ok3 + len1 + len2 + len3;
   for (uint16_t i = 0; i < len1; ++i)
     acc += sol1[i];
   for (uint16_t i = 0; i < len2; ++i)

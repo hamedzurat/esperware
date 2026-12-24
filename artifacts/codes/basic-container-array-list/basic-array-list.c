@@ -28,8 +28,7 @@ bool array_list_reserve(ArrayList *list, size_t min_capacity) {
 }
 
 bool array_list_push_back(ArrayList *list, uint32_t value) {
-  if (list->size == list->capacity &&
-      !array_list_reserve(list, list->size + 1))
+  if (list->size == list->capacity && !array_list_reserve(list, list->size + 1))
     return false;
   list->data[list->size++] = value;
   return true;

@@ -8,7 +8,8 @@ struct cnf_formula {
   uint32_t neg[24];
 };
 
-// Variants contrast literal-array scans vs bitmask clauses, heuristics, and rec vs trail.
+// Variants contrast literal-array scans vs bitmask clauses, heuristics, and rec
+// vs trail.
 int32_t eval_clause_lits(const int8_t *lits, size_t len, const int8_t *assign) {
   uint32_t has_open = 0u;
   for (size_t i = 0; i < len; ++i) {
@@ -175,7 +176,8 @@ uint32_t dpll_solve_naive_rec(const struct cnf_formula *f, uint32_t true_mask,
                               uint32_t false_mask, uint32_t *model_out) {
   uint32_t all_sat = 1u;
   for (uint32_t c = 0; c < f->nclauses; ++c) {
-    int32_t st = eval_clause_bitmask(f->pos[c], f->neg[c], true_mask, false_mask);
+    int32_t st =
+        eval_clause_bitmask(f->pos[c], f->neg[c], true_mask, false_mask);
     if (st < 0)
       return 0u;
     if (st == 0)

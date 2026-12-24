@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast coefficient choices, branchless abs/swap, piecewise, and 3D.
+// Variants contrast coefficient choices, branchless abs/swap, piecewise, and
+// 3D.
 static uint32_t abs_i32_to_u32(int32_t v) {
   uint32_t uv = (uint32_t)v;
   uint32_t sign = 0u - (uv >> 31u);
@@ -31,8 +32,8 @@ uint32_t hypot_ambm_shift_15_16_15_32(int32_t x, int32_t y) {
   uint32_t ay = abs_i32_to_u32(y);
   uint32_t hi = ax >= ay ? ax : ay;
   uint32_t lo = ax >= ay ? ay : ax;
-  uint64_t s = (uint64_t)hi - (uint64_t)(hi >> 4u) +
-               ((uint64_t)lo >> 1u) - ((uint64_t)lo >> 5u);
+  uint64_t s = (uint64_t)hi - (uint64_t)(hi >> 4u) + ((uint64_t)lo >> 1u) -
+               ((uint64_t)lo >> 5u);
   return (uint32_t)s;
 }
 
@@ -99,7 +100,8 @@ uint32_t hypot_ambm_3d_sorted(int32_t x, int32_t y, int32_t z) {
     a = b;
     b = t;
   }
-  uint64_t est = (uint64_t)a * 61591u + (uint64_t)b * 26072u + (uint64_t)c * 15913u;
+  uint64_t est =
+      (uint64_t)a * 61591u + (uint64_t)b * 26072u + (uint64_t)c * 15913u;
   return (uint32_t)(est >> 16u);
 }
 
@@ -119,7 +121,8 @@ uint32_t hypot_ambm_upper_bound(int32_t x, int32_t y) {
   return (uint32_t)est;
 }
 
-uint32_t hypot_ambm_batch_soa(const int32_t *xs, const int32_t *ys, size_t count) {
+uint32_t hypot_ambm_batch_soa(const int32_t *xs, const int32_t *ys,
+                              size_t count) {
   uint32_t sum = 0u;
   for (size_t i = 0u; i < count; ++i)
     sum += hypot_ambm_branchless_sort(xs[i], ys[i]);
@@ -137,17 +140,13 @@ int main(int argc, char **argv) {
   int32_t x = xs[0];
   int32_t y = ys[0];
   int32_t z = xs[1] ^ ys[1];
-  uint32_t mix = hypot_ambm_basic_q16(x, y) ^
-                 hypot_ambm_shift_1_3_8(x, y) ^
-                 hypot_ambm_shift_15_16_15_32(x, y) ^
-                 hypot_ambm_unbiased_7_8_1_2(x, y) ^
-                 hypot_ambm_branchless_sort(x, y) ^
-                 hypot_ambm_3_piece(x, y) ^
-                 hypot_ambm_octant_split(x, y) ^
-                 hypot_ambm_3d_sorted(x, y, z) ^
-                 (uint32_t)hypot_ambm_u64_wide((uint64_t)(uint32_t)x << 12u,
-                                               (uint64_t)(uint32_t)y << 12u) ^
-                 hypot_ambm_upper_bound(x, y) ^
-                 hypot_ambm_batch_soa(xs, ys, 32u);
+  uint32_t mix =
+      hypot_ambm_basic_q16(x, y) ^ hypot_ambm_shift_1_3_8(x, y) ^
+      hypot_ambm_shift_15_16_15_32(x, y) ^ hypot_ambm_unbiased_7_8_1_2(x, y) ^
+      hypot_ambm_branchless_sort(x, y) ^ hypot_ambm_3_piece(x, y) ^
+      hypot_ambm_octant_split(x, y) ^ hypot_ambm_3d_sorted(x, y, z) ^
+      (uint32_t)hypot_ambm_u64_wide((uint64_t)(uint32_t)x << 12u,
+                                    (uint64_t)(uint32_t)y << 12u) ^
+      hypot_ambm_upper_bound(x, y) ^ hypot_ambm_batch_soa(xs, ys, 32u);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Tries index fixed-alphabet strings character by character for exact and prefix queries.
+// Tries index fixed-alphabet strings character by character for exact and
+// prefix queries.
 typedef struct trie_node {
   struct trie_node *children[26];
   uint32_t subtree_words;

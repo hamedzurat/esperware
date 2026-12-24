@@ -150,8 +150,7 @@ uint32_t scs_col_major_outer(const uint8_t *a, size_t m, const uint8_t *b,
     uint8_t cb = b[j];
     for (size_t i = 0; i < m; ++i) {
       uint32_t left = col[i + 1u];
-      uint32_t next =
-          (a[i] == cb) ? (diag + 1u) : (min_u32(left, col[i]) + 1u);
+      uint32_t next = (a[i] == cb) ? (diag + 1u) : (min_u32(left, col[i]) + 1u);
       diag = left;
       col[i + 1u] = next;
     }

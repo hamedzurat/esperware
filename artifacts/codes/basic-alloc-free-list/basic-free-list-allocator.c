@@ -11,7 +11,8 @@ struct fl_block {
   uint8_t free;
 };
 
-// Contrast: first/next/best/worst fit, split, forward/bidirectional coalesce, ordered vs LIFO insert, segregated bins, frag.
+// Contrast: first/next/best/worst fit, split, forward/bidirectional coalesce,
+// ordered vs LIFO insert, segregated bins, frag.
 uint32_t fl_find_first_fit(const struct fl_block *blocks, uint32_t head,
                            size_t cap, uint32_t req) {
   uint32_t cur = head;
@@ -133,8 +134,7 @@ uint32_t fl_insert_addr_ordered(struct fl_block *blocks, size_t cap,
   }
   uint32_t cur = *head;
   while (blocks[cur].next < cap &&
-         blocks[blocks[cur].next].offset < blocks[node].offset &&
-         steps < cap) {
+         blocks[blocks[cur].next].offset < blocks[node].offset && steps < cap) {
     cur = blocks[cur].next;
     steps += 1u;
   }

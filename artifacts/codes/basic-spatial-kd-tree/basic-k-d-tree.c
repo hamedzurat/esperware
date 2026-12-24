@@ -197,9 +197,8 @@ uint64_t kd_nearest_stack_l2(const KdNode *pool, int32_t root, Point3 query) {
     uint64_t d = dist_l2_sq_3d(pool[cur].pt, query);
     if (d < best)
       best = d;
-    int64_t diff =
-        (int64_t)kd_axis_coord_switch(query, pool[cur].axis) -
-        (int64_t)kd_axis_coord_switch(pool[cur].pt, pool[cur].axis);
+    int64_t diff = (int64_t)kd_axis_coord_switch(query, pool[cur].axis) -
+                   (int64_t)kd_axis_coord_switch(pool[cur].pt, pool[cur].axis);
     int32_t near_c = diff < 0 ? pool[cur].left : pool[cur].right;
     int32_t far_c = diff < 0 ? pool[cur].right : pool[cur].left;
     uint64_t plane_sq = (uint64_t)(diff * diff);

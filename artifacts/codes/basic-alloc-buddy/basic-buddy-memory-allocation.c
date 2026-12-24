@@ -7,7 +7,8 @@
 #define BUDDY_TREE_LEN 127u
 #define BUDDY_NIL 0xffffffffu
 
-// Contrast: loop vs branchless order, list split vs tree walk, iter vs rec coalesce, bitset scan, internal frag.
+// Contrast: loop vs branchless order, list split vs tree walk, iter vs rec
+// coalesce, bitset scan, internal frag.
 uint32_t buddy_order_for_size_loop(uint32_t req) {
   uint32_t order = 0;
   uint32_t size = 1u;

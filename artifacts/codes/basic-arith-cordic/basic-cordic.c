@@ -6,7 +6,8 @@ typedef struct {
   int32_t y;
 } Vec2Q16;
 
-// Variants contrast rotation/vectoring, branchy vs masked, hyperbolic, and linear modes.
+// Variants contrast rotation/vectoring, branchy vs masked, hyperbolic, and
+// linear modes.
 static int32_t ashr_i32(int32_t v, unsigned s) {
   if (s == 0u)
     return v;
@@ -17,9 +18,8 @@ static int32_t ashr_i32(int32_t v, unsigned s) {
 }
 
 static int32_t cordic_atan_lut(unsigned i) {
-  const int32_t lut[16] = {
-      51472, 30386, 16055, 8150, 4091, 2047, 1024, 512,
-      256,   128,   64,    32,   16,   8,    4,    2};
+  const int32_t lut[16] = {51472, 30386, 16055, 8150, 4091, 2047, 1024, 512,
+                           256,   128,   64,    32,   16,   8,    4,    2};
   return lut[i & 15u];
 }
 
@@ -137,12 +137,11 @@ int32_t cordic_atan2_q16(int32_t y, int32_t x) {
 
 Vec2Q16 cordic_hyperbolic_rotate_q16(int32_t z_q16) {
   // Repeat i=4 and i=13 to ensure hyperbolic convergence.
-  const int32_t atanh_lut[16] = {
-      0,     36000, 16739, 8235, 4101, 4101, 2049, 1024,
-      512,   256,   128,   64,   32,   16,   16,   8};
-  const unsigned shift_lut[16] = {
-      1u, 1u, 2u, 3u, 4u, 4u, 5u, 6u,
-      7u, 8u, 9u, 10u, 11u, 12u, 13u, 13u};
+  const int32_t atanh_lut[16] = {0,    36000, 16739, 8235, 4101, 4101,
+                                 2049, 1024,  512,   256,  128,  64,
+                                 32,   16,    16,    8};
+  const unsigned shift_lut[16] = {1u, 1u, 2u, 3u,  4u,  4u,  5u,  6u,
+                                  7u, 8u, 9u, 10u, 11u, 12u, 13u, 13u};
   int32_t x = 79134;
   int32_t y = 0;
   int32_t z = z_q16;
@@ -221,7 +220,8 @@ Vec2Q16 cordic_double_iter_q16(int32_t x, int32_t y, int32_t angle_q16) {
   return out;
 }
 
-int32_t cordic_batch_rotate(const Vec2Q16 *pts, size_t count, int32_t angle_q16) {
+int32_t cordic_batch_rotate(const Vec2Q16 *pts, size_t count,
+                            int32_t angle_q16) {
   uint32_t acc = 0u;
   for (size_t i = 0u; i < count; ++i) {
     Vec2Q16 r = cordic_rotate_branchless(pts[i].x, pts[i].y, angle_q16);
@@ -249,8 +249,8 @@ int main(int argc, char **argv) {
   int32_t r8 = cordic_linear_div_q16(pts[0].y, pts[0].x);
   Vec2Q16 r9 = cordic_double_iter_q16(pts[0].x, pts[0].y, angle);
   int32_t r10 = cordic_batch_rotate(pts, 24u, angle);
-  uint32_t mix = (uint32_t)(r0.x ^ r0.y ^ r1.x ^ r1.y ^ r2.x ^ r2.y ^
-                            r3.x ^ r3.y ^ r4 ^ r5 ^ r6.x ^ r6.y ^
-                            r7 ^ r8 ^ r9.x ^ r9.y ^ r10);
+  uint32_t mix =
+      (uint32_t)(r0.x ^ r0.y ^ r1.x ^ r1.y ^ r2.x ^ r2.y ^ r3.x ^ r3.y ^ r4 ^
+                 r5 ^ r6.x ^ r6.y ^ r7 ^ r8 ^ r9.x ^ r9.y ^ r10);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

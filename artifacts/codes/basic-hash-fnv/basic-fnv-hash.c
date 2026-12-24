@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts FNV-1 vs FNV-1a order, mul vs shift-add, pointer walk, unrolling, and folding.
+// Contrasts FNV-1 vs FNV-1a order, mul vs shift-add, pointer walk, unrolling,
+// and folding.
 uint32_t fnv1_hash32(const uint8_t *data, size_t len) {
   uint32_t h = 2166136261u;
   for (size_t i = 0; i < len; ++i) {

@@ -100,8 +100,8 @@ int64_t secant_guarded_denom(const int64_t *coeffs, size_t count, int64_t x0,
   for (size_t i = 0; i < iters; ++i) {
     int64_t den = f1 - f0;
     int64_t aden = (den < 0) ? -den : den;
-    int64_t x2 = (aden < eps) ? (x0 + (x1 - x0) / 2)
-                              : (x1 - (f1 * (x1 - x0)) / den);
+    int64_t x2 =
+        (aden < eps) ? (x0 + (x1 - x0) / 2) : (x1 - (f1 * (x1 - x0)) / den);
     x0 = x1;
     f0 = f1;
     x1 = x2;
@@ -143,8 +143,8 @@ int64_t secant_ring_history(const int64_t *coeffs, size_t count, int64_t x0,
   size_t head = 1u;
   for (size_t i = 0; i < iters; ++i) {
     size_t prev = (head + 3u) & 3u;
-    int64_t nx = secant_step_incremental(hx[prev], hf[prev], hx[head],
-                                         hf[head]);
+    int64_t nx =
+        secant_step_incremental(hx[prev], hf[prev], hx[head], hf[head]);
     if (nx > 8192)
       nx = 8192;
     if (nx < -8192)

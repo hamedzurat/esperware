@@ -134,9 +134,9 @@ uint32_t modpow_montgomery_u32(uint32_t base, uint32_t exp, uint32_t mod) {
   for (unsigned i = 0; i < 5u; ++i)
     inv *= 2u - mod * inv;
   inv = 0u - inv;
-  uint32_t r2 = (uint32_t)((((uint64_t)1u << 32) % mod *
-                            (((uint64_t)1u << 32) % mod)) %
-                           mod);
+  uint32_t r2 =
+      (uint32_t)((((uint64_t)1u << 32) % mod * (((uint64_t)1u << 32) % mod)) %
+                 mod);
   uint32_t cur = mont_redc((uint64_t)(base % mod) * r2, mod, inv);
   uint32_t res = mont_redc((uint64_t)r2, mod, inv);
   while (exp != 0u) {
@@ -228,16 +228,15 @@ int main(int argc, char **argv) {
     exps[i] = exp + (uint32_t)(i * 19u);
 
   modpow_batch_same_base(base, exps, outs, 16u, mod);
-  uint64_t acc = modpow_u64_lsb(base, exp, mod) ^
-                 modpow_u64_msb(base, exp, mod) ^
-                 modpow_u64_recursive(base, exp, mod) ^
-                 modpow_u32_direct(base, exp, mod) ^
-                 modpow_u64_branchless(base, exp, mod) ^
-                 modpow_u64_base4_window(base, exp, mod) ^
-                 modpow_montgomery_u32(base, exp, mod) ^
-                 modpow_barrett_u32(base, exp, small_mod) ^
-                 modpow_fermat_reduce(base, (uint64_t)exp * 1000003u, mod) ^
-                 modpow_unrolled_2x(base, exp, mod);
+  uint64_t acc =
+      modpow_u64_lsb(base, exp, mod) ^ modpow_u64_msb(base, exp, mod) ^
+      modpow_u64_recursive(base, exp, mod) ^ modpow_u32_direct(base, exp, mod) ^
+      modpow_u64_branchless(base, exp, mod) ^
+      modpow_u64_base4_window(base, exp, mod) ^
+      modpow_montgomery_u32(base, exp, mod) ^
+      modpow_barrett_u32(base, exp, small_mod) ^
+      modpow_fermat_reduce(base, (uint64_t)exp * 1000003u, mod) ^
+      modpow_unrolled_2x(base, exp, mod);
   for (size_t i = 0; i < 16u; ++i)
     acc ^= outs[i];
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);

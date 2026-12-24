@@ -7,7 +7,8 @@ struct mm_node {
   uint16_t child_count;
 };
 
-// Variants contrast minimax vs negamax, recursion vs bottom-up/stack, and tree shapes.
+// Variants contrast minimax vs negamax, recursion vs bottom-up/stack, and tree
+// shapes.
 int32_t minimax_binary_rec(const int32_t *leaves, size_t lo, size_t hi,
                            uint32_t is_max) {
   if (hi - lo <= 1u)
@@ -174,8 +175,8 @@ int32_t minimax_depth_limited(const struct mm_node *nodes, size_t idx,
   size_t first = nodes[idx].first_child;
   int32_t best = is_max != 0u ? -100000 : 100000;
   for (uint16_t k = 0; k < nodes[idx].child_count; ++k) {
-    int32_t val = minimax_depth_limited(nodes, first + k, depth - 1u,
-                                        is_max ^ 1u);
+    int32_t val =
+        minimax_depth_limited(nodes, first + k, depth - 1u, is_max ^ 1u);
     if ((is_max != 0u && val > best) || (is_max == 0u && val < best))
       best = val;
   }
@@ -206,8 +207,8 @@ int32_t minimax_tiebreak_shallow(const struct mm_node *nodes, size_t idx,
   size_t first = nodes[idx].first_child;
   int32_t best = is_max != 0u ? -100000 : 100000;
   for (uint16_t k = 0; k < nodes[idx].child_count; ++k) {
-    int32_t val = minimax_tiebreak_shallow(nodes, first + k, depth + 1u,
-                                           is_max ^ 1u);
+    int32_t val =
+        minimax_tiebreak_shallow(nodes, first + k, depth + 1u, is_max ^ 1u);
     if ((is_max != 0u && val > best) || (is_max == 0u && val < best))
       best = val;
   }
@@ -222,11 +223,14 @@ int main(int argc, char **argv) {
   struct mm_node nodes[40];
   nodes[0] = (struct mm_node){0, 1u, 3u};
   for (size_t i = 1; i <= 3u; ++i)
-    nodes[i] = (struct mm_node){(int32_t)(i * 10u) - 20, (uint16_t)(4u + (i - 1u) * 3u), 3u};
+    nodes[i] = (struct mm_node){(int32_t)(i * 10u) - 20,
+                                (uint16_t)(4u + (i - 1u) * 3u), 3u};
   for (size_t i = 4; i <= 12u; ++i)
-    nodes[i] = (struct mm_node){leaves[i % 32u], (uint16_t)(13u + (i - 4u) * 3u), 3u};
+    nodes[i] =
+        (struct mm_node){leaves[i % 32u], (uint16_t)(13u + (i - 4u) * 3u), 3u};
   for (size_t i = 13; i < 40u; ++i)
-    nodes[i] = (struct mm_node){(int32_t)((seed + (uint32_t)i * 41u) % 199u) - 99, 0u, 0u};
+    nodes[i] = (struct mm_node){
+        (int32_t)((seed + (uint32_t)i * 41u) % 199u) - 99, 0u, 0u};
   uint32_t best_child = 0u;
   int32_t r1 = minimax_binary_rec(leaves, 0u, 32u, 1u);
   int32_t r2 = negamax_binary_rec(leaves, 0u, 32u, 1);

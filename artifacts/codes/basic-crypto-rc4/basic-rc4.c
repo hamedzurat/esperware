@@ -7,7 +7,8 @@ typedef struct {
   uint8_t j;
 } Rc4State;
 
-// Contrasts KSA modulo vs mask, PRGA byte vs unrolled-2, RC4A dual S-box, and Spritz mix.
+// Contrasts KSA modulo vs mask, PRGA byte vs unrolled-2, RC4A dual S-box, and
+// Spritz mix.
 void rc4_ksa_basic(Rc4State *st, const uint8_t *key, size_t key_len) {
   for (size_t i = 0; i < 256u; ++i)
     st->s[i] = (uint8_t)i;

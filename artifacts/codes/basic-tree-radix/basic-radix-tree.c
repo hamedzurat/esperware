@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Bitwise radix trees compress shared bit prefixes into single nodes and split only on mismatch.
+// Bitwise radix trees compress shared bit prefixes into single nodes and split
+// only on mismatch.
 typedef struct rx_node {
   uint32_t prefix;
   uint8_t len;

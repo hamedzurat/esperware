@@ -2,7 +2,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Data-dependent early exit contrasts with fixed-phase compare-exchange networks.
+// Data-dependent early exit contrasts with fixed-phase compare-exchange
+// networks.
 size_t odd_even_sort_early_exit(int32_t *values, size_t count) {
   size_t rounds = 0;
   bool swapped;

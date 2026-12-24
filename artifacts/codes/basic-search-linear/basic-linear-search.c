@@ -6,8 +6,10 @@ struct kv_pair {
   int32_t val;
 };
 
-// Variants contrast loop shape, sentinel, unrolling, branchless scan, and layout.
-size_t linear_find_first_index(const int32_t *arr, size_t count, int32_t target) {
+// Variants contrast loop shape, sentinel, unrolling, branchless scan, and
+// layout.
+size_t linear_find_first_index(const int32_t *arr, size_t count,
+                               int32_t target) {
   for (size_t i = 0; i < count; ++i) {
     if (arr[i] == target)
       return i;
@@ -15,7 +17,8 @@ size_t linear_find_first_index(const int32_t *arr, size_t count, int32_t target)
   return count;
 }
 
-size_t linear_find_last_reverse(const int32_t *arr, size_t count, int32_t target) {
+size_t linear_find_last_reverse(const int32_t *arr, size_t count,
+                                int32_t target) {
   size_t i = count;
   while (i > 0) {
     --i;
@@ -25,7 +28,8 @@ size_t linear_find_last_reverse(const int32_t *arr, size_t count, int32_t target
   return count;
 }
 
-size_t linear_find_pointer_walk(const int32_t *arr, size_t count, int32_t target) {
+size_t linear_find_pointer_walk(const int32_t *arr, size_t count,
+                                int32_t target) {
   const int32_t *end = arr + count;
   for (const int32_t *p = arr; p != end; ++p) {
     if (*p == target)
@@ -64,14 +68,16 @@ size_t linear_find_unrolled4(const int32_t *arr, size_t count, int32_t target) {
   return count;
 }
 
-size_t linear_find_branchless_last(const int32_t *arr, size_t count, int32_t target) {
+size_t linear_find_branchless_last(const int32_t *arr, size_t count,
+                                   int32_t target) {
   size_t idx = count;
   for (size_t i = 0; i < count; ++i)
     idx = (arr[i] == target) ? i : idx;
   return idx;
 }
 
-size_t linear_find_branchless_first(const int32_t *arr, size_t count, int32_t target) {
+size_t linear_find_branchless_first(const int32_t *arr, size_t count,
+                                    int32_t target) {
   size_t idx = count;
   uint32_t found = 0;
   for (size_t i = 0; i < count; ++i) {
@@ -101,7 +107,8 @@ size_t linear_find_two_sided(const int32_t *arr, size_t count, int32_t target) {
   return count;
 }
 
-size_t linear_find_early_stop_sorted(const int32_t *arr, size_t count, int32_t target) {
+size_t linear_find_early_stop_sorted(const int32_t *arr, size_t count,
+                                     int32_t target) {
   for (size_t i = 0; i < count; ++i) {
     if (arr[i] == target)
       return i;
@@ -118,8 +125,8 @@ size_t linear_count_matches(const int32_t *arr, size_t count, int32_t target) {
   return hits;
 }
 
-int32_t linear_find_kv_aos(const struct kv_pair *pairs, size_t count, int32_t target,
-                           int32_t fallback) {
+int32_t linear_find_kv_aos(const struct kv_pair *pairs, size_t count,
+                           int32_t target, int32_t fallback) {
   for (size_t i = 0; i < count; ++i) {
     if (pairs[i].key == target)
       return pairs[i].val;
@@ -127,8 +134,8 @@ int32_t linear_find_kv_aos(const struct kv_pair *pairs, size_t count, int32_t ta
   return fallback;
 }
 
-int32_t linear_find_kv_soa(const int32_t *keys, const int32_t *vals, size_t count,
-                           int32_t target, int32_t fallback) {
+int32_t linear_find_kv_soa(const int32_t *keys, const int32_t *vals,
+                           size_t count, int32_t target, int32_t fallback) {
   for (size_t i = 0; i < count; ++i) {
     if (keys[i] == target)
       return vals[i];

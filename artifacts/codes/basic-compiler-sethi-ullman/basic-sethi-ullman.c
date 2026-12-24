@@ -8,7 +8,8 @@ struct expr_node {
   uint32_t value;
 };
 
-// Contrast: labeling (recursive/leaf-zero/2-stack/1-stack/flat/commutative), peak regs, schedule (recursive/iterative), spill/eval/balance.
+// Contrast: labeling (recursive/leaf-zero/2-stack/1-stack/flat/commutative),
+// peak regs, schedule (recursive/iterative), spill/eval/balance.
 uint8_t su_label_recursive(const struct expr_node *nodes, uint8_t idx,
                            uint8_t *labels) {
   const struct expr_node *n = &nodes[idx];

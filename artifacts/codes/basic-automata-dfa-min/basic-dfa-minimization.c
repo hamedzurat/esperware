@@ -6,9 +6,10 @@ struct dfa_pair {
   uint8_t b;
 };
 
-// Contrast: reachability/trim, Moore (hash/sorted), table-fill (fixpoint/worklist), Hopcroft, Brzozowski reverse, DSU.
-uint32_t dfa_reachable_bfs(uint8_t start, const uint8_t *trans,
-                           size_t n_states, size_t alpha) {
+// Contrast: reachability/trim, Moore (hash/sorted), table-fill
+// (fixpoint/worklist), Hopcroft, Brzozowski reverse, DSU.
+uint32_t dfa_reachable_bfs(uint8_t start, const uint8_t *trans, size_t n_states,
+                           size_t alpha) {
   uint32_t seen = 1u << start;
   uint8_t queue[32];
   size_t head = 0;
@@ -349,6 +350,7 @@ int main(int argc, char **argv) {
                                      rev_trans);
   acc += (uint32_t)dfa_min_union_find_equiv(dist_a, n_states, uf_class);
   acc ^= dfa_min_rebuild_checksum(trans, n_states, alpha, accept_mask, part_a);
-  acc += dfa_min_rebuild_checksum(trans, n_states, alpha, accept_mask, uf_class);
+  acc +=
+      dfa_min_rebuild_checksum(trans, n_states, alpha, accept_mask, uf_class);
   return (int)((acc + (uint32_t)(argv[0][0] == 0)) & 0x7fu);
 }

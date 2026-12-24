@@ -4,20 +4,23 @@
 #define ADJMAT_MAX_N 64u
 #define ADJMAT_INF UINT32_MAX
 
-/* Contrasts byte, bitpacked, weighted, symmetric, and transposed adjacency matrix lowerings. */
+/* Contrasts byte, bitpacked, weighted, symmetric, and transposed adjacency
+ * matrix lowerings. */
 
-static uint8_t adjmat_has_edge_byte(const uint8_t *mat, uint32_t n, uint32_t u, uint32_t v) {
+static uint8_t adjmat_has_edge_byte(const uint8_t *mat, uint32_t n, uint32_t u,
+                                    uint32_t v) {
   return mat[(size_t)u * (size_t)n + (size_t)v] != 0u ? 1u : 0u;
 }
 
-static uint32_t adjmat_set_edge_undirected(uint8_t *mat, uint32_t n, uint32_t u, uint32_t v,
-                                           uint8_t val) {
+static uint32_t adjmat_set_edge_undirected(uint8_t *mat, uint32_t n, uint32_t u,
+                                           uint32_t v, uint8_t val) {
   mat[(size_t)u * (size_t)n + (size_t)v] = val;
   mat[(size_t)v * (size_t)n + (size_t)u] = val;
   return (uint32_t)val + (u ^ v);
 }
 
-static uint32_t adjmat_out_degree_row(const uint8_t *mat, uint32_t n, uint32_t u) {
+static uint32_t adjmat_out_degree_row(const uint8_t *mat, uint32_t n,
+                                      uint32_t u) {
   size_t row = (size_t)u * (size_t)n;
   uint32_t deg = 0u;
   for (uint32_t v = 0u; v < n; ++v) {
@@ -26,7 +29,8 @@ static uint32_t adjmat_out_degree_row(const uint8_t *mat, uint32_t n, uint32_t u
   return deg;
 }
 
-static uint32_t adjmat_in_degree_col(const uint8_t *mat, uint32_t n, uint32_t v) {
+static uint32_t adjmat_in_degree_col(const uint8_t *mat, uint32_t n,
+                                     uint32_t v) {
   uint32_t deg = 0u;
   for (uint32_t u = 0u; u < n; ++u) {
     deg += mat[(size_t)u * (size_t)n + (size_t)v] != 0u ? 1u : 0u;
@@ -68,7 +72,8 @@ static uint32_t adjmat_is_symmetric(const uint8_t *mat, uint32_t n) {
   return 1u;
 }
 
-static uint32_t adjmat_transpose_square(const uint8_t *src, uint8_t *dst, uint32_t n) {
+static uint32_t adjmat_transpose_square(const uint8_t *src, uint8_t *dst,
+                                        uint32_t n) {
   uint32_t trace = 0u;
   for (uint32_t u = 0u; u < n; ++u) {
     size_t row = (size_t)u * (size_t)n;
@@ -80,7 +85,8 @@ static uint32_t adjmat_transpose_square(const uint8_t *src, uint8_t *dst, uint32
   return trace;
 }
 
-static uint32_t adjmat_bitpacked_has_edge(const uint64_t *rows, uint32_t u, uint32_t v) {
+static uint32_t adjmat_bitpacked_has_edge(const uint64_t *rows, uint32_t u,
+                                          uint32_t v) {
   return (uint32_t)((rows[u] >> (v & 63u)) & 1u);
 }
 
@@ -94,7 +100,8 @@ static uint32_t adjmat_bitpacked_out_degree(const uint64_t *rows, uint32_t u) {
   return count;
 }
 
-static uint32_t adjmat_weighted_min_neighbor(const uint32_t *weights, uint32_t n, uint32_t u) {
+static uint32_t adjmat_weighted_min_neighbor(const uint32_t *weights,
+                                             uint32_t n, uint32_t u) {
   size_t row = (size_t)u * (size_t)n;
   uint32_t best_w = ADJMAT_INF;
   uint32_t best_v = n;
@@ -108,7 +115,8 @@ static uint32_t adjmat_weighted_min_neighbor(const uint32_t *weights, uint32_t n
   return best_v == n ? 0u : best_w + best_v;
 }
 
-static uint32_t adjmat_two_hop_count(const uint8_t *mat, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t adjmat_two_hop_count(const uint8_t *mat, uint32_t n,
+                                     uint32_t src, uint32_t dst) {
   size_t row = (size_t)src * (size_t)n;
   uint32_t walks = 0u;
   for (uint32_t k = 0u; k < n; ++k) {
@@ -133,7 +141,8 @@ int main(int argc, char **argv) {
       uint32_t h = (u * 7u + v * 13u + seed) & 7u;
       uint8_t edge = (u != v && h < 3u) ? 1u : 0u;
       mat[(size_t)u * (size_t)n + (size_t)v] = edge;
-      weights[(size_t)u * (size_t)n + (size_t)v] = edge ? (h * 5u + u + 1u) : 0u;
+      weights[(size_t)u * (size_t)n + (size_t)v] =
+          edge ? (h * 5u + u + 1u) : 0u;
       if (edge) {
         bit_rows[u] |= UINT64_C(1) << v;
       }

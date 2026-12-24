@@ -17,9 +17,11 @@ struct bfs_list {
   uint32_t count;
 };
 
-/* Contrasts graph layouts, queue/frontier lowerings, visited tracking, and output modes for BFS. */
+/* Contrasts graph layouts, queue/frontier lowerings, visited tracking, and
+ * output modes for BFS. */
 
-static uint32_t bfs_matrix_dist(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t bfs_matrix_dist(const uint8_t *adj, uint32_t n, uint32_t src,
+                                uint32_t dst) {
   uint32_t dist[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
   uint32_t qh = 0u;
@@ -42,7 +44,8 @@ static uint32_t bfs_matrix_dist(const uint8_t *adj, uint32_t n, uint32_t src, ui
   return dist[dst];
 }
 
-static uint32_t bfs_matrix_early_exit(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t bfs_matrix_early_exit(const uint8_t *adj, uint32_t n,
+                                      uint32_t src, uint32_t dst) {
   uint32_t dist[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
   uint32_t qh = 0u;
@@ -71,7 +74,8 @@ static uint32_t bfs_matrix_early_exit(const uint8_t *adj, uint32_t n, uint32_t s
   return BFS_INF;
 }
 
-static uint32_t bfs_matrix_parent(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t bfs_matrix_parent(const uint8_t *adj, uint32_t n, uint32_t src,
+                                  uint32_t dst) {
   uint32_t parent[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
   uint32_t qh = 0u;
@@ -235,7 +239,8 @@ static uint32_t bfs_csr_ptr_walk(const struct bfs_csr *g, uint32_t src) {
   return acc;
 }
 
-static uint32_t bfs_list_dist(const struct bfs_list *g, uint32_t src, uint32_t dst) {
+static uint32_t bfs_list_dist(const struct bfs_list *g, uint32_t src,
+                              uint32_t dst) {
   uint32_t dist[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
   uint32_t qh = 0u;
@@ -258,7 +263,8 @@ static uint32_t bfs_list_dist(const struct bfs_list *g, uint32_t src, uint32_t d
   return dist[dst];
 }
 
-static uint32_t bfs_csr_count_paths(const struct bfs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bfs_csr_count_paths(const struct bfs_csr *g, uint32_t src,
+                                    uint32_t dst) {
   uint32_t dist[BFS_MAX_NODES];
   uint32_t ways[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
@@ -287,7 +293,8 @@ static uint32_t bfs_csr_count_paths(const struct bfs_csr *g, uint32_t src, uint3
   return ways[dst];
 }
 
-static uint32_t bfs_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_t cols, uint32_t src, uint32_t dst) {
+static uint32_t bfs_grid_manhattan(const uint8_t *walls, uint32_t rows,
+                                   uint32_t cols, uint32_t src, uint32_t dst) {
   static const int32_t dr[4] = {-1, 1, 0, 0};
   static const int32_t dc[4] = {0, 0, -1, 1};
   uint32_t dist[BFS_MAX_NODES];
@@ -322,7 +329,8 @@ static uint32_t bfs_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_t
   return BFS_INF;
 }
 
-static uint32_t bfs_csr_multi_source(const struct bfs_csr *g, uint32_t src_mask) {
+static uint32_t bfs_csr_multi_source(const struct bfs_csr *g,
+                                     uint32_t src_mask) {
   uint32_t dist[BFS_MAX_NODES];
   uint32_t queue[BFS_MAX_NODES];
   uint32_t qh = 0u;
@@ -353,7 +361,10 @@ static uint32_t bfs_csr_multi_source(const struct bfs_csr *g, uint32_t src_mask)
 }
 
 int main(int argc, char **argv) {
-  uint32_t seed = (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL) ? (uint32_t)(unsigned char)argv[0][0] : 0u);
+  uint32_t seed =
+      (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
+                            ? (uint32_t)(unsigned char)argv[0][0]
+                            : 0u);
   const uint32_t n = 16u;
   uint8_t adj[16u * 16u];
   uint32_t offsets[17u];
@@ -389,7 +400,10 @@ int main(int argc, char **argv) {
 
   uint8_t walls[16u];
   for (uint32_t i = 0u; i < 16u; ++i) {
-    walls[i] = (uint8_t)(((i == 5u || i == 9u || i == 10u) && ((seed & 2u) == 0u)) ? 1u : 0u);
+    walls[i] =
+        (uint8_t)(((i == 5u || i == 9u || i == 10u) && ((seed & 2u) == 0u))
+                      ? 1u
+                      : 0u);
   }
   walls[0] = 0u;
   walls[15] = 0u;
@@ -412,6 +426,7 @@ int main(int argc, char **argv) {
   acc ^= bfs_csr_count_paths(&g_csr, src, dst);
   acc ^= bfs_grid_manhattan(walls, 4u, 4u, 0u, 15u);
   acc ^= bfs_csr_multi_source(&g_csr, 0x05u | (1u << (seed & 3u)));
-  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
+  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
+                                                                          : 0u;
   return (int)(acc & 0x7fu);
 }

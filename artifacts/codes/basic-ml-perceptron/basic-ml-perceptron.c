@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: dot-product loops, activation shapes, online/batch/mini-batch/averaged/pocket/Adaline updates.
+// Contrast: dot-product loops, activation shapes,
+// online/batch/mini-batch/averaged/pocket/Adaline updates.
 int32_t score_index(const int32_t *weights, int32_t bias, const int32_t *x,
                     size_t dims) {
   int64_t acc = bias;
@@ -208,7 +209,8 @@ int main(int argc, char **argv) {
 
   uint64_t digest = 0;
   for (size_t ep = 0; ep < 3; ++ep) {
-    digest = digest * 31u + train_online(w_on, &b_on, samples, labels, 64, 4, 1);
+    digest =
+        digest * 31u + train_online(w_on, &b_on, samples, labels, 64, 4, 1);
     digest = digest * 31u + train_batch(w_ba, &b_ba, samples, labels, 64, 4, 2);
     digest = digest * 31u +
              train_mini_batch(w_mb, &b_mb, samples, labels, 64, 4, 8, 2);
@@ -216,12 +218,15 @@ int main(int argc, char **argv) {
              train_averaged(w_av, &b_av, avg_w, &avg_b, samples, labels, 64, 4);
     digest = digest * 31u +
              train_pocket(w_pk, &b_pk, w_wk, &b_wk, samples, labels, 64, 4);
-    digest =
-        digest * 31u + (uint64_t)train_adaline_lms(w_ad, &b_ad, samples, labels, 64, 4);
+    digest = digest * 31u +
+             (uint64_t)train_adaline_lms(w_ad, &b_ad, samples, labels, 64, 4);
   }
-  digest = digest * 31u + eval_accuracy_pointer(w_on, b_on, samples, labels, 64, 4);
-  digest = digest * 31u + eval_accuracy_pointer(w_ba, b_ba, samples, labels, 64, 4);
-  digest = digest * 31u + eval_accuracy_pointer(w_mb, b_mb, samples, labels, 64, 4);
+  digest =
+      digest * 31u + eval_accuracy_pointer(w_on, b_on, samples, labels, 64, 4);
+  digest =
+      digest * 31u + eval_accuracy_pointer(w_ba, b_ba, samples, labels, 64, 4);
+  digest =
+      digest * 31u + eval_accuracy_pointer(w_mb, b_mb, samples, labels, 64, 4);
   digest = digest * 31u + (uint64_t)(avg_w[0] + avg_b);
   digest = digest * 31u + (uint64_t)w_ad[0];
   return (int)(digest & 0x7fu) + (argv[0][0] == 0);

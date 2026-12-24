@@ -193,12 +193,9 @@ int main(int argc, char **argv) {
                  bbp_mod_pow16_branchless(d + 5u, m) ^
                  bbp_mod_pow16_msb_first(d + 5u, m) ^
                  (uint32_t)(bbp_series_term_f64(d, 1u) * 65536.0) ^
-                 bbp_hex_digit_standard(d) ^
-                 bbp_hex_digit_unrolled(d) ^
-                 bbp_hex_digit_bellard(d) ^
-                 bbp_hex_window_pack(d) ^
-                 bbp_log2_digit_f64(d + 4u) ^
-                 (uint32_t)(fb ^ (fb >> 32u)) ^
+                 bbp_hex_digit_standard(d) ^ bbp_hex_digit_unrolled(d) ^
+                 bbp_hex_digit_bellard(d) ^ bbp_hex_window_pack(d) ^
+                 bbp_log2_digit_f64(d + 4u) ^ (uint32_t)(fb ^ (fb >> 32u)) ^
                  bbp_hex_digit_batch(d, 6u);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

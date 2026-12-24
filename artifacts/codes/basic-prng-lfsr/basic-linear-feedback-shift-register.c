@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts Fibonacci vs Galois LFSRs, branch vs branchless feedback, and bit vs byte stepping.
+// Contrasts Fibonacci vs Galois LFSRs, branch vs branchless feedback, and bit
+// vs byte stepping.
 uint16_t lfsr_fib16_taps(uint16_t state) {
   uint32_t s = state;
   uint32_t bit = ((s >> 0u) ^ (s >> 2u) ^ (s >> 3u) ^ (s >> 5u)) & 1u;

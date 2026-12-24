@@ -3,7 +3,8 @@
 
 static const int64_t GS_SCALE = 1024;
 
-// Q10 fixed-point iterative linear solvers: Gauss-Seidel sweeps, SOR, red-black, Jacobi.
+// Q10 fixed-point iterative linear solvers: Gauss-Seidel sweeps, SOR,
+// red-black, Jacobi.
 void gs_step_forward(const int64_t *a, const int64_t *b, int64_t *x, size_t n) {
   for (size_t i = 0; i < n; ++i) {
     int64_t sum = b[i];

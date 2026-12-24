@@ -12,7 +12,8 @@ struct nfa_frame {
   uint8_t state;
 };
 
-// Contrast: epsilon closure (BFS/DFS/fixpoint/recursive), step (bitmask/scan/edge/CSR/list), run (full/early-exit/backtrack/longest).
+// Contrast: epsilon closure (BFS/DFS/fixpoint/recursive), step
+// (bitmask/scan/edge/CSR/list), run (full/early-exit/backtrack/longest).
 uint32_t eps_closure_bfs_queue(uint32_t start_mask, const uint32_t *eps,
                                size_t n_states) {
   uint32_t visited = start_mask;
@@ -147,10 +148,9 @@ uint32_t nfa_step_csr(uint32_t active, uint8_t sym, const uint16_t *row_off,
   return next;
 }
 
-size_t nfa_step_list_dedup(const uint8_t *cur_list, size_t cur_len,
-                           uint8_t sym, const uint32_t *trans,
-                           const uint32_t *eps, size_t n_states, size_t alpha,
-                           uint8_t *out_list) {
+size_t nfa_step_list_dedup(const uint8_t *cur_list, size_t cur_len, uint8_t sym,
+                           const uint32_t *trans, const uint32_t *eps,
+                           size_t n_states, size_t alpha, uint8_t *out_list) {
   uint8_t seen[32];
   for (size_t i = 0; i < n_states; ++i)
     seen[i] = 0;
@@ -273,13 +273,13 @@ int main(int argc, char **argv) {
 
   row_off[0] = 0;
   for (size_t s = 0; s < n_states; ++s) {
-    eps[s] = (s + 1u < n_states && ((seed + s) % 3u == 0u))
-                 ? (1u << (s + 1u))
-                 : 0u;
+    eps[s] =
+        (s + 1u < n_states && ((seed + s) % 3u == 0u)) ? (1u << (s + 1u)) : 0u;
     for (size_t a = 0; a < alpha; ++a) {
       uint32_t t1 = (uint32_t)((s + a + (seed & 3u)) % n_states);
       uint32_t t2 = (uint32_t)((s * 3u + a + 1u) % n_states);
-      uint32_t mask = (1u << t1) | (((s + a + seed) & 1u) != 0u ? (1u << t2) : 0u);
+      uint32_t mask =
+          (1u << t1) | (((s + a + seed) & 1u) != 0u ? (1u << t2) : 0u);
       trans[s * alpha + a] = mask;
       for (uint8_t d = 0; d < (uint8_t)n_states; ++d) {
         if (((mask >> d) & 1u) != 0u && n_edges < 64u) {
@@ -314,8 +314,8 @@ int main(int argc, char **argv) {
   acc ^= nfa_step_bitmask_shift(start_mask, input[0], trans, alpha);
   acc += nfa_step_bitmask_scan(start_mask, input[1], trans, n_states, alpha);
   acc ^= nfa_step_edge_list(start_mask, input[2], edges, n_edges);
-  acc += nfa_step_csr(start_mask, input[3], row_off, edge_sym, edge_dst,
-                      n_states);
+  acc +=
+      nfa_step_csr(start_mask, input[3], row_off, edge_sym, edge_dst, n_states);
   acc ^= (uint32_t)out_len;
   for (size_t i = 0; i < out_len; ++i)
     acc += out_list[i];

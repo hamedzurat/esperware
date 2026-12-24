@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast flag arrays vs bitsets, prefix boosts, case folding, and fixed-point scaling.
+// Variants contrast flag arrays vs bitsets, prefix boosts, case folding, and
+// fixed-point scaling.
 static const uint32_t JW_SCALE = 1000000u;
 
 typedef struct {
@@ -15,8 +16,8 @@ size_t jw_match_window(size_t len1, size_t len2) {
 }
 
 JwCounts jw_count_matches_flags(const uint8_t *s1, size_t len1,
-                                const uint8_t *s2, size_t len2,
-                                uint8_t *f1, uint8_t *f2) {
+                                const uint8_t *s2, size_t len2, uint8_t *f1,
+                                uint8_t *f2) {
   JwCounts out = {0, 0};
   for (size_t i = 0; i < len1; ++i)
     f1[i] = 0;
@@ -59,9 +60,8 @@ uint32_t jw_score_from_counts(JwCounts c, size_t len1, size_t len2) {
   return (uint32_t)((t1 + t2 + t3) / 3u);
 }
 
-uint32_t jw_jaro_flat_flags(const uint8_t *s1, size_t len1,
-                            const uint8_t *s2, size_t len2,
-                            uint8_t *f1, uint8_t *f2) {
+uint32_t jw_jaro_flat_flags(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                            size_t len2, uint8_t *f1, uint8_t *f2) {
   if (len1 == 0 && len2 == 0)
     return JW_SCALE;
   if (len1 == 0 || len2 == 0)
@@ -70,8 +70,8 @@ uint32_t jw_jaro_flat_flags(const uint8_t *s1, size_t len1,
   return jw_score_from_counts(c, len1, len2);
 }
 
-uint32_t jw_jaro_bitset(const uint8_t *s1, size_t len1,
-                        const uint8_t *s2, size_t len2) {
+uint32_t jw_jaro_bitset(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                        size_t len2) {
   if (len1 == 0 && len2 == 0)
     return JW_SCALE;
   if (len1 == 0 || len2 == 0 || len1 > 64 || len2 > 64)
@@ -107,8 +107,8 @@ uint32_t jw_jaro_bitset(const uint8_t *s1, size_t len1,
   return jw_score_from_counts(c, len1, len2);
 }
 
-size_t jw_common_prefix(const uint8_t *s1, size_t len1,
-                        const uint8_t *s2, size_t len2, size_t max_p) {
+size_t jw_common_prefix(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                        size_t len2, size_t max_p) {
   size_t limit = (len1 < len2) ? len1 : len2;
   if (limit > max_p)
     limit = max_p;
@@ -118,9 +118,8 @@ size_t jw_common_prefix(const uint8_t *s1, size_t len1,
   return p;
 }
 
-uint32_t jw_winkler_scaled(const uint8_t *s1, size_t len1,
-                           const uint8_t *s2, size_t len2,
-                           uint32_t p_permille) {
+uint32_t jw_winkler_scaled(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                           size_t len2, uint32_t p_permille) {
   uint32_t jaro = jw_jaro_bitset(s1, len1, s2, len2);
   size_t pref = jw_common_prefix(s1, len1, s2, len2, 4);
   if (p_permille > 250u)
@@ -130,9 +129,8 @@ uint32_t jw_winkler_scaled(const uint8_t *s1, size_t len1,
   return (res > JW_SCALE) ? JW_SCALE : (uint32_t)res;
 }
 
-uint32_t jw_winkler_threshold(const uint8_t *s1, size_t len1,
-                              const uint8_t *s2, size_t len2,
-                              uint32_t threshold) {
+uint32_t jw_winkler_threshold(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                              size_t len2, uint32_t threshold) {
   uint32_t jaro = jw_jaro_bitset(s1, len1, s2, len2);
   if (jaro < threshold)
     return jaro;
@@ -148,19 +146,21 @@ uint32_t jw_winkler_case_folded(const uint8_t *s1, size_t len1,
     return 0;
   for (size_t i = 0; i < len1; ++i) {
     uint8_t c = s1[i];
-    if (c >= 'A' && c <= 'Z') c = (uint8_t)(c + ('a' - 'A'));
+    if (c >= 'A' && c <= 'Z')
+      c = (uint8_t)(c + ('a' - 'A'));
     a[i] = c;
   }
   for (size_t i = 0; i < len2; ++i) {
     uint8_t c = s2[i];
-    if (c >= 'A' && c <= 'Z') c = (uint8_t)(c + ('a' - 'A'));
+    if (c >= 'A' && c <= 'Z')
+      c = (uint8_t)(c + ('a' - 'A'));
     b[i] = c;
   }
   return jw_winkler_scaled(a, len1, b, len2, 100u);
 }
 
-uint32_t jw_jaro_distance(const uint8_t *s1, size_t len1,
-                          const uint8_t *s2, size_t len2) {
+uint32_t jw_jaro_distance(const uint8_t *s1, size_t len1, const uint8_t *s2,
+                          size_t len2) {
   return JW_SCALE - jw_jaro_bitset(s1, len1, s2, len2);
 }
 
@@ -169,7 +169,8 @@ size_t jw_best_candidate(const uint8_t *query, size_t qlen,
   size_t best_idx = 0;
   uint32_t best_score = 0;
   for (size_t i = 0; i < count; ++i) {
-    uint32_t s = jw_winkler_scaled(query, qlen, cands + i * stride, stride, 100u);
+    uint32_t s =
+        jw_winkler_scaled(query, qlen, cands + i * stride, stride, 100u);
     if (s > best_score) {
       best_score = s;
       best_idx = i;

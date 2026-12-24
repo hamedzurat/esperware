@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Left-child right-sibling nodes represent arbitrary-degree trees as binary links.
+// Left-child right-sibling nodes represent arbitrary-degree trees as binary
+// links.
 typedef struct lcrs_node {
   int32_t value;
   struct lcrs_node *first_child;

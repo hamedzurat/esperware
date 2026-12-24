@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts loop, magic-bits, and lookup-table Morton encoding plus dilated arithmetic and range ops.
+// Contrasts loop, magic-bits, and lookup-table Morton encoding plus dilated
+// arithmetic and range ops.
 uint32_t morton2d_encode_loop(uint16_t x, uint16_t y) {
   uint32_t code = 0u;
   for (uint32_t i = 0u; i < 16u; ++i) {
@@ -26,9 +27,9 @@ uint32_t morton2d_encode_magic_bits(uint16_t x, uint16_t y) {
 }
 
 uint32_t morton2d_encode_nibble_lut(uint16_t x, uint16_t y) {
-  static const uint16_t spread[16] = {
-      0x00u, 0x01u, 0x04u, 0x05u, 0x10u, 0x11u, 0x14u, 0x15u,
-      0x40u, 0x41u, 0x44u, 0x45u, 0x50u, 0x51u, 0x54u, 0x55u};
+  static const uint16_t spread[16] = {0x00u, 0x01u, 0x04u, 0x05u, 0x10u, 0x11u,
+                                      0x14u, 0x15u, 0x40u, 0x41u, 0x44u, 0x45u,
+                                      0x50u, 0x51u, 0x54u, 0x55u};
   uint32_t xx = (uint32_t)spread[x & 0xfu] |
                 ((uint32_t)spread[(x >> 4u) & 0xfu] << 8u) |
                 ((uint32_t)spread[(x >> 8u) & 0xfu] << 16u) |

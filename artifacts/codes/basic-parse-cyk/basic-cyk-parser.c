@@ -1,14 +1,16 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Nonterminals: 0=E 1=T 2=P 3=M 4=O 5=C 6=A 7=X 8=K 9=F. Terminals: 0=a 1=+ 2=* 3=( 4=).
+// Nonterminals: 0=E 1=T 2=P 3=M 4=O 5=C 6=A 7=X 8=K 9=F. Terminals: 0=a 1=+ 2=*
+// 3=( 4=).
 struct cnf_rule {
   uint8_t lhs;
   uint8_t left;
   uint8_t right;
 };
 
-// Contrast: rule apply (scan/branchless/pair-matrix/inverse), chart (square/tri), loop order, count, split hash.
+// Contrast: rule apply (scan/branchless/pair-matrix/inverse), chart
+// (square/tri), loop order, count, split hash.
 uint16_t cyk_term_mask(uint8_t tok) {
   switch (tok) {
   case 0:
@@ -138,10 +140,9 @@ uint8_t cyk_fill_square_inverse(const uint8_t *toks, size_t n,
       size_t j = i + len - 1u;
       uint16_t mask = 0;
       for (size_t k = i; k < j; ++k)
-        mask = (uint16_t)(mask | cyk_apply_rules_inverse(dp[i * n + k],
-                                                         dp[(k + 1u) * n + j],
-                                                         left_req, right_req,
-                                                         n_nt));
+        mask = (uint16_t)(mask | cyk_apply_rules_inverse(
+                                     dp[i * n + k], dp[(k + 1u) * n + j],
+                                     left_req, right_req, n_nt));
       dp[i * n + j] = mask;
     }
   }
@@ -166,9 +167,8 @@ uint8_t cyk_fill_triangular(const uint8_t *toks, size_t n,
         size_t r1 = l1 - 1u, r2 = l2 - 1u;
         size_t idx1 = (r1 * (2u * n + 1u - r1)) / 2u + i;
         size_t idx2 = (r2 * (2u * n + 1u - r2)) / 2u + (i + l1);
-        mask = (uint16_t)(mask |
-                          cyk_apply_rules_branchless(tri[idx1], tri[idx2],
-                                                     rules, n_rules));
+        mask = (uint16_t)(mask | cyk_apply_rules_branchless(
+                                     tri[idx1], tri[idx2], rules, n_rules));
       }
       tri[row_off + i] = mask;
     }
@@ -265,9 +265,8 @@ uint32_t cyk_extract_split_hash(const uint8_t *toks, size_t n,
       size_t j = i + len - 1u;
       uint16_t mask = 0;
       for (size_t k = i; k < j; ++k) {
-        uint16_t add = cyk_apply_rules_array(dp[i * n + k],
-                                             dp[(k + 1u) * n + j], rules,
-                                             n_rules);
+        uint16_t add = cyk_apply_rules_array(
+            dp[i * n + k], dp[(k + 1u) * n + j], rules, n_rules);
         if (add && split[i * n + j] == 0u)
           split[i * n + j] = (uint8_t)(k + 1u);
         mask = (uint16_t)(mask | add);
@@ -280,9 +279,9 @@ uint32_t cyk_extract_split_hash(const uint8_t *toks, size_t n,
 }
 
 int main(int argc, char **argv) {
-  const struct cnf_rule rules[11] = {
-      {0, 0, 2}, {0, 9, 3}, {0, 4, 8}, {1, 9, 3}, {1, 4, 8}, {9, 4, 8},
-      {2, 6, 1}, {3, 7, 9}, {8, 0, 5}, {0, 1, 3}, {1, 1, 3}};
+  const struct cnf_rule rules[11] = {{0, 0, 2}, {0, 9, 3}, {0, 4, 8}, {1, 9, 3},
+                                     {1, 4, 8}, {9, 4, 8}, {2, 6, 1}, {3, 7, 9},
+                                     {8, 0, 5}, {0, 1, 3}, {1, 1, 3}};
   uint16_t pair_table[100];
   cyk_build_pair_table(rules, 11, pair_table, 10);
   uint16_t left_req[10] = {0};

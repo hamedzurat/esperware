@@ -26,7 +26,8 @@ struct bsp_pool {
   uint32_t size;
 };
 
-// Variants contrast branch vs branchless classification, loop vs recursion, and traversal order.
+// Variants contrast branch vs branchless classification, loop vs recursion, and
+// traversal order.
 int64_t bsp_signed_dist(struct bsp_plane p, int32_t x, int32_t y) {
   return (int64_t)p.nx * (int64_t)x + (int64_t)p.ny * (int64_t)y + (int64_t)p.d;
 }

@@ -2,10 +2,9 @@
 #include <stdint.h>
 #include <string.h>
 
-// Variants contrast naive, Kahan, Neumaier, Klein, TwoSum EFT, pairwise, and integer.
-static double abs_f64(double x) {
-  return x < 0.0 ? -x : x;
-}
+// Variants contrast naive, Kahan, Neumaier, Klein, TwoSum EFT, pairwise, and
+// integer.
+static double abs_f64(double x) { return x < 0.0 ? -x : x; }
 
 static uint64_t f64_bits(double x) {
   uint64_t b = 0u;
@@ -179,7 +178,9 @@ int main(int argc, char **argv) {
   int64_t ivals[48];
   uint32_t base = (uint32_t)argc + (uint32_t)(unsigned char)argv[0][0];
   for (size_t i = 0u; i < 48u; ++i) {
-    double mag = (i == 0u) ? 1e8 : ((i == 47u) ? -1e8 : (double)(base + (uint32_t)i) * 0.125);
+    double mag =
+        (i == 0u) ? 1e8
+                  : ((i == 47u) ? -1e8 : (double)(base + (uint32_t)i) * 0.125);
     vals[i] = mag;
     fvals[i] = (float)mag;
     ivals[i] = (int64_t)(base + (uint32_t)i) * 125;
@@ -195,8 +196,7 @@ int main(int argc, char **argv) {
                  f64_bits(sum_fast_two_sum_f64(vals, 48u)) ^
                  f64_bits(sum_pairwise_iter_f64(vals, 48u)) ^
                  f64_bits(sum_pairwise_rec_f64(vals, 48u)) ^
-                 f64_bits(sum_kahan_unroll2_f64(vals, 48u)) ^
-                 (uint64_t)f32b ^
+                 f64_bits(sum_kahan_unroll2_f64(vals, 48u)) ^ (uint64_t)f32b ^
                  (uint64_t)sum_fixed_i64_exact(ivals, 48u);
   return (int)((mix ^ (mix >> 32u)) & 0x7fu) + (argv[0][0] == 0);
 }

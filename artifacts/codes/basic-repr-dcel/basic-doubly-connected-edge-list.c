@@ -21,10 +21,11 @@ struct dcel_mesh {
   uint32_t num_faces;
 };
 
-/* Contrasts half-edge navigation, face/vertex cycles, topology checks, and face splitting. */
+/* Contrasts half-edge navigation, face/vertex cycles, topology checks, and face
+ * splitting. */
 
-static uint32_t dcel_add_edge_pair(struct dcel_mesh *m, uint32_t u, uint32_t v, uint32_t f_left,
-                                   uint32_t f_right) {
+static uint32_t dcel_add_edge_pair(struct dcel_mesh *m, uint32_t u, uint32_t v,
+                                   uint32_t f_left, uint32_t f_right) {
   if (m->num_halfs + 2u > DCEL_MAX_HALFS) {
     return DCEL_NIL;
   }
@@ -49,7 +50,8 @@ static uint32_t dcel_add_edge_pair(struct dcel_mesh *m, uint32_t u, uint32_t v, 
   return h0;
 }
 
-static uint32_t dcel_link_cycle(struct dcel_mesh *m, const uint32_t *halfs, uint32_t k) {
+static uint32_t dcel_link_cycle(struct dcel_mesh *m, const uint32_t *halfs,
+                                uint32_t k) {
   for (uint32_t i = 0u; i < k; ++i) {
     uint32_t cur = halfs[i];
     uint32_t nxt = halfs[(i + 1u) % k];
@@ -119,14 +121,16 @@ static uint64_t dcel_face_signed_area2(const struct dcel_mesh *m, uint32_t f) {
   do {
     uint32_t u = m->origin[cur];
     uint32_t v = m->origin[m->twin[cur]];
-    sum += (int64_t)m->vx[u] * (int64_t)m->vy[v] - (int64_t)m->vx[v] * (int64_t)m->vy[u];
+    sum += (int64_t)m->vx[u] * (int64_t)m->vy[v] -
+           (int64_t)m->vx[v] * (int64_t)m->vy[u];
     cur = m->next[cur];
     ++steps;
   } while (cur != start && steps <= m->num_halfs);
   return sum < 0 ? (uint64_t)(-sum) : (uint64_t)sum;
 }
 
-static uint32_t dcel_find_edge_between(const struct dcel_mesh *m, uint32_t u, uint32_t v) {
+static uint32_t dcel_find_edge_between(const struct dcel_mesh *m, uint32_t u,
+                                       uint32_t v) {
   uint32_t start = m->vertex_edge[u];
   if (start == DCEL_NIL) {
     return DCEL_NIL;
@@ -157,7 +161,8 @@ static uint32_t dcel_is_valid_twins(const struct dcel_mesh *m) {
   return 1u;
 }
 
-static uint32_t dcel_shared_face_count(const struct dcel_mesh *m, uint32_t f1, uint32_t f2) {
+static uint32_t dcel_shared_face_count(const struct dcel_mesh *m, uint32_t f1,
+                                       uint32_t f2) {
   uint32_t start = m->face_edge[f1];
   if (start == DCEL_NIL) {
     return 0u;
@@ -181,7 +186,8 @@ static uint32_t dcel_euler_characteristic(const struct dcel_mesh *m) {
   return (uint32_t)(chi < 0 ? -chi : chi);
 }
 
-static uint32_t dcel_split_face_triangle(struct dcel_mesh *m, uint32_t h_a, uint32_t h_b) {
+static uint32_t dcel_split_face_triangle(struct dcel_mesh *m, uint32_t h_a,
+                                         uint32_t h_b) {
   if (m->num_faces >= DCEL_MAX_FACES || m->num_halfs + 2u > DCEL_MAX_HALFS) {
     return DCEL_NIL;
   }
@@ -189,7 +195,8 @@ static uint32_t dcel_split_face_triangle(struct dcel_mesh *m, uint32_t h_a, uint
   uint32_t f_new = m->num_faces++;
   uint32_t prev_a = m->prev[h_a];
   uint32_t prev_b = m->prev[h_b];
-  uint32_t d0 = dcel_add_edge_pair(m, m->origin[h_a], m->origin[h_b], f_old, f_new);
+  uint32_t d0 =
+      dcel_add_edge_pair(m, m->origin[h_a], m->origin[h_b], f_old, f_new);
   uint32_t d1 = d0 + 1u;
 
   m->next[prev_a] = d0;
@@ -212,7 +219,8 @@ static uint32_t dcel_split_face_triangle(struct dcel_mesh *m, uint32_t h_a, uint
 }
 
 int main(int argc, char **argv) {
-  int32_t scale = (int32_t)((unsigned)(argc + (unsigned char)argv[0][0]) & 7u) + 1;
+  int32_t scale =
+      (int32_t)((unsigned)(argc + (unsigned char)argv[0][0]) & 7u) + 1;
   struct dcel_mesh m;
   m.num_verts = 4u;
   m.num_halfs = 0u;

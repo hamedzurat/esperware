@@ -1,247 +1,77 @@
-# First matching directory glob wins. Each program gets only profiles that can
-# answer a question its source actually asks.
+# WHICH BINARIES EACH PROGRAM GETS
+#
+# [try]   built, then dropped if too alike another build
+# [keep]  built and never dropped: the options a program exists to show
+# [only]  the program gets exactly this list, nothing from [try] or [keep]
+#
+# Left side: a program name or glob (not a regex). All matching lines add up.
+# Right side: a full profile name, or a short name for both compilers:
+#   "O2" = gcc-O2, clang-O2        "pie" = gcc-O2-pie, clang-O2-pie
+# A program with no matching line gets every profile.
+#
+# To change it:
+#   - new basic-* program:  nothing to do
+#   - new test-* program:   add one line to [keep] naming what it shows
+#   - new option:           add the profile to profiles.toml, then name it here
+#
+# WHAT GETS DROPPED
+#   1. build_dataset.py: exact duplicates, meaning the same instructions from the
+#      same compiler (register names, addresses, padding ignored)
+#   2. select_builds.py: [try] builds whose Ghidra pseudocode is `drop_if_alike`
+#      or more like a build already kept, unless the profile's `shows` pattern
+#      appears or disappears compared with -O2 (-O2 because these options are
+#      added on top of it). Ignored: main, variable names, addresses, strings,
+#      global names.
+#   O0 and O3 go first and are never dropped by either step (`always_keep`).
+#   In [try], earlier entries win when two builds are alike.
+#
+# `just dataset` runs both steps. `just host` stops after step 1.
+#
+# THE SAVED CHOICE (selected.toml, generated)
+#   Step 2's survivors are saved there. Next time those programs are built
+#   straight from the list, without Ghidra. A program is judged again when its
+#   sources, profiles, these settings or the Containerfile change.
+#   `just dataset --refresh` judges everything again.
+# Naming profiles on the command line, or --all, skips step 2.
 
-[[rule]]
-match = "test-e2e-fixture"
-profiles = ["gcc-O1-noinline"]
+drop_if_alike = 0.9 # higher keeps more, lower keeps fewer (0 to 1)
+always_keep = "-O[03](-glib|-pthread)?$"
 
-[[rule]]
-match = "test-cpp-showcase"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-switch-lowering"
-profiles = [
-  "gcc-O0",
-  "gcc-O1",
-  "gcc-O2",
-  "gcc-O2-no-jump-tables",
-  "gcc-Os",
-  "gcc-Oz",
-  "clang-O0",
-  "clang-O1",
-  "clang-O2",
-  "clang-O2-no-jump-tables",
-  "clang-Os",
-  "clang-Oz",
+[try]
+"basic-*" = [
+  "O0", "O3", "O2", "gcc-O1", "gcc-Os", "clang-Oz",
+  "no-inline", "no-jump-tables", "popcnt", "stack-protector", "avx2",
+  "no-vectorize", "lto", "fast-math", "avx2-fma", "unroll", "no-unroll",
+  "no-loop-patterns", "no-builtin",
 ]
+"test-*" = ["O0", "O3", "O2"]
 
-[[rule]]
-match = "test-loop-forms"
-profiles = [
-  "gcc-O0",
-  "gcc-O1",
-  "gcc-O2",
-  "gcc-O3",
-  "gcc-O2-unroll",
-  "gcc-O2-no-vectorize",
-  "clang-O0",
-  "clang-O1",
-  "clang-O2",
-  "clang-O2-no-vectorize",
-  "clang-O2-no-unroll",
-]
+[keep]
+"test-arithmetic-lowering" = []
+"test-atomic-operations" = []
+"test-bit-idioms" = ["popcnt", "bmi"]
+"test-call-abi" = ["no-sibling-calls"]
+"test-cpp-showcase" = []
+"test-dynamic-memory" = []
+"test-floating-point" = ["fast-math"]
+"test-inline-decisions" = ["no-inline", "Os", "Oz"]
+"test-libc-calls" = ["no-plt"]
+"test-long-double" = ["x87"]
+"test-loop-control" = ["no-vectorize"]
+"test-loop-forms" = ["O1", "no-vectorize", "unroll", "no-unroll"]
+"test-loop-nesting" = ["no-vectorize", "unroll", "no-unroll"]
+"test-loop-vectorization" = ["no-vectorize", "avx", "avx2", "avx512", "avx2-fma"]
+"test-lto-cross-file" = ["lto"]
+"test-memory-idioms" = ["no-loop-patterns", "no-builtin"]
+"test-object-storage" = []
+"test-pie-relocations" = ["pie"]
+"test-pointer-structures" = []
+"test-recursion" = ["no-vectorize", "no-sibling-calls"]
+"test-stack-layout" = ["frame-pointer", "stack-protector", "cet"]
+"test-struct-layout" = ["pack-struct", "short-enums"]
+"test-switch-lowering" = ["O1", "Os", "Oz", "no-jump-tables"]
 
-[[rule]]
-match = "test-loop-nesting"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O3",
-  "gcc-O2-unroll",
-  "gcc-O2-no-vectorize",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-vectorize",
-  "clang-O2-no-unroll",
-]
-
-[[rule]]
-match = "test-loop-control"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-vectorize",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-vectorize",
-]
-
-[[rule]]
-match = "test-loop-vectorization"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O3",
-  "gcc-O2-no-vectorize",
-  "gcc-O2-avx",
-  "gcc-O2-avx2",
-  "gcc-O2-avx512",
-  "gcc-O2-avx2-fma",
-  "clang-O0",
-  "clang-O2",
-  "clang-O3",
-  "clang-O2-no-vectorize",
-  "clang-O2-avx",
-  "clang-O2-avx2",
-  "clang-O2-avx512",
-  "clang-O2-avx2-fma",
-]
-
-[[rule]]
-match = "test-inline-decisions"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-inline",
-  "gcc-Os",
-  "gcc-Oz",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-inline",
-  "clang-Os",
-  "clang-Oz",
-]
-
-[[rule]]
-match = "test-call-abi"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-sibling-calls",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-sibling-calls",
-]
-
-[[rule]]
-match = "test-recursion"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-sibling-calls",
-  "gcc-O2-no-vectorize",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-sibling-calls",
-  "clang-O2-no-vectorize",
-]
-
-[[rule]]
-match = "test-long-double"
-profiles = ["gcc-O0", "gcc-O2", "gcc-O2-x87", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-pthread-sync"
-profiles = [
-  "gcc-O0-pthread",
-  "gcc-O2-pthread",
-  "clang-O0-pthread",
-  "clang-O2-pthread",
-]
-
-[[rule]]
-match = "test-lto-cross-file"
-profiles = ["gcc-O2", "gcc-O2-lto", "clang-O2", "clang-O2-lto"]
-
-[[rule]]
-match = "test-arithmetic-lowering"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-struct-layout"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-pack-struct",
-  "gcc-O2-short-enums",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-pack-struct",
-  "clang-O2-short-enums",
-]
-
-[[rule]]
-match = "test-object-storage"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-memory-idioms"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-loop-patterns",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-builtin",
-]
-
-[[rule]]
-match = "test-dynamic-memory"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-stack-layout"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-frame-pointer",
-  "gcc-O2-stack-protector",
-  "gcc-O2-cet",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-frame-pointer",
-  "clang-O2-stack-protector",
-  "clang-O2-cet",
-]
-
-[[rule]]
-match = "test-pie-relocations"
-profiles = ["gcc-O2", "gcc-O2-pie", "clang-O2", "clang-O2-pie"]
-
-[[rule]]
-match = "test-floating-point"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-fast-math",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-fast-math",
-]
-
-[[rule]]
-match = "test-libc-calls"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-no-plt",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-no-plt",
-]
-
-[[rule]]
-match = "test-pointer-structures"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
-
-[[rule]]
-match = "test-bit-idioms"
-profiles = [
-  "gcc-O0",
-  "gcc-O2",
-  "gcc-O2-popcnt",
-  "gcc-O2-bmi",
-  "clang-O0",
-  "clang-O2",
-  "clang-O2-popcnt",
-  "clang-O2-bmi",
-]
-
-[[rule]]
-match = "test-glib-collections"
-profiles = ["gcc-O0-glib", "gcc-O2-glib", "clang-O0-glib", "clang-O2-glib"]
-
-[[rule]]
-match = "test-atomic-operations"
-profiles = ["gcc-O0", "gcc-O2", "clang-O0", "clang-O2"]
+[only]
+"test-e2e-fixture" = ["O0", "gcc-O1-noinline", "O3"]
+"test-glib-collections" = ["O0-glib", "O2-glib", "O3-glib"]
+"test-pthread-sync" = ["O0-pthread", "O2-pthread", "O3-pthread"]

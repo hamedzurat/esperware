@@ -35,7 +35,8 @@ uint32_t rd_parse_add_left(struct rd_cursor *c);
 uint16_t rd_build_ast_expr(struct rd_cursor *c, struct rd_node *pool,
                            uint16_t *count, uint16_t cap);
 
-// Contrast: recursive vs loop unary/tail-add, struct vs pointer cursor, level fns vs prec loop, eval vs AST.
+// Contrast: recursive vs loop unary/tail-add, struct vs pointer cursor, level
+// fns vs prec loop, eval vs AST.
 uint32_t rd_parse_primary(struct rd_cursor *c) {
   if (c->pos >= c->len) {
     c->err = 1;
@@ -195,8 +196,8 @@ uint32_t rd_parse_expr_prec_loop(struct rd_cursor *c, uint8_t level) {
     if (!match)
       break;
     ++c->pos;
-    uint32_t rhs = rd_parse_expr_prec_loop(
-        c, level == 2u ? 2u : (uint8_t)(level + 1u));
+    uint32_t rhs =
+        rd_parse_expr_prec_loop(c, level == 2u ? 2u : (uint8_t)(level + 1u));
     if (k == RD_ADD)
       lhs += rhs;
     else if (k == RD_SUB)
@@ -280,7 +281,7 @@ uint32_t rd_eval_ast_stack(const struct rd_node *pool, uint16_t root,
       vals[id] = nd->val;
     else if (nd->left < count && nd->right < count) {
       uint32_t a = vals[nd->left], b = vals[nd->right];
-      vals[id] = nd->kind == RD_ADD ? (a + b)
+      vals[id] = nd->kind == RD_ADD   ? (a + b)
                  : nd->kind == RD_SUB ? (a - b)
                                       : (a * b);
     }
@@ -290,14 +291,14 @@ uint32_t rd_eval_ast_stack(const struct rd_node *pool, uint16_t root,
 
 int main(int argc, char **argv) {
   uint32_t x = (uint32_t)argc;
-  struct rd_tok toks[15] = {
-      {RD_SUB, 0},     {RD_LP, 0},  {RD_NUM, x + 3u}, {RD_ADD, 0},
-      {RD_NUM, x + 2u}, {RD_RP, 0}, {RD_MUL, 0},      {RD_NUM, 4u},
-      {RD_SUB, 0},     {RD_NUM, 2u}, {RD_POW, 0},     {RD_NUM, 2u},
-      {RD_ADD, 0},     {RD_NUM, 7u}, {RD_DIV, 0}};
-  struct rd_tok simple[9] = {
-      {RD_LP, 0}, {RD_NUM, x + 5u}, {RD_ADD, 0}, {RD_NUM, 3u}, {RD_RP, 0},
-      {RD_MUL, 0}, {RD_NUM, 2u},    {RD_SUB, 0}, {RD_NUM, x + 1u}};
+  struct rd_tok toks[15] = {{RD_SUB, 0},  {RD_LP, 0},       {RD_NUM, x + 3u},
+                            {RD_ADD, 0},  {RD_NUM, x + 2u}, {RD_RP, 0},
+                            {RD_MUL, 0},  {RD_NUM, 4u},     {RD_SUB, 0},
+                            {RD_NUM, 2u}, {RD_POW, 0},      {RD_NUM, 2u},
+                            {RD_ADD, 0},  {RD_NUM, 7u},     {RD_DIV, 0}};
+  struct rd_tok simple[9] = {{RD_LP, 0},   {RD_NUM, x + 5u}, {RD_ADD, 0},
+                             {RD_NUM, 3u}, {RD_RP, 0},       {RD_MUL, 0},
+                             {RD_NUM, 2u}, {RD_SUB, 0},      {RD_NUM, x + 1u}};
   uint8_t err = 0;
   uint32_t acc = rd_parse_expr_rec(toks, 14, &err);
   struct rd_cursor c1 = {toks, 14, 0, 0};

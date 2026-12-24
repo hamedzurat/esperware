@@ -1,6 +1,7 @@
 #include <stdint.h>
 
-// 4-ary min-heaps reduce tree height at the cost of scanning 4 children per sift-down step.
+// 4-ary min-heaps reduce tree height at the cost of scanning 4 children per
+// sift-down step.
 typedef struct d_heap {
   int32_t data[64];
   uint32_t size;

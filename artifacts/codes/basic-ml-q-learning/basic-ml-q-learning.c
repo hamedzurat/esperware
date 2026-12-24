@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: max/argmax lowering, action selection, row/col layouts, Q-learning/SARSA/Expected/Double/trace.
+// Contrast: max/argmax lowering, action selection, row/col layouts,
+// Q-learning/SARSA/Expected/Double/trace.
 int32_t max_action_branch(const int32_t *row, size_t actions) {
   int32_t best = row[0];
   for (size_t a = 1; a < actions; ++a) {
@@ -148,7 +149,8 @@ int32_t run_qlearning_episode(int32_t *q_table, size_t start_state,
   size_t state = start_state & 15u;
   int32_t total = 0;
   for (size_t step = 0; step < 16; ++step) {
-    size_t action = select_action_epsilon_det(q_table + state * 4u, 4, seed, 25);
+    size_t action =
+        select_action_epsilon_det(q_table + state * 4u, 4, seed, 25);
     size_t row = state / 4u;
     size_t col = state % 4u;
     if (action == 0 && row > 0)
@@ -189,11 +191,16 @@ int main(int argc, char **argv) {
     size_t ns = (s + 1u) & 15u;
     int32_t r = ns == 15u ? 2560 : -256;
     size_t na = argmax_action_branchless(q_sarsa + ns * 4u, 4);
-    digest = digest * 31u + (uint32_t)q_update_qlearning_col(q_col, s, a, r, ns, 64, 230);
-    digest = digest * 31u + (uint32_t)q_update_sarsa_step(q_sarsa, s, a, r, ns, na, 64, 230);
-    digest = digest * 31u + (uint32_t)q_update_expected_sarsa(q_exp, s, a, r, ns, 64, 230, 51);
-    digest = digest * 31u + (uint32_t)q_update_double_q(q_a, q_b, s, a, r, ns, 64, 230);
-    digest = digest * 31u + (uint64_t)q_update_eligibility_trace(q_row, trace, 64, s * 4u + a, r / 4, 32, 180);
+    digest = digest * 31u +
+             (uint32_t)q_update_qlearning_col(q_col, s, a, r, ns, 64, 230);
+    digest = digest * 31u +
+             (uint32_t)q_update_sarsa_step(q_sarsa, s, a, r, ns, na, 64, 230);
+    digest = digest * 31u +
+             (uint32_t)q_update_expected_sarsa(q_exp, s, a, r, ns, 64, 230, 51);
+    digest = digest * 31u +
+             (uint32_t)q_update_double_q(q_a, q_b, s, a, r, ns, 64, 230);
+    digest = digest * 31u + (uint64_t)q_update_eligibility_trace(
+                                q_row, trace, 64, s * 4u + a, r / 4, 32, 180);
   }
   for (size_t i = 0; i < 64; ++i)
     digest = digest * 31u + (uint32_t)q_row[i] + (uint32_t)q_col[i] +

@@ -6,9 +6,10 @@ default: dataset
 
 # Build codes/<name>/ per dataset.toml inside the pinned container (see Containerfile).
 # `--all` or `<profile>...` override dataset.toml; `-p <glob>` limits programs.
+# Then Ghidra decompiles the binaries and near-copies are dropped (build/dataset only). Press q to stop.
 dataset *args:
     podman image exists {{image}} || just image
-    podman run --rm --network=none -v "$PWD":/work -w /work {{image}} python3 build_dataset.py {{args}}
+    python3 -B dataset.py {{args}}
 
 # Same build with this machine's compilers, into build/host/. Not reproducible elsewhere.
 host *args:

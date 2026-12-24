@@ -3,7 +3,8 @@
 
 #define TRAP_SCALE 1024
 
-// Contrasts endpoint/pairwise/pointer/unrolled composite loops, Romberg, and midpoint.
+// Contrasts endpoint/pairwise/pointer/unrolled composite loops, Romberg, and
+// midpoint.
 int64_t trap_eval_poly(const int64_t *coeffs, size_t count, int64_t x) {
   int64_t acc = 0;
   for (size_t i = count; i > 0u; --i)
@@ -67,8 +68,8 @@ int64_t trap_func_uniform(const int64_t *coeffs, size_t deg_len, int64_t a,
   if (panels == 0u)
     return 0;
   int64_t dx = (b - a) / (int64_t)panels;
-  int64_t sum = trap_eval_poly(coeffs, deg_len, a) +
-                trap_eval_poly(coeffs, deg_len, b);
+  int64_t sum =
+      trap_eval_poly(coeffs, deg_len, a) + trap_eval_poly(coeffs, deg_len, b);
   for (size_t i = 1u; i < panels; ++i)
     sum += 2 * trap_eval_poly(coeffs, deg_len, a + (int64_t)i * dx);
   return (sum * dx) / (2 * TRAP_SCALE);
@@ -87,7 +88,8 @@ void trap_cumulative_prefix(const int64_t *ys, int64_t *out, size_t count,
 }
 
 int64_t trap_refine_reuse(const int64_t *coeffs, size_t deg_len, int64_t a,
-                          int64_t b, size_t coarse_panels, int64_t *out_coarse) {
+                          int64_t b, size_t coarse_panels,
+                          int64_t *out_coarse) {
   if (coarse_panels == 0u) {
     *out_coarse = 0;
     return 0;

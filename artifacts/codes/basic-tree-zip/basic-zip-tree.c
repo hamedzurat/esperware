@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Zip trees order nodes by deterministic rank and restructure via unzipping on insert and zipping on delete.
+// Zip trees order nodes by deterministic rank and restructure via unzipping on
+// insert and zipping on delete.
 typedef struct zip_node {
   int32_t key;
   uint32_t rank;

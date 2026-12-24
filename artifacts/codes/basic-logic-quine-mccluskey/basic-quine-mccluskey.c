@@ -6,7 +6,8 @@ struct implicant {
   uint8_t dash;
 };
 
-// Contrast: popcount (Kernighan/shift), combine test (xor/scan), pass (all-pairs/grouped), primes, essential, row/col dominance, greedy cover.
+// Contrast: popcount (Kernighan/shift), combine test (xor/scan), pass
+// (all-pairs/grouped), primes, essential, row/col dominance, greedy cover.
 uint8_t qm_popcount_kernighan(uint8_t x) {
   uint8_t count = 0;
   while (x != 0u) {

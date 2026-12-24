@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Binomial heaps represent a forest of degree-ordered trees merged like binary addition.
+// Binomial heaps represent a forest of degree-ordered trees merged like binary
+// addition.
 typedef struct bh_node {
   int32_t key;
   uint32_t degree;

@@ -17,25 +17,21 @@ enum ll1_sym {
   LL_F = 20
 };
 
-// Contrast: FIRST/FOLLOW masks, table vs switch vs packed rule lookup, index vs ptr stack, recovery, trace hash.
-uint8_t ll1_is_nullable(uint8_t nt) {
-  return (nt == 1u || nt == 3u) ? 1u : 0u;
-}
+// Contrast: FIRST/FOLLOW masks, table vs switch vs packed rule lookup, index vs
+// ptr stack, recovery, trace hash.
+uint8_t ll1_is_nullable(uint8_t nt) { return (nt == 1u || nt == 3u) ? 1u : 0u; }
 
 uint8_t ll1_first_mask(uint8_t nt) {
   static const uint8_t first[5] = {
-      (1u << LL_NUM) | (1u << LL_LP),
-      (1u << LL_ADD) | (1u << LL_SUB),
-      (1u << LL_NUM) | (1u << LL_LP),
-      (1u << LL_MUL) | (1u << LL_DIV),
+      (1u << LL_NUM) | (1u << LL_LP), (1u << LL_ADD) | (1u << LL_SUB),
+      (1u << LL_NUM) | (1u << LL_LP), (1u << LL_MUL) | (1u << LL_DIV),
       (1u << LL_NUM) | (1u << LL_LP)};
   return nt < 5u ? first[nt] : 0u;
 }
 
 uint8_t ll1_follow_mask(uint8_t nt) {
   static const uint8_t follow[5] = {
-      (1u << LL_RP) | (1u << LL_EOF),
-      (1u << LL_RP) | (1u << LL_EOF),
+      (1u << LL_RP) | (1u << LL_EOF), (1u << LL_RP) | (1u << LL_EOF),
       (1u << LL_ADD) | (1u << LL_SUB) | (1u << LL_RP) | (1u << LL_EOF),
       (1u << LL_ADD) | (1u << LL_SUB) | (1u << LL_RP) | (1u << LL_EOF),
       (1u << LL_ADD) | (1u << LL_SUB) | (1u << LL_MUL) | (1u << LL_DIV) |
@@ -102,8 +98,8 @@ uint8_t ll1_rule_table(uint8_t nt, uint8_t tok, const uint8_t *table,
 
 uint8_t ll1_rule_compressed(uint8_t nt, uint8_t tok) {
   // 4 bits per terminal (0..7) packed into one uint32_t per nonterminal row.
-  static const uint32_t rows[5] = {
-      0x00100001u, 0x44000320u, 0x00500005u, 0x88076880u, 0x0090000au};
+  static const uint32_t rows[5] = {0x00100001u, 0x44000320u, 0x00500005u,
+                                   0x88076880u, 0x0090000au};
   if (nt >= 5u || tok >= 8u)
     return 0u;
   return (uint8_t)((rows[nt] >> ((uint32_t)tok * 4u)) & 0xfu);
@@ -113,15 +109,44 @@ static size_t ll1_push_rhs(uint8_t rule, uint8_t *st, size_t sp, size_t cap) {
   if (sp + 3u > cap)
     return sp;
   switch (rule) {
-  case 1: st[sp++] = LL_EP; st[sp++] = LL_T; break;
-  case 2: st[sp++] = LL_EP; st[sp++] = LL_T; st[sp++] = LL_ADD; break;
-  case 3: st[sp++] = LL_EP; st[sp++] = LL_T; st[sp++] = LL_SUB; break;
-  case 5: st[sp++] = LL_TP; st[sp++] = LL_F; break;
-  case 6: st[sp++] = LL_TP; st[sp++] = LL_F; st[sp++] = LL_MUL; break;
-  case 7: st[sp++] = LL_TP; st[sp++] = LL_F; st[sp++] = LL_DIV; break;
-  case 9: st[sp++] = LL_RP; st[sp++] = LL_E; st[sp++] = LL_LP; break;
-  case 10: st[sp++] = LL_NUM; break;
-  default: break;
+  case 1:
+    st[sp++] = LL_EP;
+    st[sp++] = LL_T;
+    break;
+  case 2:
+    st[sp++] = LL_EP;
+    st[sp++] = LL_T;
+    st[sp++] = LL_ADD;
+    break;
+  case 3:
+    st[sp++] = LL_EP;
+    st[sp++] = LL_T;
+    st[sp++] = LL_SUB;
+    break;
+  case 5:
+    st[sp++] = LL_TP;
+    st[sp++] = LL_F;
+    break;
+  case 6:
+    st[sp++] = LL_TP;
+    st[sp++] = LL_F;
+    st[sp++] = LL_MUL;
+    break;
+  case 7:
+    st[sp++] = LL_TP;
+    st[sp++] = LL_F;
+    st[sp++] = LL_DIV;
+    break;
+  case 9:
+    st[sp++] = LL_RP;
+    st[sp++] = LL_E;
+    st[sp++] = LL_LP;
+    break;
+  case 10:
+    st[sp++] = LL_NUM;
+    break;
+  default:
+    break;
   }
   return sp;
 }
@@ -286,7 +311,7 @@ uint32_t ll1_parse_derivation_hash(const uint8_t *toks, size_t len,
 int main(int argc, char **argv) {
   uint8_t table[40];
   ll1_build_table(table);
-  uint8_t good[11] = {LL_LP, LL_NUM, LL_ADD, LL_NUM, LL_RP, LL_MUL,
+  uint8_t good[11] = {LL_LP,  LL_NUM, LL_ADD, LL_NUM, LL_RP, LL_MUL,
                       LL_NUM, LL_SUB, LL_NUM, LL_DIV, LL_NUM};
   uint8_t bad[7] = {LL_NUM, LL_ADD, LL_MUL, LL_NUM, LL_ADD, LL_NUM, LL_RP};
   if ((argc & 1) == 0)
@@ -300,7 +325,8 @@ int main(int argc, char **argv) {
   acc += ll1_parse_packed_stack(good, 11);
   acc += ll1_parse_pointer_stack(good, 11, table);
   size_t errs = 0;
-  acc += (uint32_t)ll1_parse_sync_recovery(bad, 7, table, &errs) + (uint32_t)errs;
+  acc +=
+      (uint32_t)ll1_parse_sync_recovery(bad, 7, table, &errs) + (uint32_t)errs;
   acc += ll1_parse_derivation_hash(good, 11, table);
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

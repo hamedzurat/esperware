@@ -13,7 +13,8 @@ typedef struct {
   uint64_t s1;
 } Xor128PlusState;
 
-// Contrasts 32/64/128-bit xorshift state updates, star/plus output mixes, and seeding.
+// Contrasts 32/64/128-bit xorshift state updates, star/plus output mixes, and
+// seeding.
 uint32_t xorshift32_nonzero_guard(uint32_t seed) {
   return seed == 0u ? 0x6d2b79f5u : seed;
 }
@@ -102,7 +103,8 @@ uint32_t xorshift32_bit_count(const uint32_t *data, size_t count) {
   return bits;
 }
 
-uint64_t xorshift64_jump_poly(uint64_t state, uint64_t jump_lo, uint64_t jump_hi) {
+uint64_t xorshift64_jump_poly(uint64_t state, uint64_t jump_lo,
+                              uint64_t jump_hi) {
   uint64_t acc = 0ull;
   for (uint32_t b = 0u; b < 64u; ++b) {
     if (((jump_lo >> b) & 1ull) != 0ull)
@@ -130,7 +132,8 @@ int main(int argc, char **argv) {
   uint32_t seed32 = (uint32_t)argc ^ (uint32_t)(unsigned char)argv[0][0];
   uint32_t s32 = xorshift32_nonzero_guard(seed32);
   uint32_t r1 = xorshift32_next(&s32);
-  uint64_t s64 = ((uint64_t)s32 << 32u) | (uint64_t)xorshift32_nonzero_guard(seed32 + 1u);
+  uint64_t s64 =
+      ((uint64_t)s32 << 32u) | (uint64_t)xorshift32_nonzero_guard(seed32 + 1u);
   uint64_t r2 = xorshift64_next(&s64);
   uint64_t r3 = xorshift64star_next(&s64);
   Xor128State st128 = xorshift128_seed_splitmix(s64);
@@ -141,10 +144,9 @@ int main(int argc, char **argv) {
   uint32_t pop = xorshift32_bit_count(stream, 32u);
   uint64_t jp = xorshift64_jump_poly(s64 | 1ull, 0x13579bdfull, 0x2468ace0ull);
   uint32_t sx = xorshift32_serial_xor(seed32, 32u);
-  uint32_t sum = r1 ^ (uint32_t)(r2 ^ (r2 >> 32u)) ^
-                 (uint32_t)(r3 ^ (r3 >> 32u)) ^ r4 ^
-                 (uint32_t)(r5 ^ (r5 >> 32u)) ^ pop ^
-                 (uint32_t)(jp ^ (jp >> 32u)) ^ sx ^
-                 (uint32_t)(argv[0][0] == 0);
+  uint32_t sum =
+      r1 ^ (uint32_t)(r2 ^ (r2 >> 32u)) ^ (uint32_t)(r3 ^ (r3 >> 32u)) ^ r4 ^
+      (uint32_t)(r5 ^ (r5 >> 32u)) ^ pop ^ (uint32_t)(jp ^ (jp >> 32u)) ^ sx ^
+      (uint32_t)(argv[0][0] == 0);
   return (int)(sum & 0x7fu);
 }

@@ -3,7 +3,8 @@
 
 static const int64_t TDMA_SCALE = 1024;
 
-// Q10 fixed-point Thomas algorithm variants: in-place, split buffers, Toeplitz, symmetric, cyclic.
+// Q10 fixed-point Thomas algorithm variants: in-place, split buffers, Toeplitz,
+// symmetric, cyclic.
 int tdma_solve_in_place(const int64_t *sub, const int64_t *diag, int64_t *sup,
                         int64_t *rhs, size_t n) {
   if (n == 0u || diag[0] == 0)
@@ -16,8 +17,8 @@ int tdma_solve_in_place(const int64_t *sub, const int64_t *diag, int64_t *sup,
       return 0;
     if (i + 1u < n)
       sup[i] = (sup[i] * TDMA_SCALE) / denom;
-    rhs[i] = ((rhs[i] - (sub[i] * rhs[i - 1u]) / TDMA_SCALE) * TDMA_SCALE) /
-             denom;
+    rhs[i] =
+        ((rhs[i] - (sub[i] * rhs[i - 1u]) / TDMA_SCALE) * TDMA_SCALE) / denom;
   }
   for (size_t idx = n - 1u; idx > 0u; --idx) {
     size_t i = idx - 1u;
@@ -80,8 +81,8 @@ int tdma_solve_pointer_walk(const int64_t *sub, const int64_t *diag,
 }
 
 int tdma_solve_unrolled_back(const int64_t *sub, const int64_t *diag,
-                             const int64_t *sup, const int64_t *rhs,
-                             int64_t *x, size_t n) {
+                             const int64_t *sup, const int64_t *rhs, int64_t *x,
+                             size_t n) {
   int64_t cp[16];
   int64_t dp[16];
   if (!tdma_solve_split_buffers(sub, diag, sup, rhs, cp, dp, x, n))
@@ -213,7 +214,8 @@ int64_t tdma_residual_l1(const int64_t *sub, const int64_t *diag,
 
 int main(int argc, char **argv) {
   const size_t n = 8u;
-  int64_t sub[8], diag[8], sup[8], sup1[8], sup2[8], off[7], rhs[8], rhs1[8], rhs2[8];
+  int64_t sub[8], diag[8], sup[8], sup1[8], sup2[8], off[7], rhs[8], rhs1[8],
+      rhs2[8];
   int64_t cp[8], dp[8], x1[8], x2[8], x3[8], x4[8], x5[8], x6[8];
   int64_t seed = (int64_t)(argc & 7);
   for (size_t i = 0; i < n; ++i) {

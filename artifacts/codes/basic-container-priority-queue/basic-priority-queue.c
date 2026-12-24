@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Heap build by repeated sift-up vs bottom-up sift-down; heap pop vs sorted-array queue.
+// Heap build by repeated sift-up vs bottom-up sift-down; heap pop vs
+// sorted-array queue.
 uint32_t heap_build_by_push(const uint32_t *values, size_t count,
                             uint32_t *heap) {
   for (size_t i = 0; i < count; ++i) {

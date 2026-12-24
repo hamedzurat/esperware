@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts branch, loop, bit-scan, and LUT segment selection for G.711 companding.
+// Contrasts branch, loop, bit-scan, and LUT segment selection for G.711
+// companding.
 uint32_t mulaw_clip_magnitude(int32_t pcm, uint32_t *sign_out) {
   uint32_t u = (uint32_t)pcm;
   uint32_t sign = (u >> 31u) & 1u;
@@ -113,7 +114,8 @@ uint8_t alaw_encode_sample(int32_t pcm) {
   if (mag > 32767u)
     mag = 32767u;
   uint32_t seg = mulaw_segment_bsearch(mag);
-  uint32_t mant = seg == 0u ? ((mag >> 4u) & 0x0fu) : ((mag >> (seg + 3u)) & 0x0fu);
+  uint32_t mant =
+      seg == 0u ? ((mag >> 4u) & 0x0fu) : ((mag >> (seg + 3u)) & 0x0fu);
   uint32_t code = (sign ? 0x00u : 0x80u) | (seg << 4u) | mant;
   return (uint8_t)(code ^ 0x55u);
 }
@@ -133,7 +135,8 @@ uint64_t mulaw_quant_error_mse(const int32_t *pcm, size_t n) {
 int main(int argc, char **argv) {
   int32_t samples[48];
   int32_t lut[256];
-  int32_t seed = (int32_t)((uint32_t)argc + (uint32_t)(unsigned char)argv[0][0]);
+  int32_t seed =
+      (int32_t)((uint32_t)argc + (uint32_t)(unsigned char)argv[0][0]);
   for (size_t i = 0; i < 48u; ++i) {
     int32_t base = (int32_t)((uint32_t)i * 1300u) - 30000;
     samples[i] = base + seed * 17;

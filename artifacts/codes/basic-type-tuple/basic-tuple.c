@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Tuple-like results: register pair, out-parameter, packed integer, hidden return buffer.
+// Tuple-like results: register pair, out-parameter, packed integer, hidden
+// return buffer.
 typedef struct {
   uint32_t quot;
   uint32_t rem;

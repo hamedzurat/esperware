@@ -6,14 +6,12 @@ typedef struct Point {
   int32_t y;
 } Point;
 
-// Variants contrast octant specialization, branching, layout, and memory traffic.
-static int32_t abs_i32(int32_t v) {
-  return v < 0 ? -v : v;
-}
+// Variants contrast octant specialization, branching, layout, and memory
+// traffic.
+static int32_t abs_i32(int32_t v) { return v < 0 ? -v : v; }
 
-uint32_t bresenham_octant0_branch(uint8_t *grid, size_t w, size_t h,
-                                  int32_t x0, int32_t y0, int32_t x1,
-                                  int32_t y1) {
+uint32_t bresenham_octant0_branch(uint8_t *grid, size_t w, size_t h, int32_t x0,
+                                  int32_t y0, int32_t x1, int32_t y1) {
   int32_t dx = x1 - x0;
   int32_t dy = y1 - y0;
   int32_t d = 2 * dy - dx;
@@ -146,12 +144,20 @@ uint32_t bresenham_all_octants_swap(uint8_t *grid, size_t w, size_t h,
                                     int32_t y1) {
   int32_t steep = abs_i32(y1 - y0) > abs_i32(x1 - x0);
   if (steep) {
-    int32_t t = x0; x0 = y0; y0 = t;
-    t = x1; x1 = y1; y1 = t;
+    int32_t t = x0;
+    x0 = y0;
+    y0 = t;
+    t = x1;
+    x1 = y1;
+    y1 = t;
   }
   if (x0 > x1) {
-    int32_t t = x0; x0 = x1; x1 = t;
-    t = y0; y0 = y1; y1 = t;
+    int32_t t = x0;
+    x0 = x1;
+    x1 = t;
+    t = y0;
+    y0 = y1;
+    y1 = t;
   }
   int32_t dx = x1 - x0;
   int32_t dy = abs_i32(y1 - y0);
@@ -189,7 +195,10 @@ uint32_t bresenham_split_steep(uint8_t *grid, size_t w, size_t h, int32_t x0,
         grid[(size_t)y0 * w + (size_t)x0] = 7u;
         count += 1u;
       }
-      if (d > 0) { y0 += sy; d -= 2 * dx; }
+      if (d > 0) {
+        y0 += sy;
+        d -= 2 * dx;
+      }
       d += 2 * dy;
       x0 += sx;
     }
@@ -200,7 +209,10 @@ uint32_t bresenham_split_steep(uint8_t *grid, size_t w, size_t h, int32_t x0,
         grid[(size_t)y0 * w + (size_t)x0] = 7u;
         count += 1u;
       }
-      if (d > 0) { x0 += sx; d -= 2 * dy; }
+      if (d > 0) {
+        x0 += sx;
+        d -= 2 * dy;
+      }
       d += 2 * dx;
       y0 += sy;
     }
@@ -229,8 +241,14 @@ uint32_t bresenham_thick_cross(uint8_t *grid, size_t w, size_t h, int32_t x0,
     if (x0 == x1 && y0 == y1)
       break;
     int32_t e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
   }
   return count;
 }
@@ -254,16 +272,21 @@ uint32_t bresenham_dashed_mask(uint8_t *grid, size_t w, size_t h, int32_t x0,
     if (x0 == x1 && y0 == y1)
       break;
     int32_t e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
     step += 1u;
   }
   return count;
 }
 
-uint32_t bresenham_symmetric_ends(uint8_t *grid, size_t w, size_t h,
-                                  int32_t x0, int32_t y0, int32_t x1,
-                                  int32_t y1) {
+uint32_t bresenham_symmetric_ends(uint8_t *grid, size_t w, size_t h, int32_t x0,
+                                  int32_t y0, int32_t x1, int32_t y1) {
   int32_t dx = abs_i32(x1 - x0);
   int32_t dy = abs_i32(y1 - y0);
   int32_t sx = x0 < x1 ? 1 : -1;
@@ -282,8 +305,16 @@ uint32_t bresenham_symmetric_ends(uint8_t *grid, size_t w, size_t h,
       count += 1u;
     }
     int32_t e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; x1 -= sx; }
-    if (e2 < dx) { err += dx; y0 += sy; y1 -= sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+      x1 -= sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+      y1 -= sy;
+    }
   }
   return count;
 }
@@ -305,8 +336,14 @@ size_t bresenham_record_points(Point *out, size_t cap, int32_t x0, int32_t y0,
     if (x0 == x1 && y0 == y1)
       break;
     int32_t e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
   }
   return n;
 }
@@ -324,8 +361,14 @@ uint32_t bresenham_checksum_only(int32_t x0, int32_t y0, int32_t x1,
     if (x0 == x1 && y0 == y1)
       break;
     int32_t e2 = 2 * err;
-    if (e2 > -dy) { err -= dy; x0 += sx; }
-    if (e2 < dx) { err += dx; y0 += sy; }
+    if (e2 > -dy) {
+      err -= dy;
+      x0 += sx;
+    }
+    if (e2 < dx) {
+      err += dx;
+      y0 += sy;
+    }
   }
   return acc;
 }

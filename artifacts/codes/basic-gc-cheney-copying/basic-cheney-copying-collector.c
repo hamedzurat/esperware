@@ -19,7 +19,8 @@ struct copy_soa {
   uint32_t tag[CC_CAP];
 };
 
-// Contrast: single forward vs branchless, Cheney BFS (index/ptr) vs DFS stack, child order, SoA, aging, high-bit fwd, tag filter.
+// Contrast: single forward vs branchless, Cheney BFS (index/ptr) vs DFS stack,
+// child order, SoA, aging, high-bit fwd, tag filter.
 uint32_t copy_forward_single(struct copy_obj *from, struct copy_obj *to,
                              size_t cap, uint32_t idx, size_t *free_ptr) {
   if (idx >= cap)
@@ -74,8 +75,10 @@ size_t copy_cheney_scan_ptr(struct copy_obj *from, struct copy_obj *to,
   (void)copy_forward_single(from, to, cap, root, &free_ptr);
   struct copy_obj *scan = to;
   while ((size_t)(scan - to) < free_ptr) {
-    scan->child_a = copy_forward_single(from, to, cap, scan->child_a, &free_ptr);
-    scan->child_b = copy_forward_single(from, to, cap, scan->child_b, &free_ptr);
+    scan->child_a =
+        copy_forward_single(from, to, cap, scan->child_a, &free_ptr);
+    scan->child_b =
+        copy_forward_single(from, to, cap, scan->child_b, &free_ptr);
     ++scan;
   }
   return free_ptr;
@@ -195,7 +198,8 @@ size_t copy_evacuate_filter_tag(const struct copy_obj *from,
 
 int main(int argc, char **argv) {
   uint32_t seed = (uint32_t)argc + (uint32_t)(unsigned char)argv[0][0];
-  struct copy_obj from_a[CC_CAP], from_b[CC_CAP], from_c[CC_CAP], from_d[CC_CAP];
+  struct copy_obj from_a[CC_CAP], from_b[CC_CAP], from_c[CC_CAP],
+      from_d[CC_CAP];
   struct copy_obj to_a[CC_CAP], to_b[CC_CAP], to_c[CC_CAP], to_d[CC_CAP];
   struct copy_obj surv[CC_CAP], tenured[CC_CAP];
   struct copy_soa soa_from, soa_to;
@@ -233,7 +237,8 @@ int main(int argc, char **argv) {
   acc += copy_forward_branchless_idx(from_b, to_b, CC_CAP, roots[3], &fp);
   acc += copy_update_roots_array(from_c, to_c, CC_CAP, roots, 4u, &fp);
   acc += (uint32_t)(c1 + c2 + c3 + c4);
-  acc += (uint32_t)copy_compact_tagged_soa(&soa_from, &soa_to, CC_CAP, roots, 4u);
+  acc +=
+      (uint32_t)copy_compact_tagged_soa(&soa_from, &soa_to, CC_CAP, roots, 4u);
   acc += copy_with_age_promote(to_a, c1, surv, tenured, 6u);
   acc += copy_check_forwarded_mask(tags, CC_CAP, seed % CC_CAP);
   acc += copy_swap_semispace_metrics(CC_CAP, c1, c2);

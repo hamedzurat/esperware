@@ -114,8 +114,8 @@ int main(int argc, char **argv) {
   uint64_t side_key = 0ull;
   uint8_t board[64];
   ZobristEntry tt[32];
-  uint64_t seed = (uint64_t)(uint32_t)argc ^
-                  ((uint64_t)(unsigned char)argv[0][0] << 8u);
+  uint64_t seed =
+      (uint64_t)(uint32_t)argc ^ ((uint64_t)(unsigned char)argv[0][0] << 8u);
   zobrist_init_tables(piece_sq, castle, ep, &side_key, seed);
   uint64_t occ = 0ull;
   for (size_t i = 0; i < 64u; ++i) {
@@ -132,8 +132,7 @@ int main(int argc, char **argv) {
   board[8] = 0u;
   uint64_t h_ref = zobrist_hash_board_full(board, piece_sq, 1u, side_key);
   uint32_t ok = zobrist_verify_incremental(h_ref, h_q);
-  uint64_t h_c =
-      zobrist_move_capture(h_q, piece_sq, 0u, 1u, 8u, 7u, side_key);
+  uint64_t h_c = zobrist_move_capture(h_q, piece_sq, 0u, 1u, 8u, 7u, side_key);
   h_c = zobrist_update_castle(h_c, castle, 15u, 3u);
   h_c = zobrist_update_ep(h_c, ep, -1, 4);
   tt[zobrist_tt_index(h_c, 32u)] = (ZobristEntry){h_c, 42, 4u, 1u};

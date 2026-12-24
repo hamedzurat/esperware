@@ -7,7 +7,8 @@ typedef struct {
   uint32_t day;
 } Date;
 
-// Variants contrast branch vs branchless adjustment, LUTs, switch, and calendar rules.
+// Variants contrast branch vs branchless adjustment, LUTs, switch, and calendar
+// rules.
 uint32_t zeller_gregorian_branch(uint32_t y, uint32_t m, uint32_t d) {
   if (m < 3u) {
     m += 12u;
@@ -53,8 +54,10 @@ uint32_t zeller_sakamoto_lut(uint32_t y, uint32_t m, uint32_t d) {
 uint32_t zeller_gauss_lut(uint32_t y, uint32_t m, uint32_t d) {
   const uint32_t off[12] = {0u, 3u, 3u, 6u, 1u, 4u, 6u, 2u, 5u, 0u, 3u, 5u};
   uint32_t ym = y - 1u;
-  uint32_t jan1 = (1u + 5u * (ym % 4u) + 4u * (ym % 100u) + 6u * (ym % 400u)) % 7u;
-  uint32_t leap = (y % 4u == 0u && (y % 100u != 0u || y % 400u == 0u)) ? 1u : 0u;
+  uint32_t jan1 =
+      (1u + 5u * (ym % 4u) + 4u * (ym % 100u) + 6u * (ym % 400u)) % 7u;
+  uint32_t leap =
+      (y % 4u == 0u && (y % 100u != 0u || y % 400u == 0u)) ? 1u : 0u;
   uint32_t adj = (m > 2u) ? leap : 0u;
   return (jan1 + off[(m - 1u) % 12u] + d - 1u + adj) % 7u;
 }
@@ -75,7 +78,8 @@ uint32_t zeller_key_value_method(uint32_t y, uint32_t m, uint32_t d) {
   const uint32_t cent[4] = {6u, 4u, 2u, 0u};
   uint32_t k = y % 100u;
   uint32_t c = y / 100u;
-  uint32_t leap = (y % 4u == 0u && (y % 100u != 0u || y % 400u == 0u)) ? 1u : 0u;
+  uint32_t leap =
+      (y % 4u == 0u && (y % 100u != 0u || y % 400u == 0u)) ? 1u : 0u;
   uint32_t sum = k + k / 4u + d + key[(m - 1u) % 12u] + cent[c & 3u];
   if (leap != 0u && m <= 2u)
     sum += 6u;
@@ -163,11 +167,9 @@ int main(int argc, char **argv) {
                  (zeller_gregorian_iso_mon(y, m, d) << 2u) ^
                  (zeller_julian_branch(y, m, d) << 3u) ^
                  (zeller_sakamoto_lut(y, m, d) << 4u) ^
-                 zeller_gauss_lut(y, m, d) ^
-                 zeller_schwerdtfeger(y, m, d) ^
+                 zeller_gauss_lut(y, m, d) ^ zeller_schwerdtfeger(y, m, d) ^
                  zeller_key_value_method(y, m, d) ^
-                 zeller_month_switch(y, m, d) ^
-                 zeller_friday13_count(y) ^
+                 zeller_month_switch(y, m, d) ^ zeller_friday13_count(y) ^
                  zeller_batch_dates(dates, 32u);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

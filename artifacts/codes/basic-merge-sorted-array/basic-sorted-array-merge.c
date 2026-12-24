@@ -6,7 +6,8 @@ typedef struct {
   uint32_t val;
 } MergeItem;
 
-// Variants contrast branchy, pointer, branchless, sentinel, in-place, and set merges.
+// Variants contrast branchy, pointer, branchless, sentinel, in-place, and set
+// merges.
 size_t merge_branch_index(const int32_t *a, size_t na, const int32_t *b,
                           size_t nb, int32_t *out) {
   size_t i = 0;

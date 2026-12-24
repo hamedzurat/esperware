@@ -6,7 +6,8 @@ typedef struct {
   uint32_t day;
 } EasterDate;
 
-// Variants contrast Meeus, Gauss, Knuth, Butcher, Spencer, Carter, and epact helpers.
+// Variants contrast Meeus, Gauss, Knuth, Butcher, Spencer, Carter, and epact
+// helpers.
 EasterDate easter_meeus_jones_butcher(uint32_t year) {
   uint32_t a = year % 19u;
   uint32_t b = year / 100u;
@@ -157,7 +158,8 @@ uint32_t easter_lilius_clavius_paschal(uint32_t year) {
 
 uint32_t easter_to_day_of_year(uint32_t year) {
   EasterDate ed = easter_meeus_jones_butcher(year);
-  uint32_t leap = (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
+  uint32_t leap =
+      (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
   uint32_t before = ed.month == 3u ? (59u + leap) : (90u + leap);
   return before + ed.day;
 }
@@ -185,13 +187,9 @@ int main(int argc, char **argv) {
   uint32_t r8 = easter_lilius_clavius_paschal(year);
   uint32_t r9 = easter_to_day_of_year(year);
   uint32_t r10 = easter_batch_range(year, 24u);
-  uint32_t mix = ((r0.month << 5u) | r0.day) ^
-                 ((r1.month << 5u) | r1.day) ^
-                 ((r2.month << 5u) | r2.day) ^
-                 ((r3.month << 5u) | r3.day) ^
-                 ((r4.month << 5u) | r4.day) ^
-                 ((r5.month << 5u) | r5.day) ^
-                 ((r6.month << 5u) | r6.day) ^
-                 r7 ^ r8 ^ r9 ^ r10;
+  uint32_t mix = ((r0.month << 5u) | r0.day) ^ ((r1.month << 5u) | r1.day) ^
+                 ((r2.month << 5u) | r2.day) ^ ((r3.month << 5u) | r3.day) ^
+                 ((r4.month << 5u) | r4.day) ^ ((r5.month << 5u) | r5.day) ^
+                 ((r6.month << 5u) | r6.day) ^ r7 ^ r8 ^ r9 ^ r10;
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

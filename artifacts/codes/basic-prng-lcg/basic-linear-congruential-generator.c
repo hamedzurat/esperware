@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts power-of-two wraparound, prime modulus, Schrage, Mersenne fold, and jump-ahead.
+// Contrasts power-of-two wraparound, prime modulus, Schrage, Mersenne fold, and
+// jump-ahead.
 uint32_t lcg_step_mod_pow2(uint32_t state) {
   return state * 1664525u + 1013904223u;
 }

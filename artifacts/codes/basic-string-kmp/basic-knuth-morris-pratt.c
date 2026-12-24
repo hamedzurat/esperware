@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast LPS/next-table construction, search loops, matching modes, and DFA lowering.
+// Variants contrast LPS/next-table construction, search loops, matching modes,
+// and DFA lowering.
 void kmp_build_lps_while(const uint8_t *pat, size_t m, size_t *lps) {
   if (m == 0)
     return;
@@ -46,9 +47,8 @@ void kmp_build_next_sentinel(const uint8_t *pat, size_t m, int32_t *next) {
   }
 }
 
-size_t kmp_find_first_index(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m,
-                            const size_t *lps) {
+size_t kmp_find_first_index(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m, const size_t *lps) {
   if (m == 0)
     return 0;
   size_t j = 0;
@@ -64,9 +64,8 @@ size_t kmp_find_first_index(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t kmp_find_first_pointer(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m,
-                              const size_t *lps) {
+size_t kmp_find_first_pointer(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m, const size_t *lps) {
   if (m == 0)
     return 0;
   const uint8_t *end = text + n;
@@ -83,9 +82,8 @@ size_t kmp_find_first_pointer(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t kmp_find_first_while(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m,
-                            const int32_t *next) {
+size_t kmp_find_first_while(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m, const int32_t *next) {
   if (m == 0)
     return 0;
   size_t i = 0;
@@ -103,9 +101,8 @@ size_t kmp_find_first_while(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t kmp_count_overlapping(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m,
-                             const size_t *lps) {
+size_t kmp_count_overlapping(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m, const size_t *lps) {
   if (m == 0)
     return 0;
   size_t count = 0;
@@ -145,9 +142,8 @@ size_t kmp_count_nonoverlapping(const uint8_t *text, size_t n,
   return count;
 }
 
-size_t kmp_find_last_index(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m,
-                           const size_t *lps) {
+size_t kmp_find_last_index(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m, const size_t *lps) {
   if (m == 0)
     return 0;
   size_t last = n;
@@ -166,9 +162,8 @@ size_t kmp_find_last_index(const uint8_t *text, size_t n,
   return last;
 }
 
-size_t kmp_find_case_folded(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m,
-                            const size_t *lps) {
+size_t kmp_find_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m, const size_t *lps) {
   if (m == 0)
     return 0;
   size_t j = 0;
@@ -195,9 +190,8 @@ size_t kmp_shortest_period(const uint8_t *pat, size_t m, size_t *lps) {
   return (m % p == 0) ? p : m;
 }
 
-size_t kmp_automaton_count(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m,
-                           uint8_t *dfa, size_t alpha) {
+size_t kmp_automaton_count(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m, uint8_t *dfa, size_t alpha) {
   if (m == 0 || alpha == 0)
     return 0;
   for (size_t c = 0; c < alpha; ++c)
@@ -216,9 +210,8 @@ size_t kmp_automaton_count(const uint8_t *text, size_t n,
     uint8_t ch = text[i];
     if (ch >= 'A' && ch <= 'Z')
       ch = (uint8_t)(ch + ('a' - 'A'));
-    size_t c = (ch >= 'a' && ch < (uint8_t)('a' + alpha))
-                   ? (size_t)(ch - 'a')
-                   : 0u;
+    size_t c =
+        (ch >= 'a' && ch < (uint8_t)('a' + alpha)) ? (size_t)(ch - 'a') : 0u;
     state = dfa[state * alpha + c];
     if (state == m) {
       ++count;

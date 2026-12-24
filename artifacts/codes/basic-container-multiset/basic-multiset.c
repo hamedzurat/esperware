@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Multiset count queries over four layouts: buckets, sorted array, hash table, pair list.
+// Multiset count queries over four layouts: buckets, sorted array, hash table,
+// pair list.
 
 uint32_t bucket_multiset_count(const uint32_t *values, size_t count,
                                uint32_t query) {

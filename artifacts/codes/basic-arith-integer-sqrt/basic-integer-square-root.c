@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast linear odd-sum, binary search, Heron/Newton, and digit-by-digit.
+// Variants contrast linear odd-sum, binary search, Heron/Newton, and
+// digit-by-digit.
 uint32_t isqrt_u32_linear_odd(uint32_t n) {
   uint32_t root = 0u;
   uint32_t odd = 1u;
@@ -199,16 +200,11 @@ int main(int argc, char **argv) {
   uint32_t n = (base * 2654435761u) ^ (base << 9u);
   uint32_t small = n & 0xffffu;
   uint64_t wide = ((uint64_t)n << 21u) | (uint64_t)(n ^ 0x5a5a5a5au);
-  uint32_t mix = isqrt_u32_linear_odd(small) ^
-                 isqrt_u32_binary_search(n) ^
-                 isqrt_u32_binary_div(n) ^
-                 isqrt_u32_newton(n) ^
-                 isqrt_u32_newton_pow2_seed(n) ^
-                 isqrt_u32_digit_by_digit(n) ^
-                 isqrt_u32_digit_branchless(n) ^
-                 isqrt_u32_nonrestoring(n) ^
-                 isqrt_u32_unroll4(n) ^
-                 isqrt_u32_ceil(n) ^
+  uint32_t mix = isqrt_u32_linear_odd(small) ^ isqrt_u32_binary_search(n) ^
+                 isqrt_u32_binary_div(n) ^ isqrt_u32_newton(n) ^
+                 isqrt_u32_newton_pow2_seed(n) ^ isqrt_u32_digit_by_digit(n) ^
+                 isqrt_u32_digit_branchless(n) ^ isqrt_u32_nonrestoring(n) ^
+                 isqrt_u32_unroll4(n) ^ isqrt_u32_ceil(n) ^
                  (uint32_t)(isqrt_u64_digit(wide) ^ isqrt_u64_newton(wide));
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

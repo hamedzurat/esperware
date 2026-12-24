@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Counting-pass lowering contrasts: direct holes, offset holes, and sorted-check scan.
+// Counting-pass lowering contrasts: direct holes, offset holes, and
+// sorted-check scan.
 uint32_t pigeonhole_counts_direct(const uint8_t *values, size_t count) {
   uint32_t holes[16] = {0};
   for (size_t i = 0; i < count; ++i)

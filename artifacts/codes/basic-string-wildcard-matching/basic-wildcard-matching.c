@@ -1,9 +1,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast backtracking, greedy star bookmarks, DP layouts, bitsets, and escapes.
-int wc_match_recursive(const uint8_t *text, size_t n,
-                       const uint8_t *pat, size_t m) {
+// Variants contrast backtracking, greedy star bookmarks, DP layouts, bitsets,
+// and escapes.
+int wc_match_recursive(const uint8_t *text, size_t n, const uint8_t *pat,
+                       size_t m) {
   if (m == 0)
     return n == 0;
   if (pat[0] == '*') {
@@ -18,8 +19,8 @@ int wc_match_recursive(const uint8_t *text, size_t n,
   return 0;
 }
 
-int wc_match_two_pointer(const uint8_t *text, size_t n,
-                         const uint8_t *pat, size_t m) {
+int wc_match_two_pointer(const uint8_t *text, size_t n, const uint8_t *pat,
+                         size_t m) {
   size_t ti = 0, pi = 0;
   size_t star_p = m;
   size_t star_t = 0;
@@ -52,8 +53,8 @@ size_t wc_collapse_stars(const uint8_t *pat, size_t m, uint8_t *out) {
   return k;
 }
 
-int wc_match_collapsed(const uint8_t *text, size_t n,
-                       const uint8_t *pat, size_t m) {
+int wc_match_collapsed(const uint8_t *text, size_t n, const uint8_t *pat,
+                       size_t m) {
   uint8_t buf[64];
   if (m > 64)
     return 0;
@@ -61,8 +62,8 @@ int wc_match_collapsed(const uint8_t *text, size_t n,
   return wc_match_two_pointer(text, n, buf, cm);
 }
 
-int wc_match_dp_table(const uint8_t *text, size_t n,
-                      const uint8_t *pat, size_t m, uint8_t *dp) {
+int wc_match_dp_table(const uint8_t *text, size_t n, const uint8_t *pat,
+                      size_t m, uint8_t *dp) {
   size_t cols = m + 1;
   for (size_t i = 0; i <= n; ++i) {
     for (size_t j = 0; j <= m; ++j)
@@ -76,7 +77,8 @@ int wc_match_dp_table(const uint8_t *text, size_t n,
   for (size_t i = 1; i <= n; ++i) {
     for (size_t j = 1; j <= m; ++j) {
       if (pat[j - 1] == '*')
-        dp[i * cols + j] = (uint8_t)(dp[(i - 1) * cols + j] | dp[i * cols + j - 1]);
+        dp[i * cols + j] =
+            (uint8_t)(dp[(i - 1) * cols + j] | dp[i * cols + j - 1]);
       else if (pat[j - 1] == '?' || pat[j - 1] == text[i - 1])
         dp[i * cols + j] = dp[(i - 1) * cols + j - 1];
     }
@@ -84,8 +86,8 @@ int wc_match_dp_table(const uint8_t *text, size_t n,
   return dp[n * cols + m];
 }
 
-int wc_match_dp_rolling(const uint8_t *text, size_t n,
-                        const uint8_t *pat, size_t m) {
+int wc_match_dp_rolling(const uint8_t *text, size_t n, const uint8_t *pat,
+                        size_t m) {
   uint8_t row[65];
   if (m > 64)
     return 0;
@@ -109,8 +111,8 @@ int wc_match_dp_rolling(const uint8_t *text, size_t n,
   return row[m];
 }
 
-int wc_match_dp_bitset(const uint8_t *text, size_t n,
-                       const uint8_t *pat, size_t m) {
+int wc_match_dp_bitset(const uint8_t *text, size_t n, const uint8_t *pat,
+                       size_t m) {
   if (m >= 64)
     return 0;
   uint64_t states = 1ULL;
@@ -138,8 +140,8 @@ int wc_match_dp_bitset(const uint8_t *text, size_t n,
   return (states & (1ULL << m)) != 0;
 }
 
-int wc_match_prefix_suffix(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+int wc_match_prefix_suffix(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   size_t l = 0;
   while (l < n && l < m && pat[l] != '*') {
     if (pat[l] != '?' && pat[l] != text[l])
@@ -156,14 +158,16 @@ int wc_match_prefix_suffix(const uint8_t *text, size_t n,
   return wc_match_two_pointer(text + l, rn, pat + l, rm);
 }
 
-int wc_match_case_folded(const uint8_t *text, size_t n,
-                         const uint8_t *pat, size_t m) {
+int wc_match_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                         size_t m) {
   size_t ti = 0, pi = 0, star_p = m, star_t = 0;
   while (ti < n) {
     uint8_t tc = text[ti];
-    if (tc >= 'A' && tc <= 'Z') tc = (uint8_t)(tc + ('a' - 'A'));
+    if (tc >= 'A' && tc <= 'Z')
+      tc = (uint8_t)(tc + ('a' - 'A'));
     uint8_t pc = (pi < m) ? pat[pi] : 0u;
-    if (pc >= 'A' && pc <= 'Z') pc = (uint8_t)(pc + ('a' - 'A'));
+    if (pc >= 'A' && pc <= 'Z')
+      pc = (uint8_t)(pc + ('a' - 'A'));
     if (pi < m && (pc == '?' || pc == tc)) {
       ++ti;
       ++pi;
@@ -182,8 +186,8 @@ int wc_match_case_folded(const uint8_t *text, size_t n,
   return pi == m;
 }
 
-int wc_match_explicit_stack(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+int wc_match_explicit_stack(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   uint8_t st_t[128];
   uint8_t st_p[128];
   size_t sp = 0;
@@ -221,8 +225,8 @@ int wc_match_explicit_stack(const uint8_t *text, size_t n,
   return 0;
 }
 
-size_t wc_find_first_window(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t wc_find_first_window(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   for (size_t i = 0; i <= n; ++i) {
     for (size_t j = i; j <= n; ++j) {
       if (wc_match_two_pointer(text + i, j - i, pat, m))
@@ -232,8 +236,8 @@ size_t wc_find_first_window(const uint8_t *text, size_t n,
   return n + 1;
 }
 
-int wc_match_escaped(const uint8_t *text, size_t n,
-                     const uint8_t *pat, size_t m) {
+int wc_match_escaped(const uint8_t *text, size_t n, const uint8_t *pat,
+                     size_t m) {
   size_t ti = 0, pi = 0, star_p = m, star_t = 0;
   while (ti < n) {
     if (pi < m && pat[pi] == '\\' && pi + 1 < m) {

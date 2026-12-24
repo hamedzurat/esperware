@@ -3,10 +3,9 @@
 
 static const int64_t GE_SCALE = 1024;
 
-// Q10 fixed-point Gaussian elimination: pivoting modes, loop orders, back-substitution.
-int64_t gauss_abs(int64_t v) {
-  return (v < 0) ? -v : v;
-}
+// Q10 fixed-point Gaussian elimination: pivoting modes, loop orders,
+// back-substitution.
+int64_t gauss_abs(int64_t v) { return (v < 0) ? -v : v; }
 
 void gauss_swap_rows_index(int64_t *a, size_t cols, size_t r1, size_t r2) {
   if (r1 == r2)

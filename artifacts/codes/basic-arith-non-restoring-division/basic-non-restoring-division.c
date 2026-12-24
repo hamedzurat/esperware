@@ -259,13 +259,15 @@ int main(int argc, char **argv) {
   DivResult r5 = div_nonrestore_u32_u64_pair(a, b);
   DivResult r6 = div_nonrestore_u32_unroll4(a, b);
   uint32_t r7 = div_nonrestore_u16_narrow((uint16_t)a, (uint16_t)(b | 1u));
-  uint64_t r8 = div_nonrestore_u64_wide(((uint64_t)a << 19u) | b, (uint64_t)b * 17u + 1u);
-  int32_t r9 = div_nonrestore_signed_mag((int32_t)(a | 0x80000000u), (int32_t)b);
+  uint64_t r8 =
+      div_nonrestore_u64_wide(((uint64_t)a << 19u) | b, (uint64_t)b * 17u + 1u);
+  int32_t r9 =
+      div_nonrestore_signed_mag((int32_t)(a | 0x80000000u), (int32_t)b);
   uint32_t r10 = div_nonrestore_batch_array(nums, dens, 32u);
   uint32_t mix = (r0.quotient + r0.remainder) ^ (r1.quotient + r1.remainder) ^
                  (r2.quotient + r2.remainder) ^ (r3.quotient + r3.remainder) ^
                  (r4.quotient + r4.remainder) ^ (r5.quotient + r5.remainder) ^
-                 (r6.quotient + r6.remainder) ^ r7 ^ (uint32_t)(r8 ^ (r8 >> 32u)) ^
-                 (uint32_t)r9 ^ r10;
+                 (r6.quotient + r6.remainder) ^ r7 ^
+                 (uint32_t)(r8 ^ (r8 >> 32u)) ^ (uint32_t)r9 ^ r10;
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

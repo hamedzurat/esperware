@@ -13,7 +13,8 @@ typedef struct {
   uint32_t len;
 } HuffCode;
 
-// Contrasts scan vs min-heap build, recursive vs stack walk, and canonical decode.
+// Contrasts scan vs min-heap build, recursive vs stack walk, and canonical
+// decode.
 void huff_count_freq(const uint8_t *in, size_t len, uint32_t freq[16]) {
   for (size_t i = 0; i < 16u; ++i)
     freq[i] = 0u;
@@ -240,8 +241,8 @@ size_t huff_decode_tree(const uint8_t *in, size_t total_bits,
   while (bit_pos < total_bits && count < max_len && root >= 0) {
     int32_t cur = root;
     while (nodes[cur].sym < 0 && bit_pos < total_bits) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       ++bit_pos;
       cur = bit == 0u ? nodes[cur].left : nodes[cur].right;
     }
@@ -262,8 +263,8 @@ size_t huff_decode_canonical(const uint8_t *in, size_t total_bits,
     uint32_t code = 0u;
     size_t offset = 0u;
     for (uint32_t l = 1u; l <= 16u && bit_pos < total_bits; ++l) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       ++bit_pos;
       code = (code << 1u) | bit;
       if (len_count[l] > 0u && code >= first_code[l] &&

@@ -11,7 +11,8 @@ struct ms_node {
   uint8_t mark;
 };
 
-// Contrast: recursive/stack/queue/bitset/tricolor mark, AoS/SoA/word/freelist/lazy sweep, popcount.
+// Contrast: recursive/stack/queue/bitset/tricolor mark,
+// AoS/SoA/word/freelist/lazy sweep, popcount.
 uint32_t ms_mark_recursive(struct ms_node *nodes, size_t count, uint32_t idx,
                            uint32_t depth) {
   if (depth == 0 || idx >= count || nodes[idx].mark != 0)

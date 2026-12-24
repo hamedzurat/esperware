@@ -3,7 +3,8 @@
 
 #define FD_SCALE 1024
 
-// Contrasts forward, backward, central, 5-point, Richardson, and 1D/2D stencils.
+// Contrasts forward, backward, central, 5-point, Richardson, and 1D/2D
+// stencils.
 int64_t fd_eval_poly(const int64_t *coeffs, size_t count, int64_t x) {
   int64_t acc = 0;
   for (size_t i = count; i > 0u; --i)
@@ -161,8 +162,8 @@ int main(int argc, char **argv) {
   int64_t lap2[64];
   for (size_t r = 0; r < 8u; ++r) {
     for (size_t c = 0; c < 8u; ++c)
-      grid[r * 8u + c] = (int64_t)((r + 1u) * (r + 1u) + (c + 1u) * (c + 1u)) *
-                         (16 + base);
+      grid[r * 8u + c] =
+          (int64_t)((r + 1u) * (r + 1u) + (c + 1u) * (c + 1u)) * (16 + base);
   }
   fd_array_forward(ys, df, 32u, 64);
   fd_array_central(ys, dc, 32u, 64);

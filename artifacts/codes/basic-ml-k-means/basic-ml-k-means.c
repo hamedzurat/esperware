@@ -6,7 +6,8 @@ struct point2d {
   int32_t y;
 };
 
-// Contrast: distance metrics, seeding, AoS/SoA/pointer/branchless/bounded assign, batch vs online update.
+// Contrast: distance metrics, seeding, AoS/SoA/pointer/branchless/bounded
+// assign, batch vs online update.
 int64_t dist_l2_sq_aos(struct point2d a, struct point2d b) {
   int64_t dx = (int64_t)a.x - (int64_t)b.x;
   int64_t dy = (int64_t)a.y - (int64_t)b.y;

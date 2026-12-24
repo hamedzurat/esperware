@@ -12,7 +12,8 @@ typedef struct {
   int32_t dy;
 } BilinearGrad;
 
-// Q8 fractional coordinates in [0, 256]; contrasts separable, weighted, and boundary forms.
+// Q8 fractional coordinates in [0, 256]; contrasts separable, weighted, and
+// boundary forms.
 int32_t bilinear_eval_separable(int32_t q00, int32_t q10, int32_t q01,
                                 int32_t q11, int32_t fx, int32_t fy) {
   int32_t top = q00 + ((q10 - q00) * fx) / 256;
@@ -36,8 +37,8 @@ int32_t bilinear_eval_horner(int32_t q00, int32_t q10, int32_t q01, int32_t q11,
   int32_t a = q10 - q00;
   int32_t b = q01 - q00;
   int32_t c = q00 - q10 - q01 + q11;
-  int64_t term = ((int64_t)a * fx + (int64_t)b * fy) * 256ll +
-                 (int64_t)c * fx * fy;
+  int64_t term =
+      ((int64_t)a * fx + (int64_t)b * fy) * 256ll + (int64_t)c * fx * fy;
   return q00 + (int32_t)(term / 65536ll);
 }
 
@@ -84,10 +85,9 @@ int32_t bilinear_sample_wrap_pow2(const int32_t *grid, size_t w_pow2,
   size_t x1 = (size_t)((xi + 1u) & wmask);
   size_t y0 = (size_t)(yi & hmask);
   size_t y1 = (size_t)((yi + 1u) & hmask);
-  return bilinear_eval_weighted_sum(grid[y0 * w_pow2 + x0],
-                                    grid[y0 * w_pow2 + x1],
-                                    grid[y1 * w_pow2 + x0],
-                                    grid[y1 * w_pow2 + x1], fx, fy);
+  return bilinear_eval_weighted_sum(
+      grid[y0 * w_pow2 + x0], grid[y0 * w_pow2 + x1], grid[y1 * w_pow2 + x0],
+      grid[y1 * w_pow2 + x1], fx, fy);
 }
 
 int32_t bilinear_sample_mirror(const int32_t *grid, size_t w, size_t h,
@@ -137,9 +137,15 @@ PixelRgb bilinear_sample_aos_rgb(const PixelRgb *img, size_t w, size_t x,
   uint32_t w01 = ix * fy;
   uint32_t w11 = fx * fy;
   PixelRgb out;
-  out.r = (uint8_t)((p00->r * w00 + p10->r * w10 + p01->r * w01 + p11->r * w11) >> 16u);
-  out.g = (uint8_t)((p00->g * w00 + p10->g * w10 + p01->g * w01 + p11->g * w11) >> 16u);
-  out.b = (uint8_t)((p00->b * w00 + p10->b * w10 + p01->b * w01 + p11->b * w11) >> 16u);
+  out.r =
+      (uint8_t)((p00->r * w00 + p10->r * w10 + p01->r * w01 + p11->r * w11) >>
+                16u);
+  out.g =
+      (uint8_t)((p00->g * w00 + p10->g * w10 + p01->g * w01 + p11->g * w11) >>
+                16u);
+  out.b =
+      (uint8_t)((p00->b * w00 + p10->b * w10 + p01->b * w01 + p11->b * w11) >>
+                16u);
   return out;
 }
 
@@ -179,7 +185,8 @@ int main(int argc, char **argv) {
   int32_t fy = 96 + (seed * 2);
   int32_t acc = 0;
   acc += bilinear_eval_separable(grid[9], grid[10], grid[17], grid[18], fx, fy);
-  acc += bilinear_eval_weighted_sum(grid[9], grid[10], grid[17], grid[18], fx, fy);
+  acc +=
+      bilinear_eval_weighted_sum(grid[9], grid[10], grid[17], grid[18], fx, fy);
   acc += bilinear_eval_horner(grid[9], grid[10], grid[17], grid[18], fx, fy);
   acc += bilinear_sample_clamp(grid, 8u, 8u, 3 * 256 + fx, 2 * 256 + fy);
   acc += bilinear_sample_wrap_pow2(grid, 8u, 8u, (uint32_t)(7 * 256 + fx),
@@ -188,12 +195,12 @@ int main(int argc, char **argv) {
   acc += (int32_t)bilinear_sample_u8_fixed(img_r, 8u, 2u, 3u, (uint32_t)fx,
                                            (uint32_t)fy);
   acc += bilinear_sample_row_cached(grid, 8u, 2u, 3u, fx, fy);
-  PixelRgb p_aos = bilinear_sample_aos_rgb(aos, 8u, 2u, 3u, (uint32_t)fx,
-                                           (uint32_t)fy);
+  PixelRgb p_aos =
+      bilinear_sample_aos_rgb(aos, 8u, 2u, 3u, (uint32_t)fx, (uint32_t)fy);
   PixelRgb p_soa = bilinear_sample_soa_rgb(img_r, img_g, img_b, 8u, 2u, 3u,
                                            (uint32_t)fx, (uint32_t)fy);
-  BilinearGrad g = bilinear_gradient_xy(grid[9], grid[10], grid[17], grid[18],
-                                        fx, fy);
+  BilinearGrad g =
+      bilinear_gradient_xy(grid[9], grid[10], grid[17], grid[18], fx, fy);
   acc += (int32_t)(p_aos.r + p_aos.g + p_aos.b);
   acc += (int32_t)(p_soa.r + p_soa.g + p_soa.b);
   acc += g.dx + g.dy;

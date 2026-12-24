@@ -7,8 +7,10 @@ typedef struct {
   uint8_t next;
 } Lz77Token;
 
-// Contrasts match-length loops, window search strategies, greedy vs lazy, and overlap copy.
-size_t lz77_match_len_byte(const uint8_t *buf, size_t a, size_t b, size_t limit) {
+// Contrasts match-length loops, window search strategies, greedy vs lazy, and
+// overlap copy.
+size_t lz77_match_len_byte(const uint8_t *buf, size_t a, size_t b,
+                           size_t limit) {
   size_t len = 0;
   while (len < limit && buf[a + len] == buf[b + len])
     len++;

@@ -12,7 +12,8 @@ typedef struct {
   size_t pos;
 } StreamCursor;
 
-// Variants contrast linear scans, binary heaps, tournament/loser trees, and pairwise merges.
+// Variants contrast linear scans, binary heaps, tournament/loser trees, and
+// pairwise merges.
 size_t kmerge_linear_scan(const int32_t *runs, const size_t *offsets,
                           const size_t *lengths, size_t k, int32_t *out) {
   size_t pos[16];

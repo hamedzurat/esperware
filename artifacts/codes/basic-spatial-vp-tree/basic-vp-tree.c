@@ -19,7 +19,8 @@ typedef struct {
   uint32_t count;
 } VpTree;
 
-// Distance metrics, vantage selection, pruning predicates, and stack traversals contrast metric and branch lowering.
+// Distance metrics, vantage selection, pruning predicates, and stack traversals
+// contrast metric and branch lowering.
 uint64_t vp_dist_l2_sq(VpPoint a, VpPoint b) {
   int64_t dx = (int64_t)a.x - (int64_t)b.x;
   int64_t dy = (int64_t)a.y - (int64_t)b.y;
@@ -127,8 +128,8 @@ uint32_t vp_can_prune_outer(uint64_t dist, uint64_t radius, uint64_t query_r) {
   return dist < radius && (radius - dist) > query_r;
 }
 
-uint32_t vp_range_search_l1_stack(const VpTree *t, uint32_t root,
-                                  VpPoint query, uint64_t query_r) {
+uint32_t vp_range_search_l1_stack(const VpTree *t, uint32_t root, VpPoint query,
+                                  uint64_t query_r) {
   uint32_t stack[64];
   uint32_t sp = 0;
   uint32_t hits = 0;
@@ -148,8 +149,8 @@ uint32_t vp_range_search_l1_stack(const VpTree *t, uint32_t root,
   return hits;
 }
 
-uint32_t vp_range_search_l2_stack(const VpTree *t, uint32_t root,
-                                  VpPoint query, uint64_t query_r) {
+uint32_t vp_range_search_l2_stack(const VpTree *t, uint32_t root, VpPoint query,
+                                  uint64_t query_r) {
   uint32_t stack[64];
   uint32_t sp = 0;
   uint32_t hits = 0;

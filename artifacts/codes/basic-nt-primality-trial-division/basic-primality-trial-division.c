@@ -147,8 +147,7 @@ int main(int argc, char **argv) {
                  is_prime_sqrt_bound(n) + is_prime_skip_even(n) +
                  is_prime_wheel_6k(n) + is_prime_wheel_30(n) +
                  is_prime_recursive_div(n, 2u) +
-                 is_prime_small_table_then_wheel(n) +
-                 smallest_prime_factor(n) + count_primes_range(lo, hi) +
-                 next_prime_wheel(n + 1000u);
+                 is_prime_small_table_then_wheel(n) + smallest_prime_factor(n) +
+                 count_primes_range(lo, hi) + next_prime_wheel(n + 1000u);
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

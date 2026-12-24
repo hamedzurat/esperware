@@ -174,14 +174,16 @@ int main(int argc, char **argv) {
   uint32_t salt = (uint32_t)argc + (uint8_t)argv[0][0];
   struct value values[64];
   for (uint32_t i = 0; i < 64u; ++i)
-    values[i] = construct_by_value((enum value_kind)((i + salt) % 5u), i + salt);
+    values[i] =
+        construct_by_value((enum value_kind)((i + salt) % 5u), i + salt);
 
   uint32_t total = 0;
   for (size_t i = 0; i < 64; ++i) {
     total += guarded_member_access(&values[i], salt);
     total += tag_table_lookup(&values[i]);
     total += tag_set_bit_test(&values[i]);
-    total += two_tag_equality(&values[i], &values[(i + (size_t)argc * 5u) % 64u]);
+    total +=
+        two_tag_equality(&values[i], &values[(i + (size_t)argc * 5u) % 64u]);
     retag_in_place(&values[i]);
     total += switch_on_tag(&values[i]);
   }

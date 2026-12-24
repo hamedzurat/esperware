@@ -194,9 +194,10 @@ size_t jarvis_march_skip_visited(const Point2i *pts, size_t n, Point2i *hull) {
         next = i;
         continue;
       }
-      int64_t cross =
-          (int64_t)(pts[next].x - pts[cur].x) * (int64_t)(pts[i].y - pts[cur].y) -
-          (int64_t)(pts[next].y - pts[cur].y) * (int64_t)(pts[i].x - pts[cur].x);
+      int64_t cross = (int64_t)(pts[next].x - pts[cur].x) *
+                          (int64_t)(pts[i].y - pts[cur].y) -
+                      (int64_t)(pts[next].y - pts[cur].y) *
+                          (int64_t)(pts[i].x - pts[cur].x);
       if (cross < 0)
         next = i;
     }

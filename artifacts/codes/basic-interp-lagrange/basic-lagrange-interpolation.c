@@ -3,10 +3,9 @@
 
 static const int64_t LAG_SCALE = 1024;
 
-// Fixed-point Lagrange forms: direct products, common denominator, barycentric, Neville.
-int64_t lagrange_qmul(int64_t a, int64_t b) {
-  return (a * b) / LAG_SCALE;
-}
+// Fixed-point Lagrange forms: direct products, common denominator, barycentric,
+// Neville.
+int64_t lagrange_qmul(int64_t a, int64_t b) { return (a * b) / LAG_SCALE; }
 
 int64_t lagrange_qdiv(int64_t a, int64_t b) {
   if (b == 0)

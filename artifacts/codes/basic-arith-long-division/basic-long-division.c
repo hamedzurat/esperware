@@ -234,10 +234,10 @@ int main(int argc, char **argv) {
   uint32_t r11 = udiv_ceil_div(a, b);
   struct div_u32 r12 = udiv_poly_gf2(a, 0x11bu);
 
-  uint64_t acc = (r1.q ^ r1.r) + (r2.q ^ r2.r) + (r3.q ^ r3.r) +
-                 (r4.q ^ r4.r) + (r5.q ^ r5.r) + (r6.q ^ r6.r) +
-                 (r7.q ^ r7.r) + r8 + (uint32_t)(r9.q ^ r9.r) +
-                 (r10 ^ limb_q[0] ^ limb_q[1]) + r11 + (r12.q ^ r12.r);
+  uint64_t acc = (r1.q ^ r1.r) + (r2.q ^ r2.r) + (r3.q ^ r3.r) + (r4.q ^ r4.r) +
+                 (r5.q ^ r5.r) + (r6.q ^ r6.r) + (r7.q ^ r7.r) + r8 +
+                 (uint32_t)(r9.q ^ r9.r) + (r10 ^ limb_q[0] ^ limb_q[1]) + r11 +
+                 (r12.q ^ r12.r);
   for (size_t i = 0; i < 8u; ++i)
     acc += quot[i];
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);

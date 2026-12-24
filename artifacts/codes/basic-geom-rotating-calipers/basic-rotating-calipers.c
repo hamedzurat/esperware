@@ -68,10 +68,10 @@ uint64_t calipers_diameter2_soa(const int32_t *xs, const int32_t *ys,
     int64_t ey = (int64_t)(ys[ni] - ys[i]);
     for (;;) {
       size_t nj = (j + 1 == n) ? 0 : j + 1;
-      int64_t c0 = ex * (int64_t)(ys[j] - ys[i]) -
-                   ey * (int64_t)(xs[j] - xs[i]);
-      int64_t c1 = ex * (int64_t)(ys[nj] - ys[i]) -
-                   ey * (int64_t)(xs[nj] - xs[i]);
+      int64_t c0 =
+          ex * (int64_t)(ys[j] - ys[i]) - ey * (int64_t)(xs[j] - xs[i]);
+      int64_t c1 =
+          ex * (int64_t)(ys[nj] - ys[i]) - ey * (int64_t)(xs[nj] - xs[i]);
       if ((c1 < 0 ? -c1 : c1) <= (c0 < 0 ? -c0 : c0))
         break;
       j = nj;

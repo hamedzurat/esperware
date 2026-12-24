@@ -17,8 +17,8 @@ uint32_t unary_decode_ones_zero(const uint8_t *in, size_t *bit_pos,
                                 size_t total_bits) {
   uint32_t count = 0u;
   while (*bit_pos < total_bits) {
-    uint32_t bit = ((uint32_t)in[*bit_pos >> 3u] >> (7u - (*bit_pos & 7u))) &
-                   1u;
+    uint32_t bit =
+        ((uint32_t)in[*bit_pos >> 3u] >> (7u - (*bit_pos & 7u))) & 1u;
     ++(*bit_pos);
     if (bit == 0u)
       break;
@@ -41,8 +41,8 @@ uint32_t unary_decode_zeros_one(const uint8_t *in, size_t *bit_pos,
                                 size_t total_bits) {
   uint32_t count = 0u;
   while (*bit_pos < total_bits) {
-    uint32_t bit = ((uint32_t)in[*bit_pos >> 3u] >> (7u - (*bit_pos & 7u))) &
-                   1u;
+    uint32_t bit =
+        ((uint32_t)in[*bit_pos >> 3u] >> (7u - (*bit_pos & 7u))) & 1u;
     ++(*bit_pos);
     if (bit != 0u)
       break;

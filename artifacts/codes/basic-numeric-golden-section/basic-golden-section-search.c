@@ -5,7 +5,8 @@
 #define GSS_INV_PHI 633
 #define GSS_INV_PHI2 391
 
-// Contrasts recomputing vs reusing interior points, Fibonacci, and ternary search.
+// Contrasts recomputing vs reusing interior points, Fibonacci, and ternary
+// search.
 int64_t gss_eval_quad(int64_t x, int64_t target) {
   int64_t d = x - target;
   return (d * d) / GSS_SCALE;

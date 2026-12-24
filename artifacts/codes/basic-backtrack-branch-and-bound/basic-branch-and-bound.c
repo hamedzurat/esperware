@@ -13,7 +13,8 @@ struct bb_node {
   uint32_t bound;
 };
 
-// Variants contrast bound tightness, item ordering, and DFS/BFS/best-first traversal.
+// Variants contrast bound tightness, item ordering, and DFS/BFS/best-first
+// traversal.
 uint32_t bound_suffix_sum(const struct bb_item *items, size_t n, size_t idx,
                           uint32_t value) {
   uint32_t total = value;
@@ -45,8 +46,8 @@ uint32_t bound_fractional_int(const struct bb_item *items, size_t n, size_t idx,
 uint32_t bound_fractional_prefix_fast(const uint32_t *pref_w,
                                       const uint32_t *pref_v,
                                       const struct bb_item *items, size_t n,
-                                      size_t idx, uint32_t cap,
-                                      uint32_t weight, uint32_t value) {
+                                      size_t idx, uint32_t cap, uint32_t weight,
+                                      uint32_t value) {
   if (weight >= cap)
     return 0u;
   uint32_t rem = cap - weight;
@@ -58,8 +59,8 @@ uint32_t bound_fractional_prefix_fast(const uint32_t *pref_w,
   if (k < n) {
     uint32_t used = pref_w[k] - base_w;
     uint32_t left = rem - used;
-    uint64_t frac = ((uint64_t)items[k].value * (uint64_t)left) /
-                    (uint64_t)items[k].weight;
+    uint64_t frac =
+        ((uint64_t)items[k].value * (uint64_t)left) / (uint64_t)items[k].weight;
     bound += (uint32_t)frac;
   }
   return bound;
@@ -205,8 +206,8 @@ uint32_t bnb_best_first_heap(const struct bb_item *items, size_t n,
   struct bb_node heap[256];
   size_t sz = 0;
   uint32_t best = greedy_lower_bound(items, n, cap);
-  heap[sz++] = (struct bb_node){0u, 0u, 0u,
-                                bound_fractional_int(items, n, 0u, cap, 0u, 0u)};
+  heap[sz++] = (struct bb_node){
+      0u, 0u, 0u, bound_fractional_int(items, n, 0u, cap, 0u, 0u)};
   while (sz > 0u) {
     struct bb_node cur = heap[0];
     heap[0] = heap[--sz];
@@ -252,8 +253,8 @@ uint32_t bnb_best_first_scan(const struct bb_item *items, size_t n,
   struct bb_node pool[256];
   size_t sz = 0;
   uint32_t best = greedy_lower_bound(items, n, cap);
-  pool[sz++] = (struct bb_node){0u, 0u, 0u,
-                                bound_fractional_int(items, n, 0u, cap, 0u, 0u)};
+  pool[sz++] = (struct bb_node){
+      0u, 0u, 0u, bound_fractional_int(items, n, 0u, cap, 0u, 0u)};
   while (sz > 0u) {
     size_t bi = 0;
     for (size_t i = 1; i < sz; ++i) {

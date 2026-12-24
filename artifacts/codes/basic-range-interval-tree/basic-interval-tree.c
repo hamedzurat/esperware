@@ -270,8 +270,8 @@ int main(int argc, char **argv) {
   int32_t pt = qlo + 6;
 
   uint64_t acc = (uint64_t)(uint32_t)refreshed;
-  acc += (uint64_t)(uint32_t)(interval_find_first_recursive(iter_pool,
-                                                            iter_root, qlo, qhi) +
+  acc += (uint64_t)(uint32_t)(interval_find_first_recursive(
+                                  iter_pool, iter_root, qlo, qhi) +
                               1);
   acc += (uint64_t)(uint32_t)(interval_find_first_iterative(bal_pool, bal_root,
                                                             qlo, qhi) +

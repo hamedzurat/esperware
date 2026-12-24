@@ -17,7 +17,8 @@ typedef struct {
   int64_t p11;
 } Kf2DState;
 
-// Q10 fixed-point Kalman filter: 1D scalar, Joseph form, 2D constant-velocity, alpha-beta, RTS smoother.
+// Q10 fixed-point Kalman filter: 1D scalar, Joseph form, 2D constant-velocity,
+// alpha-beta, RTS smoother.
 int64_t kf1d_predict_state(int64_t x, int64_t a, int64_t b, int64_t u) {
   return (a * x + b * u) / KF_Q;
 }
@@ -47,7 +48,7 @@ int64_t kf1d_update_cov_joseph(int64_t p, int64_t k, int64_t h, int64_t r) {
 }
 
 Kf1DState kf1d_step_standard(Kf1DState st, int64_t z, int64_t a, int64_t h,
-                            int64_t q, int64_t r) {
+                             int64_t q, int64_t r) {
   int64_t x_pred = kf1d_predict_state(st.x, a, 0, 0);
   int64_t p_pred = kf1d_predict_cov(st.p, a, q);
   int64_t innov = kf1d_innovation(z, h, x_pred);
@@ -59,7 +60,7 @@ Kf1DState kf1d_step_standard(Kf1DState st, int64_t z, int64_t a, int64_t h,
 }
 
 Kf1DState kf1d_step_joseph(Kf1DState st, int64_t z, int64_t a, int64_t h,
-                          int64_t q, int64_t r) {
+                           int64_t q, int64_t r) {
   int64_t x_pred = kf1d_predict_state(st.x, a, 0, 0);
   int64_t p_pred = kf1d_predict_cov(st.p, a, q);
   int64_t innov = kf1d_innovation(z, h, x_pred);
@@ -130,7 +131,8 @@ int main(int argc, char **argv) {
   int64_t zs[16];
   int64_t seed = (int64_t)(argc & 15);
   for (size_t i = 0; i < 16u; ++i)
-    zs[i] = (int64_t)(i * 256u) + ((int64_t)((i * 5u + (size_t)seed) & 7u) - 3) * 32;
+    zs[i] = (int64_t)(i * 256u) +
+            ((int64_t)((i * 5u + (size_t)seed) & 7u) - 3) * 32;
   Kf1DState s_std = {0, KF_Q};
   Kf1DState s_jos = {0, KF_Q};
   Kf2DState s_2d = {0, 0, KF_Q, 0, 0, KF_Q};

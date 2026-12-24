@@ -13,10 +13,12 @@ struct csr_matrix {
   uint32_t cols;
 };
 
-/* Contrasts CSR construction, lookup, SpMV loop shapes, transpose to CSC, and sparse row ops. */
+/* Contrasts CSR construction, lookup, SpMV loop shapes, transpose to CSC, and
+ * sparse row ops. */
 
-static uint32_t csr_build_from_dense(const int64_t *dense, uint32_t rows, uint32_t cols,
-                                     uint32_t *row_ptr, uint32_t *col_idx, int64_t *values) {
+static uint32_t csr_build_from_dense(const int64_t *dense, uint32_t rows,
+                                     uint32_t cols, uint32_t *row_ptr,
+                                     uint32_t *col_idx, int64_t *values) {
   uint32_t nnz = 0u;
   row_ptr[0] = 0u;
   for (uint32_t r = 0u; r < rows; ++r) {
@@ -34,7 +36,8 @@ static uint32_t csr_build_from_dense(const int64_t *dense, uint32_t rows, uint32
   return nnz;
 }
 
-static int64_t csr_get_linear(const struct csr_matrix *m, uint32_t r, uint32_t c) {
+static int64_t csr_get_linear(const struct csr_matrix *m, uint32_t r,
+                              uint32_t c) {
   uint32_t begin = m->row_ptr[r];
   uint32_t end = m->row_ptr[r + 1u];
   for (uint32_t p = begin; p < end; ++p) {
@@ -45,7 +48,8 @@ static int64_t csr_get_linear(const struct csr_matrix *m, uint32_t r, uint32_t c
   return 0;
 }
 
-static int64_t csr_get_binary(const struct csr_matrix *m, uint32_t r, uint32_t c) {
+static int64_t csr_get_binary(const struct csr_matrix *m, uint32_t r,
+                              uint32_t c) {
   uint32_t lo = m->row_ptr[r];
   uint32_t hi = m->row_ptr[r + 1u];
   while (lo < hi) {
@@ -66,7 +70,8 @@ static uint32_t csr_row_nnz(const struct csr_matrix *m, uint32_t r) {
   return m->row_ptr[r + 1u] - m->row_ptr[r];
 }
 
-static uint64_t csr_spmv_indexed(const struct csr_matrix *m, const int64_t *x, int64_t *y) {
+static uint64_t csr_spmv_indexed(const struct csr_matrix *m, const int64_t *x,
+                                 int64_t *y) {
   uint64_t acc = 0u;
   for (uint32_t r = 0u; r < m->rows; ++r) {
     int64_t sum = 0;
@@ -81,7 +86,8 @@ static uint64_t csr_spmv_indexed(const struct csr_matrix *m, const int64_t *x, i
   return acc;
 }
 
-static uint64_t csr_spmv_unrolled2(const struct csr_matrix *m, const int64_t *x, int64_t *y) {
+static uint64_t csr_spmv_unrolled2(const struct csr_matrix *m, const int64_t *x,
+                                   int64_t *y) {
   uint64_t acc = 0u;
   for (uint32_t r = 0u; r < m->rows; ++r) {
     int64_t s0 = 0;
@@ -102,7 +108,8 @@ static uint64_t csr_spmv_unrolled2(const struct csr_matrix *m, const int64_t *x,
   return acc;
 }
 
-static uint64_t csr_extract_diagonal(const struct csr_matrix *m, int64_t *diag) {
+static uint64_t csr_extract_diagonal(const struct csr_matrix *m,
+                                     int64_t *diag) {
   uint32_t limit = m->rows < m->cols ? m->rows : m->cols;
   uint64_t trace = 0u;
   for (uint32_t i = 0u; i < limit; ++i) {
@@ -134,8 +141,9 @@ static uint32_t csr_max_row_nnz(const struct csr_matrix *m) {
   return best;
 }
 
-static uint32_t csr_transpose_to_csc(const struct csr_matrix *m, uint32_t *col_ptr,
-                                     uint32_t *row_idx, int64_t *vals) {
+static uint32_t csr_transpose_to_csc(const struct csr_matrix *m,
+                                     uint32_t *col_ptr, uint32_t *row_idx,
+                                     int64_t *vals) {
   uint32_t cursor[CSR_COLS + 1u];
   for (uint32_t c = 0u; c <= m->cols; ++c) {
     col_ptr[c] = 0u;
@@ -158,7 +166,8 @@ static uint32_t csr_transpose_to_csc(const struct csr_matrix *m, uint32_t *col_p
   return nnz;
 }
 
-static uint64_t csr_dot_rows(const struct csr_matrix *m, uint32_t r1, uint32_t r2) {
+static uint64_t csr_dot_rows(const struct csr_matrix *m, uint32_t r1,
+                             uint32_t r2) {
   uint32_t p1 = m->row_ptr[r1];
   uint32_t e1 = m->row_ptr[r1 + 1u];
   uint32_t p2 = m->row_ptr[r2];
@@ -180,7 +189,8 @@ static uint64_t csr_dot_rows(const struct csr_matrix *m, uint32_t r1, uint32_t r
   return (uint64_t)dot;
 }
 
-static uint64_t csr_scale_values(uint32_t nnz, int64_t *values, int64_t factor) {
+static uint64_t csr_scale_values(uint32_t nnz, int64_t *values,
+                                 int64_t factor) {
   uint64_t acc = 0u;
   for (uint32_t p = 0u; p < nnz; ++p) {
     values[p] *= factor;
@@ -214,7 +224,8 @@ int main(int argc, char **argv) {
     x[c] = (int64_t)((c * 3u + seed) % 9u) - 4;
   }
 
-  uint32_t nnz = csr_build_from_dense(dense, CSR_ROWS, CSR_COLS, row_ptr, col_idx, values);
+  uint32_t nnz =
+      csr_build_from_dense(dense, CSR_ROWS, CSR_COLS, row_ptr, col_idx, values);
   struct csr_matrix mat;
   mat.row_ptr = row_ptr;
   mat.col_idx = col_idx;

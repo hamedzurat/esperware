@@ -28,7 +28,8 @@ struct qt_pool {
   uint32_t size;
 };
 
-// Variants contrast branch vs branchless tests, loop vs recursion, and DFS vs BFS.
+// Variants contrast branch vs branchless tests, loop vs recursion, and DFS vs
+// BFS.
 uint32_t qt_quadrant_branch(uint32_t x, uint32_t y, uint32_t cx, uint32_t cy) {
   if (y < cy) {
     if (x < cx)

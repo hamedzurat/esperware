@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: index loop vs pointer walk vs recursion vs branchless clamp for the same reduction shapes.
+// Contrast: index loop vs pointer walk vs recursion vs branchless clamp for the
+// same reduction shapes.
 uint64_t sum_index_loop(const uint32_t *values, size_t count) {
   uint64_t sum = 0;
   for (size_t i = 0; i < count; ++i)

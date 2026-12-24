@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts loop, Kernighan, SWAR, lookup-table, and recursive popcount lowering.
+// Contrasts loop, Kernighan, SWAR, lookup-table, and recursive popcount
+// lowering.
 uint32_t popcount_shift_loop(uint32_t x) {
   uint32_t count = 0;
   while (x != 0u) {
@@ -128,13 +129,12 @@ int main(int argc, char **argv) {
   for (size_t i = 0; i < 32u; ++i)
     values[i] = x ^ (uint32_t)(i * 0x01010101u);
 
-  uint32_t acc = popcount_shift_loop(x) + popcount_fixed_32_loop(x) +
-                 popcount_kernighan(y) + popcount_swar_32(x) +
-                 popcount_swar_64(z) + popcount_nibble_lut(y) +
-                 popcount_packed_nibble_lut(x) + popcount_byte_lut(y) +
-                 popcount_mod_63_group(x) + popcount_unrolled_4x(y) +
-                 popcount_recursive_split(x, 32u) +
-                 popcount_hamming_distance(x, y) +
-                 popcount_array_sum(values, 32u);
+  uint32_t acc =
+      popcount_shift_loop(x) + popcount_fixed_32_loop(x) +
+      popcount_kernighan(y) + popcount_swar_32(x) + popcount_swar_64(z) +
+      popcount_nibble_lut(y) + popcount_packed_nibble_lut(x) +
+      popcount_byte_lut(y) + popcount_mod_63_group(x) +
+      popcount_unrolled_4x(y) + popcount_recursive_split(x, 32u) +
+      popcount_hamming_distance(x, y) + popcount_array_sum(values, 32u);
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

@@ -1,14 +1,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Pointer vs reference-like use: by-value, by-pointer, out-parameter, and pointer-to-pointer.
-uint32_t add_by_value(uint32_t a, uint32_t b) {
-  return a + b;
-}
+// Pointer vs reference-like use: by-value, by-pointer, out-parameter, and
+// pointer-to-pointer.
+uint32_t add_by_value(uint32_t a, uint32_t b) { return a + b; }
 
-void increment_by_pointer(uint32_t *value, uint32_t delta) {
-  *value += delta;
-}
+void increment_by_pointer(uint32_t *value, uint32_t delta) { *value += delta; }
 
 void divmod_out_params(uint32_t n, uint32_t d, uint32_t *quot, uint32_t *rem) {
   *quot = n / d;

@@ -52,8 +52,8 @@ int64_t signed_area2_soa(const int32_t *xs, const int32_t *ys, size_t n) {
     acc += (int64_t)xs[i] * (int64_t)ys[i + 1] -
            (int64_t)xs[i + 1] * (int64_t)ys[i];
   }
-  acc += (int64_t)xs[n - 1] * (int64_t)ys[0] -
-         (int64_t)xs[0] * (int64_t)ys[n - 1];
+  acc +=
+      (int64_t)xs[n - 1] * (int64_t)ys[0] - (int64_t)xs[0] * (int64_t)ys[n - 1];
   return acc;
 }
 
@@ -84,8 +84,7 @@ int64_t signed_area2_pointer_walk(const Point2i *pts, size_t n) {
     acc += (int64_t)p->x * (int64_t)q->y - (int64_t)q->x * (int64_t)p->y;
     p = q;
   }
-  acc += (int64_t)end->x * (int64_t)pts->y -
-         (int64_t)pts->x * (int64_t)end->y;
+  acc += (int64_t)end->x * (int64_t)pts->y - (int64_t)pts->x * (int64_t)end->y;
   return acc;
 }
 

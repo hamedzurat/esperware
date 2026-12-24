@@ -109,8 +109,8 @@ uint32_t lev_branchless_min3(const uint8_t *a, size_t m, const uint8_t *b,
     for (size_t j = 0; j < n; ++j) {
       uint32_t up = dp[j + 1u];
       uint32_t cost = (uint32_t)(ca != b[j]);
-      uint32_t next = min2_branchless(min2_branchless(up + 1u, dp[j] + 1u),
-                                      diag + cost);
+      uint32_t next =
+          min2_branchless(min2_branchless(up + 1u, dp[j] + 1u), diag + cost);
       diag = up;
       dp[j + 1u] = next;
     }
@@ -157,10 +157,9 @@ uint32_t lev_banded_ukkonen(const uint8_t *a, size_t m, const uint8_t *b,
     uint8_t ca = a[i - 1u];
     for (size_t j = lo; j <= hi; ++j) {
       uint32_t cost = (uint32_t)(ca != b[j - 1u]);
-      uint32_t val =
-          min3_u32(dp[(i - 1u) * stride + j] + 1u,
-                   dp[i * stride + (j - 1u)] + 1u,
-                   dp[(i - 1u) * stride + (j - 1u)] + cost);
+      uint32_t val = min3_u32(dp[(i - 1u) * stride + j] + 1u,
+                              dp[i * stride + (j - 1u)] + 1u,
+                              dp[(i - 1u) * stride + (j - 1u)] + cost);
       dp[i * stride + j] = val;
       if (val < row_min)
         row_min = val;
@@ -286,10 +285,9 @@ uint32_t lev_reconstruct_ops_hash(const uint8_t *a, size_t m, const uint8_t *b,
     dp[i * stride] = (uint32_t)i;
     for (size_t j = 1u; j <= n; ++j) {
       uint32_t cost = (uint32_t)(a[i - 1u] != b[j - 1u]);
-      dp[i * stride + j] =
-          min3_u32(dp[(i - 1u) * stride + j] + 1u,
-                   dp[i * stride + (j - 1u)] + 1u,
-                   dp[(i - 1u) * stride + (j - 1u)] + cost);
+      dp[i * stride + j] = min3_u32(dp[(i - 1u) * stride + j] + 1u,
+                                    dp[i * stride + (j - 1u)] + 1u,
+                                    dp[(i - 1u) * stride + (j - 1u)] + cost);
     }
   }
   size_t i = m;

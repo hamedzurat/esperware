@@ -29,7 +29,8 @@ static uint32_t rho_step(uint32_t x, uint32_t c, uint32_t n) {
   return (uint32_t)(((uint64_t)x * x + c) % n);
 }
 
-// Contrasts trial, wheel, Pollard rho (Floyd/Brent), Fermat, and arithmetic fns.
+// Contrasts trial, wheel, Pollard rho (Floyd/Brent), Fermat, and arithmetic
+// fns.
 size_t factor_trial_basic(uint32_t n, uint32_t *out, size_t max_out) {
   size_t k = 0u;
   for (uint32_t d = 2u; d <= n / d && k < max_out; ++d) {

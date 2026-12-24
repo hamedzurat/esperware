@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast modular, wrapping, Mersenne-31, XOR, and double rolling hashes.
+// Variants contrast modular, wrapping, Mersenne-31, XOR, and double rolling
+// hashes.
 uint64_t rk_hash_mod_prime(const uint8_t *s, size_t len, uint64_t base,
                            uint64_t mod) {
   uint64_t h = 0;
@@ -31,8 +32,8 @@ uint32_t rk_hash_mersenne31(const uint8_t *s, size_t len, uint32_t base) {
   return h;
 }
 
-size_t rk_find_first_mod(const uint8_t *text, size_t n,
-                         const uint8_t *pat, size_t m) {
+size_t rk_find_first_mod(const uint8_t *text, size_t n, const uint8_t *pat,
+                         size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -61,8 +62,8 @@ size_t rk_find_first_mod(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t rk_find_first_wrap(const uint8_t *text, size_t n,
-                          const uint8_t *pat, size_t m) {
+size_t rk_find_first_wrap(const uint8_t *text, size_t n, const uint8_t *pat,
+                          size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -87,8 +88,8 @@ size_t rk_find_first_wrap(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t rk_find_first_mersenne(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m) {
+size_t rk_find_first_mersenne(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -117,8 +118,8 @@ size_t rk_find_first_mersenne(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t rk_find_first_xor(const uint8_t *text, size_t n,
-                         const uint8_t *pat, size_t m) {
+size_t rk_find_first_xor(const uint8_t *text, size_t n, const uint8_t *pat,
+                         size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -143,8 +144,8 @@ size_t rk_find_first_xor(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t rk_count_matches_mod(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t rk_count_matches_mod(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0 || m > n)
     return 0;
   const uint64_t base = 257u;
@@ -210,8 +211,8 @@ size_t rk_count_nonoverlap_mod(const uint8_t *text, size_t n,
   return count;
 }
 
-size_t rk_count_double_hash(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t rk_count_double_hash(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0 || m > n)
     return 0;
   const uint64_t b1 = 257u, m1 = 1000000007u;
@@ -230,8 +231,10 @@ size_t rk_count_double_hash(const uint8_t *text, size_t n,
     if (th1 == ph1 && th2 == ph2)
       ++count;
     if (i < n - m) {
-      th1 = ((th1 + m1 - ((uint64_t)text[i] * p1) % m1) * b1 + text[i + m]) % m1;
-      th2 = ((th2 + m2 - ((uint64_t)text[i] * p2) % m2) * b2 + text[i + m]) % m2;
+      th1 =
+          ((th1 + m1 - ((uint64_t)text[i] * p1) % m1) * b1 + text[i + m]) % m1;
+      th2 =
+          ((th2 + m2 - ((uint64_t)text[i] * p2) % m2) * b2 + text[i + m]) % m2;
     }
   }
   return count;
@@ -272,8 +275,8 @@ size_t rk_count_multi_equal_len(const uint8_t *text, size_t n,
   return count;
 }
 
-size_t rk_find_case_folded(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t rk_find_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -286,8 +289,10 @@ size_t rk_find_case_folded(const uint8_t *text, size_t n,
   for (size_t i = 0; i < m; ++i) {
     uint8_t pc = pat[i];
     uint8_t tc = text[i];
-    if (pc >= 'A' && pc <= 'Z') pc = (uint8_t)(pc + ('a' - 'A'));
-    if (tc >= 'A' && tc <= 'Z') tc = (uint8_t)(tc + ('a' - 'A'));
+    if (pc >= 'A' && pc <= 'Z')
+      pc = (uint8_t)(pc + ('a' - 'A'));
+    if (tc >= 'A' && tc <= 'Z')
+      tc = (uint8_t)(tc + ('a' - 'A'));
     ph = ph * base + pc;
     th = th * base + tc;
   }
@@ -296,9 +301,12 @@ size_t rk_find_case_folded(const uint8_t *text, size_t n,
       size_t j = 0;
       while (j < m) {
         uint8_t tc = text[i + j], pc = pat[j];
-        if (tc >= 'A' && tc <= 'Z') tc = (uint8_t)(tc + ('a' - 'A'));
-        if (pc >= 'A' && pc <= 'Z') pc = (uint8_t)(pc + ('a' - 'A'));
-        if (tc != pc) break;
+        if (tc >= 'A' && tc <= 'Z')
+          tc = (uint8_t)(tc + ('a' - 'A'));
+        if (pc >= 'A' && pc <= 'Z')
+          pc = (uint8_t)(pc + ('a' - 'A'));
+        if (tc != pc)
+          break;
         ++j;
       }
       if (j == m)
@@ -306,8 +314,10 @@ size_t rk_find_case_folded(const uint8_t *text, size_t n,
     }
     if (i < n - m) {
       uint8_t old_c = text[i], new_c = text[i + m];
-      if (old_c >= 'A' && old_c <= 'Z') old_c = (uint8_t)(old_c + ('a' - 'A'));
-      if (new_c >= 'A' && new_c <= 'Z') new_c = (uint8_t)(new_c + ('a' - 'A'));
+      if (old_c >= 'A' && old_c <= 'Z')
+        old_c = (uint8_t)(old_c + ('a' - 'A'));
+      if (new_c >= 'A' && new_c <= 'Z')
+        new_c = (uint8_t)(new_c + ('a' - 'A'));
       th = (th - (uint64_t)old_c * pow_b) * base + new_c;
     }
   }

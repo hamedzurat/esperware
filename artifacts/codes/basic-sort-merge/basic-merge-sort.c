@@ -80,8 +80,7 @@ struct list_node *merge_lists(struct list_node *first,
   struct list_node *head = NULL;
   struct list_node **tail = &head;
   while (first != NULL && second != NULL) {
-    struct list_node **lower =
-        second->value < first->value ? &second : &first;
+    struct list_node **lower = second->value < first->value ? &second : &first;
     *tail = *lower;
     tail = &(*lower)->next;
     *lower = (*lower)->next;

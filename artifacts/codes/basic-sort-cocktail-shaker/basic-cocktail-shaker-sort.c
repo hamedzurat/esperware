@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Bidirectional bubble passes, contrasted by loop bounds, exit tests, and selects.
+// Bidirectional bubble passes, contrasted by loop bounds, exit tests, and
+// selects.
 size_t cocktail_sort_full_range(int32_t *values, size_t count) {
   size_t swaps = 0;
   for (size_t round = 0; round < count / 2; ++round) {

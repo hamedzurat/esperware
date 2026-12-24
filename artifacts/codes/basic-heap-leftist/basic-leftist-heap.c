@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Leftist heaps maintain min-heap order and keep right-spine null-path lengths <= left.
+// Leftist heaps maintain min-heap order and keep right-spine null-path lengths
+// <= left.
 typedef struct lh_node {
   int32_t key;
   uint32_t dist;

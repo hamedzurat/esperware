@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: branch vs branchless nearest search, visited array vs swap-compact vs bitset vs sorted two-pointer, tie-breaking, aging, window greedy.
+// Contrast: branch vs branchless nearest search, visited array vs swap-compact
+// vs bitset vs sorted two-pointer, tie-breaking, aging, window greedy.
 size_t nearest_linear_branch(const uint32_t *req, const uint8_t *visited,
                              size_t count, uint32_t head) {
   size_t best = count;

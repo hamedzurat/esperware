@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast naive bigram match, sort-merge, hash set/bag, bitsets, and n-gram sizes.
+// Variants contrast naive bigram match, sort-merge, hash set/bag, bitsets, and
+// n-gram sizes.
 static const uint32_t DICE_SCALE = 1000000u;
 
 void dice_sort_u16(uint16_t *arr, size_t n) {
@@ -28,8 +29,8 @@ void dice_sort_u32(uint32_t *arr, size_t n) {
   }
 }
 
-uint32_t dice_bigram_naive(const uint8_t *a, size_t na,
-                           const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_naive(const uint8_t *a, size_t na, const uint8_t *b,
+                           size_t nb) {
   if (na < 2 || nb < 2)
     return (na == nb) ? DICE_SCALE : 0u;
   uint8_t used[64];
@@ -51,8 +52,8 @@ uint32_t dice_bigram_naive(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ba + bb));
 }
 
-uint32_t dice_bigram_sort_merge(const uint8_t *a, size_t na,
-                                const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_sort_merge(const uint8_t *a, size_t na, const uint8_t *b,
+                                size_t nb) {
   if (na < 2 || nb < 2)
     return (na == nb) ? DICE_SCALE : 0u;
   size_t ba = na - 1, bb = nb - 1;
@@ -80,8 +81,8 @@ uint32_t dice_bigram_sort_merge(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ba + bb));
 }
 
-uint32_t dice_bigram_hash_bag(const uint8_t *a, size_t na,
-                              const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_hash_bag(const uint8_t *a, size_t na, const uint8_t *b,
+                              size_t nb) {
   if (na < 2 || nb < 2)
     return (na == nb) ? DICE_SCALE : 0u;
   const size_t cap = 128;
@@ -113,8 +114,8 @@ uint32_t dice_bigram_hash_bag(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / ((na - 1) + (nb - 1)));
 }
 
-uint32_t dice_bigram_hash_set(const uint8_t *a, size_t na,
-                              const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_hash_set(const uint8_t *a, size_t na, const uint8_t *b,
+                              size_t nb) {
   if (na < 2 || nb < 2)
     return (na == nb) ? DICE_SCALE : 0u;
   const size_t cap = 128;
@@ -152,8 +153,8 @@ uint32_t dice_bigram_hash_set(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ua + ub));
 }
 
-uint32_t dice_bigram_bitset16(const uint8_t *a, size_t na,
-                              const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_bitset16(const uint8_t *a, size_t na, const uint8_t *b,
+                              size_t nb) {
   if (na < 2 || nb < 2)
     return (na == nb) ? DICE_SCALE : 0u;
   uint64_t ba[4] = {0, 0, 0, 0};
@@ -171,15 +172,24 @@ uint32_t dice_bigram_bitset16(const uint8_t *a, size_t na,
   size_t ua = 0, ub = 0, hits = 0;
   for (size_t w = 0; w < 4; ++w) {
     uint64_t x = ba[w], y = bb[w], z = x & y;
-    while (x) { x &= x - 1; ++ua; }
-    while (y) { y &= y - 1; ++ub; }
-    while (z) { z &= z - 1; ++hits; }
+    while (x) {
+      x &= x - 1;
+      ++ua;
+    }
+    while (y) {
+      y &= y - 1;
+      ++ub;
+    }
+    while (z) {
+      z &= z - 1;
+      ++hits;
+    }
   }
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ua + ub));
 }
 
-uint32_t dice_trigram_sort_merge(const uint8_t *a, size_t na,
-                                 const uint8_t *b, size_t nb) {
+uint32_t dice_trigram_sort_merge(const uint8_t *a, size_t na, const uint8_t *b,
+                                 size_t nb) {
   if (na < 3 || nb < 3)
     return (na == nb) ? DICE_SCALE : 0u;
   size_t ta = na - 2, tb = nb - 2;
@@ -207,8 +217,8 @@ uint32_t dice_trigram_sort_merge(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ta + tb));
 }
 
-uint32_t dice_ngram_fnv(const uint8_t *a, size_t na,
-                        const uint8_t *b, size_t nb, size_t gram) {
+uint32_t dice_ngram_fnv(const uint8_t *a, size_t na, const uint8_t *b,
+                        size_t nb, size_t gram) {
   if (gram == 0 || na < gram || nb < gram)
     return 0;
   size_t ca = na - gram + 1, cb = nb - gram + 1;
@@ -244,26 +254,28 @@ uint32_t dice_ngram_fnv(const uint8_t *a, size_t na,
   return (uint32_t)((2u * hits * (uint64_t)DICE_SCALE) / (ca + cb));
 }
 
-uint32_t dice_bigram_case_folded(const uint8_t *a, size_t na,
-                                 const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_case_folded(const uint8_t *a, size_t na, const uint8_t *b,
+                                 size_t nb) {
   uint8_t la[64], lb[64];
   if (na > 64 || nb > 64)
     return 0;
   for (size_t i = 0; i < na; ++i) {
     uint8_t c = a[i];
-    if (c >= 'A' && c <= 'Z') c = (uint8_t)(c + ('a' - 'A'));
+    if (c >= 'A' && c <= 'Z')
+      c = (uint8_t)(c + ('a' - 'A'));
     la[i] = c;
   }
   for (size_t j = 0; j < nb; ++j) {
     uint8_t c = b[j];
-    if (c >= 'A' && c <= 'Z') c = (uint8_t)(c + ('a' - 'A'));
+    if (c >= 'A' && c <= 'Z')
+      c = (uint8_t)(c + ('a' - 'A'));
     lb[j] = c;
   }
   return dice_bigram_sort_merge(la, na, lb, nb);
 }
 
-uint32_t dice_bigram_skip_space(const uint8_t *a, size_t na,
-                                const uint8_t *b, size_t nb) {
+uint32_t dice_bigram_skip_space(const uint8_t *a, size_t na, const uint8_t *b,
+                                size_t nb) {
   uint8_t fa[64], fb[64];
   size_t la = 0, lb = 0;
   for (size_t i = 0; i < na && la < 64; ++i) {
@@ -289,7 +301,8 @@ size_t dice_best_candidate(const uint8_t *query, size_t qlen,
   size_t best_idx = 0;
   uint32_t best = 0;
   for (size_t i = 0; i < count; ++i) {
-    uint32_t s = dice_bigram_sort_merge(query, qlen, cands + i * stride, stride);
+    uint32_t s =
+        dice_bigram_sort_merge(query, qlen, cands + i * stride, stride);
     if (s > best) {
       best = s;
       best_idx = i;

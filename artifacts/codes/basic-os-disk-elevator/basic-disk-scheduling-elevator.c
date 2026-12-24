@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: insertion vs shell sort, linear vs binary lower bound, branch vs branchless seek sum, SCAN/C-SCAN/LOOK/C-LOOK vs closed-form.
+// Contrast: insertion vs shell sort, linear vs binary lower bound, branch vs
+// branchless seek sum, SCAN/C-SCAN/LOOK/C-LOOK vs closed-form.
 void sort_tracks_insertion(uint32_t *tracks, size_t count) {
   for (size_t i = 1u; i < count; ++i) {
     uint32_t key = tracks[i];

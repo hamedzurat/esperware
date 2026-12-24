@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Four imbalance shapes: left-left and right-right need one rotation, left-right and right-left need two.
+// Four imbalance shapes: left-left and right-right need one rotation,
+// left-right and right-left need two.
 typedef struct avl_node {
   int32_t key;
   int height;
@@ -13,9 +14,7 @@ static int height_of(const avl_node *node) {
   return node == NULL ? 0 : node->height;
 }
 
-static int max_int(int a, int b) {
-  return a > b ? a : b;
-}
+static int max_int(int a, int b) { return a > b ? a : b; }
 
 static void update_height(avl_node *node) {
   node->height = max_int(height_of(node->left), height_of(node->right)) + 1;
@@ -110,9 +109,7 @@ static int checked_height(const avl_node *node) {
   return expected;
 }
 
-int avl_is_valid(const avl_node *node) {
-  return checked_height(node) >= 0;
-}
+int avl_is_valid(const avl_node *node) { return checked_height(node) >= 0; }
 
 void avl_free(avl_node *node) {
   if (node == NULL)
@@ -133,17 +130,17 @@ int main(int argc, char **argv) {
   for (int32_t i = 0; i < 64; ++i) {
     ascending = avl_insert(ascending, i);
     descending = avl_insert(descending, 63 - i);
-    scattered = avl_insert(scattered,
-                           (int32_t)(((unsigned)i * 37u + seed) % 101u));
+    scattered =
+        avl_insert(scattered, (int32_t)(((unsigned)i * 37u + seed) % 101u));
   }
 
   int ok = avl_is_valid(ascending) && avl_is_valid(descending) &&
            avl_is_valid(scattered);
   int hits = avl_contains(scattered, (int32_t)(seed % 101u)) +
              avl_contains(ascending, 40) + avl_contains(descending, 70);
-  int code = (ascending->height + descending->height + scattered->height +
-              hits + ok) &
-             0x7f;
+  int code =
+      (ascending->height + descending->height + scattered->height + hits + ok) &
+      0x7f;
 
   avl_free(ascending);
   avl_free(descending);

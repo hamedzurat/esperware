@@ -11,8 +11,7 @@ int64_t newton_eval_poly_val(const int64_t *coeffs, size_t count, int64_t x) {
   return acc;
 }
 
-int64_t newton_eval_poly_deriv(const int64_t *coeffs, size_t count,
-                               int64_t x) {
+int64_t newton_eval_poly_deriv(const int64_t *coeffs, size_t count, int64_t x) {
   int64_t acc = 0;
   for (size_t i = count; i > 1u; --i)
     acc = (acc * x) / NEWT_SCALE + (int64_t)(i - 1u) * coeffs[i - 1u];

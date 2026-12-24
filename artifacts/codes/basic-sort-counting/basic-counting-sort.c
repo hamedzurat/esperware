@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Histogram-and-prefix-sum lowering vs. direct bucket expansion vs. a comparison sort.
+// Histogram-and-prefix-sum lowering vs. direct bucket expansion vs. a
+// comparison sort.
 void counting_sort_stable(const uint8_t *in, uint8_t *out, size_t count) {
   size_t counts[256] = {0};
   for (size_t i = 0; i < count; ++i)
@@ -74,9 +75,9 @@ int main(int argc, char **argv) {
   counting_sort_expand(input, out_expand, 64);
   counting_sort_reverse_stable(input, out_reverse, 64);
   insertion_sort_bytes(input, out_insertion, 64);
-  uint32_t sum = checksum_bytes(out_stable, 64) ^
-                 checksum_bytes(out_expand, 64) +
-                     checksum_bytes(out_reverse, 64) +
-                 checksum_bytes(out_insertion, 64);
+  uint32_t sum =
+      checksum_bytes(out_stable, 64) ^ checksum_bytes(out_expand, 64) +
+                                           checksum_bytes(out_reverse, 64) +
+                                           checksum_bytes(out_insertion, 64);
   return (int)(sum & 0x7fu) + (argv[0][0] == 0);
 }

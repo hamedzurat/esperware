@@ -1,6 +1,7 @@
 #include <stdint.h>
 
-// Disjoint-set union contrasts iterative path halving against recursive full path compression.
+// Disjoint-set union contrasts iterative path halving against recursive full
+// path compression.
 typedef struct union_find {
   uint32_t parent[64];
   uint32_t rank[64];

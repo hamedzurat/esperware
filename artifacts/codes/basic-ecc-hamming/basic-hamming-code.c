@@ -32,12 +32,12 @@ uint8_t hamming74_encode_lut(uint8_t nibble) {
 }
 
 uint8_t hamming74_syndrome(uint8_t cw) {
-  uint8_t s1 = (uint8_t)(((cw >> 0u) ^ (cw >> 2u) ^ (cw >> 4u) ^ (cw >> 6u)) &
-                         1u);
-  uint8_t s2 = (uint8_t)(((cw >> 1u) ^ (cw >> 2u) ^ (cw >> 5u) ^ (cw >> 6u)) &
-                         1u);
-  uint8_t s4 = (uint8_t)(((cw >> 3u) ^ (cw >> 4u) ^ (cw >> 5u) ^ (cw >> 6u)) &
-                         1u);
+  uint8_t s1 =
+      (uint8_t)(((cw >> 0u) ^ (cw >> 2u) ^ (cw >> 4u) ^ (cw >> 6u)) & 1u);
+  uint8_t s2 =
+      (uint8_t)(((cw >> 1u) ^ (cw >> 2u) ^ (cw >> 5u) ^ (cw >> 6u)) & 1u);
+  uint8_t s4 =
+      (uint8_t)(((cw >> 3u) ^ (cw >> 4u) ^ (cw >> 5u) ^ (cw >> 6u)) & 1u);
   return (uint8_t)(s1 | (s2 << 1u) | (s4 << 2u));
 }
 

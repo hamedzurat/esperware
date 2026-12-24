@@ -27,10 +27,9 @@ int32_t nw_table_2d_index(const uint8_t *a, size_t m, const uint8_t *b,
     uint8_t ca = a[i - 1u];
     for (size_t j = 1u; j <= n; ++j) {
       int32_t sub = ca == b[j - 1u] ? match : mismatch;
-      dp[i * stride + j] =
-          max3_i32(dp[(i - 1u) * stride + (j - 1u)] + sub,
-                   dp[(i - 1u) * stride + j] + gap,
-                   dp[i * stride + (j - 1u)] + gap);
+      dp[i * stride + j] = max3_i32(dp[(i - 1u) * stride + (j - 1u)] + sub,
+                                    dp[(i - 1u) * stride + j] + gap,
+                                    dp[i * stride + (j - 1u)] + gap);
     }
   }
   return dp[m * stride + n];
@@ -168,10 +167,9 @@ int32_t nw_banded_window(const uint8_t *a, size_t m, const uint8_t *b, size_t n,
     uint8_t ca = a[i - 1u];
     for (size_t j = lo; j <= hi; ++j) {
       int32_t sub = ca == b[j - 1u] ? match : mismatch;
-      dp[i * stride + j] =
-          max3_i32(dp[(i - 1u) * stride + (j - 1u)] + sub,
-                   dp[(i - 1u) * stride + j] + gap,
-                   dp[i * stride + (j - 1u)] + gap);
+      dp[i * stride + j] = max3_i32(dp[(i - 1u) * stride + (j - 1u)] + sub,
+                                    dp[(i - 1u) * stride + j] + gap,
+                                    dp[i * stride + (j - 1u)] + gap);
     }
   }
   return dp[m * stride + n];
@@ -312,12 +310,12 @@ static int32_t nw_memo_step(const uint8_t *a, const uint8_t *b, size_t i,
   int32_t d = nw_memo_step(a, b, i - 1u, j - 1u, stride, match, mismatch, gap,
                            memo, unset) +
               sub;
-  int32_t u = nw_memo_step(a, b, i - 1u, j, stride, match, mismatch, gap, memo,
-                           unset) +
-              gap;
-  int32_t l = nw_memo_step(a, b, i, j - 1u, stride, match, mismatch, gap, memo,
-                           unset) +
-              gap;
+  int32_t u =
+      nw_memo_step(a, b, i - 1u, j, stride, match, mismatch, gap, memo, unset) +
+      gap;
+  int32_t l =
+      nw_memo_step(a, b, i, j - 1u, stride, match, mismatch, gap, memo, unset) +
+      gap;
   *cell = max3_i32(d, u, l);
   return *cell;
 }

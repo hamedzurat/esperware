@@ -1,7 +1,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: shift vs saturating multiply vs lookup table, full/equal/decorrelated jitter, CSMA/CD slot mask, loop vs geometric sum, deadline and AIMD.
+// Contrast: shift vs saturating multiply vs lookup table,
+// full/equal/decorrelated jitter, CSMA/CD slot mask, loop vs geometric sum,
+// deadline and AIMD.
 uint32_t xorshift32_step(uint32_t state) {
   uint32_t x = state == 0u ? 0x6d2b79f5u : state;
   x ^= x << 13u;
@@ -30,7 +32,7 @@ uint32_t backoff_mul_saturate(uint32_t base, uint32_t factor, uint32_t attempt,
 }
 
 uint32_t backoff_lookup_table(uint32_t attempt, uint32_t scale) {
-  static const uint16_t k_mult[12] = {1u,  2u,  4u,   8u,   16u,   32u,
+  static const uint16_t k_mult[12] = {1u,  2u,   4u,   8u,   16u,   32u,
                                       64u, 128u, 256u, 512u, 1024u, 1024u};
   size_t idx = attempt < 11u ? (size_t)attempt : 11u;
   return (uint32_t)k_mult[idx] * scale;
@@ -88,9 +90,8 @@ uint64_t backoff_geometric_sum(uint32_t base, uint32_t retries, uint32_t cap) {
     cur <<= 1u;
     ++uncapped;
   }
-  uint64_t head = uncapped == 0u
-                      ? 0u
-                      : (uint64_t)base * ((UINT64_C(1) << uncapped) - 1u);
+  uint64_t head =
+      uncapped == 0u ? 0u : (uint64_t)base * ((UINT64_C(1) << uncapped) - 1u);
   uint64_t tail = (uint64_t)(retries - uncapped) * (uint64_t)cap;
   return head + tail;
 }

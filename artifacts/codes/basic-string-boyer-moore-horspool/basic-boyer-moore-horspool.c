@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast table width, scan direction, match counting, and Quick/Tuned shifts.
+// Variants contrast table width, scan direction, match counting, and
+// Quick/Tuned shifts.
 void bmh_build_shift_u8(const uint8_t *pat, size_t m, uint8_t table[256]) {
   uint8_t def = (uint8_t)(m > 255u ? 255u : m);
   for (size_t i = 0; i < 256; ++i)
@@ -21,8 +22,8 @@ void bmh_build_shift_size(const uint8_t *pat, size_t m, size_t table[256]) {
     table[pat[i]] = m - 1 - i;
 }
 
-size_t bmh_find_first_index(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t bmh_find_first_index(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -41,8 +42,8 @@ size_t bmh_find_first_index(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_find_first_pointer(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m) {
+size_t bmh_find_first_pointer(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -83,8 +84,8 @@ size_t bmh_find_first_u8_table(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_find_last_index(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t bmh_find_last_index(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -109,8 +110,8 @@ size_t bmh_find_last_index(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_count_overlapping(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m) {
+size_t bmh_count_overlapping(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m) {
   if (m == 0 || m > n)
     return 0;
   size_t shift[256];
@@ -150,8 +151,8 @@ size_t bmh_count_nonoverlapping(const uint8_t *text, size_t n,
   return count;
 }
 
-size_t bmh_find_sunday_quick(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m) {
+size_t bmh_find_sunday_quick(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -175,8 +176,8 @@ size_t bmh_find_sunday_quick(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_find_tuned_skip(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t bmh_find_tuned_skip(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -203,8 +204,8 @@ size_t bmh_find_tuned_skip(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_find_case_folded(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t bmh_find_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -242,8 +243,8 @@ size_t bmh_find_case_folded(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bmh_find_unrolled2(const uint8_t *text, size_t n,
-                          const uint8_t *pat, size_t m) {
+size_t bmh_find_unrolled2(const uint8_t *text, size_t n, const uint8_t *pat,
+                          size_t m) {
   if (m == 0)
     return 0;
   if (m > n)

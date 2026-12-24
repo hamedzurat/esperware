@@ -17,9 +17,11 @@ struct ucs_heap_item {
   uint32_t dist;
 };
 
-/* Contrasts priority queue lowerings, graph layouts, early-exit vs full SSSP, and minimax cost for UCS. */
+/* Contrasts priority queue lowerings, graph layouts, early-exit vs full SSSP,
+ * and minimax cost for UCS. */
 
-static void ucs_heap_push(struct ucs_heap_item *heap, uint32_t *sz, uint32_t node, uint32_t dist) {
+static void ucs_heap_push(struct ucs_heap_item *heap, uint32_t *sz,
+                          uint32_t node, uint32_t dist) {
   uint32_t i = (*sz)++;
   while (i > 0u) {
     uint32_t p = (i - 1u) / 2u;
@@ -33,7 +35,8 @@ static void ucs_heap_push(struct ucs_heap_item *heap, uint32_t *sz, uint32_t nod
   heap[i].dist = dist;
 }
 
-static struct ucs_heap_item ucs_heap_pop(struct ucs_heap_item *heap, uint32_t *sz) {
+static struct ucs_heap_item ucs_heap_pop(struct ucs_heap_item *heap,
+                                         uint32_t *sz) {
   struct ucs_heap_item top = heap[0];
   struct ucs_heap_item last = heap[--(*sz)];
   uint32_t i = 0u;
@@ -54,7 +57,8 @@ static struct ucs_heap_item ucs_heap_pop(struct ucs_heap_item *heap, uint32_t *s
   return top;
 }
 
-static uint32_t ucs_matrix_linear(const uint32_t *wmat, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t ucs_matrix_linear(const uint32_t *wmat, uint32_t n,
+                                  uint32_t src, uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   uint8_t settled[UCS_MAX_NODES];
   for (uint32_t i = 0u; i < n; ++i) {
@@ -65,7 +69,8 @@ static uint32_t ucs_matrix_linear(const uint32_t *wmat, uint32_t n, uint32_t src
   for (uint32_t step = 0u; step < n; ++step) {
     uint32_t u = UCS_INF;
     for (uint32_t i = 0u; i < n; ++i) {
-      if (settled[i] == 0u && dist[i] != UCS_INF && (u == UCS_INF || dist[i] < dist[u])) {
+      if (settled[i] == 0u && dist[i] != UCS_INF &&
+          (u == UCS_INF || dist[i] < dist[u])) {
         u = i;
       }
     }
@@ -84,7 +89,8 @@ static uint32_t ucs_matrix_linear(const uint32_t *wmat, uint32_t n, uint32_t src
   return dist[dst];
 }
 
-static uint32_t ucs_matrix_full_sssp(const uint32_t *wmat, uint32_t n, uint32_t src) {
+static uint32_t ucs_matrix_full_sssp(const uint32_t *wmat, uint32_t n,
+                                     uint32_t src) {
   uint32_t dist[UCS_MAX_NODES];
   uint8_t settled[UCS_MAX_NODES];
   uint32_t sum = 0u;
@@ -96,7 +102,8 @@ static uint32_t ucs_matrix_full_sssp(const uint32_t *wmat, uint32_t n, uint32_t 
   for (uint32_t step = 0u; step < n; ++step) {
     uint32_t u = UCS_INF;
     for (uint32_t i = 0u; i < n; ++i) {
-      if (settled[i] == 0u && dist[i] != UCS_INF && (u == UCS_INF || dist[i] < dist[u])) {
+      if (settled[i] == 0u && dist[i] != UCS_INF &&
+          (u == UCS_INF || dist[i] < dist[u])) {
         u = i;
       }
     }
@@ -116,7 +123,8 @@ static uint32_t ucs_matrix_full_sssp(const uint32_t *wmat, uint32_t n, uint32_t 
   return sum;
 }
 
-static uint32_t ucs_csr_linear(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_linear(const struct ucs_csr *g, uint32_t src,
+                               uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   uint8_t settled[UCS_MAX_NODES];
   for (uint32_t i = 0u; i < g->count; ++i) {
@@ -127,7 +135,8 @@ static uint32_t ucs_csr_linear(const struct ucs_csr *g, uint32_t src, uint32_t d
   for (uint32_t step = 0u; step < g->count; ++step) {
     uint32_t u = UCS_INF;
     for (uint32_t i = 0u; i < g->count; ++i) {
-      if (settled[i] == 0u && dist[i] != UCS_INF && (u == UCS_INF || dist[i] < dist[u])) {
+      if (settled[i] == 0u && dist[i] != UCS_INF &&
+          (u == UCS_INF || dist[i] < dist[u])) {
         u = i;
       }
     }
@@ -146,7 +155,8 @@ static uint32_t ucs_csr_linear(const struct ucs_csr *g, uint32_t src, uint32_t d
   return dist[dst];
 }
 
-static uint32_t ucs_csr_heap(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_heap(const struct ucs_csr *g, uint32_t src,
+                             uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   struct ucs_heap_item heap[UCS_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -163,7 +173,8 @@ static uint32_t ucs_csr_heap(const struct ucs_csr *g, uint32_t src, uint32_t dst
     if (cur.node == dst) {
       return cur.dist;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t nd = cur.dist + g->weights[e];
       if (nd < dist[v] && hsz < UCS_MAX_HEAP) {
@@ -189,7 +200,8 @@ static uint32_t ucs_csr_heap_full(const struct ucs_csr *g, uint32_t src) {
     if (cur.dist > dist[cur.node]) {
       continue;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t nd = cur.dist + g->weights[e];
       if (nd < dist[v] && hsz < UCS_MAX_HEAP) {
@@ -206,7 +218,8 @@ static uint32_t ucs_csr_heap_full(const struct ucs_csr *g, uint32_t src) {
   return sum;
 }
 
-static uint32_t ucs_csr_heap_parent(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_heap_parent(const struct ucs_csr *g, uint32_t src,
+                                    uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES], parent[UCS_MAX_NODES];
   struct ucs_heap_item heap[UCS_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -225,7 +238,8 @@ static uint32_t ucs_csr_heap_parent(const struct ucs_csr *g, uint32_t src, uint3
     if (cur.node == dst) {
       break;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t nd = cur.dist + g->weights[e];
       if (nd < dist[v] && hsz < UCS_MAX_HEAP) {
@@ -245,7 +259,8 @@ static uint32_t ucs_csr_heap_parent(const struct ucs_csr *g, uint32_t src, uint3
   return acc;
 }
 
-static uint32_t ucs_csr_sorted_array(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_sorted_array(const struct ucs_csr *g, uint32_t src,
+                                     uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   struct ucs_heap_item arr[UCS_MAX_HEAP];
   uint32_t sz = 0u;
@@ -263,7 +278,8 @@ static uint32_t ucs_csr_sorted_array(const struct ucs_csr *g, uint32_t src, uint
     if (cur.node == dst) {
       return cur.dist;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t nd = cur.dist + g->weights[e];
       if (nd < dist[v] && sz < UCS_MAX_HEAP) {
@@ -281,7 +297,8 @@ static uint32_t ucs_csr_sorted_array(const struct ucs_csr *g, uint32_t src, uint
   return UCS_INF;
 }
 
-static uint32_t ucs_csr_dial_buckets(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_dial_buckets(const struct ucs_csr *g, uint32_t src,
+                                     uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   uint32_t buckets[64u][16u];
   uint32_t bsz[64u];
@@ -321,7 +338,8 @@ static uint32_t ucs_csr_dial_buckets(const struct ucs_csr *g, uint32_t src, uint
   return UCS_INF;
 }
 
-static uint32_t ucs_csr_ptr_walk(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_ptr_walk(const struct ucs_csr *g, uint32_t src,
+                                 uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   struct ucs_heap_item heap[UCS_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -353,7 +371,8 @@ static uint32_t ucs_csr_ptr_walk(const struct ucs_csr *g, uint32_t src, uint32_t
   return UCS_INF;
 }
 
-static uint32_t ucs_csr_bitset_closed(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_bitset_closed(const struct ucs_csr *g, uint32_t src,
+                                      uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES];
   uint64_t closed = 0ull;
   for (uint32_t i = 0u; i < g->count; ++i) {
@@ -363,7 +382,8 @@ static uint32_t ucs_csr_bitset_closed(const struct ucs_csr *g, uint32_t src, uin
   for (uint32_t step = 0u; step < g->count; ++step) {
     uint32_t u = UCS_INF;
     for (uint32_t i = 0u; i < g->count; ++i) {
-      if ((closed & (1ull << i)) == 0ull && dist[i] != UCS_INF && (u == UCS_INF || dist[i] < dist[u])) {
+      if ((closed & (1ull << i)) == 0ull && dist[i] != UCS_INF &&
+          (u == UCS_INF || dist[i] < dist[u])) {
         u = i;
       }
     }
@@ -382,7 +402,8 @@ static uint32_t ucs_csr_bitset_closed(const struct ucs_csr *g, uint32_t src, uin
   return dist[dst];
 }
 
-static uint32_t ucs_csr_count_min_paths(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_count_min_paths(const struct ucs_csr *g, uint32_t src,
+                                        uint32_t dst) {
   uint32_t dist[UCS_MAX_NODES], ways[UCS_MAX_NODES];
   struct ucs_heap_item heap[UCS_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -398,7 +419,8 @@ static uint32_t ucs_csr_count_min_paths(const struct ucs_csr *g, uint32_t src, u
     if (cur.dist > dist[cur.node]) {
       continue;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t nd = cur.dist + g->weights[e];
       if (nd < dist[v] && hsz < UCS_MAX_HEAP) {
@@ -413,7 +435,8 @@ static uint32_t ucs_csr_count_min_paths(const struct ucs_csr *g, uint32_t src, u
   return ways[dst];
 }
 
-static uint32_t ucs_csr_bottleneck(const struct ucs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t ucs_csr_bottleneck(const struct ucs_csr *g, uint32_t src,
+                                   uint32_t dst) {
   uint32_t best[UCS_MAX_NODES];
   struct ucs_heap_item heap[UCS_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -430,7 +453,8 @@ static uint32_t ucs_csr_bottleneck(const struct ucs_csr *g, uint32_t src, uint32
     if (cur.node == dst) {
       return cur.dist;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       uint32_t w = g->weights[e];
       uint32_t cand = cur.dist > w ? cur.dist : w;
@@ -444,7 +468,10 @@ static uint32_t ucs_csr_bottleneck(const struct ucs_csr *g, uint32_t src, uint32
 }
 
 int main(int argc, char **argv) {
-  uint32_t seed = (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL) ? (uint32_t)(unsigned char)argv[0][0] : 0u);
+  uint32_t seed =
+      (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
+                            ? (uint32_t)(unsigned char)argv[0][0]
+                            : 0u);
   const uint32_t n = 16u;
   uint32_t wmat[16u * 16u];
   uint32_t offsets[17u], edges[64u], weights[64u];
@@ -488,6 +515,7 @@ int main(int argc, char **argv) {
   acc ^= ucs_csr_bitset_closed(&g_csr, src, dst);
   acc ^= ucs_csr_count_min_paths(&g_csr, src, dst);
   acc ^= ucs_csr_bottleneck(&g_csr, src, dst);
-  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
+  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
+                                                                          : 0u;
   return (int)(acc & 0x7fu);
 }

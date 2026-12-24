@@ -2,7 +2,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Cartesian trees satisfy min-heap order vertically and preserve array order horizontally.
+// Cartesian trees satisfy min-heap order vertically and preserve array order
+// horizontally.
 typedef struct ct_node {
   int32_t value;
   struct ct_node *left;
@@ -47,8 +48,8 @@ int ct_is_heap(const ct_node *node) {
   return ct_is_heap(node->left) && ct_is_heap(node->right);
 }
 
-int ct_inorder_matches(const ct_node *node, const int32_t *values,
-                       size_t count, size_t *index) {
+int ct_inorder_matches(const ct_node *node, const int32_t *values, size_t count,
+                       size_t *index) {
   if (node == NULL)
     return 1;
   if (!ct_inorder_matches(node->left, values, count, index))
@@ -91,8 +92,8 @@ int main(int argc, char **argv) {
   uint32_t h = ct_height(root);
   int32_t min_val = root != NULL ? root->value : 0;
 
-  uint32_t result = (uint32_t)heap_ok + (uint32_t)order_ok + h +
-                    (uint32_t)min_val;
+  uint32_t result =
+      (uint32_t)heap_ok + (uint32_t)order_ok + h + (uint32_t)min_val;
   ct_free(root);
   return (int)(result & 0x7fu) + (argv[0][0] == 0);
 }

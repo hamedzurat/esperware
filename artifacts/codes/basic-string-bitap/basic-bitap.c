@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast Shift-And vs Shift-Or, pointer walks, wildcards, and fuzzy edit masks.
+// Variants contrast Shift-And vs Shift-Or, pointer walks, wildcards, and fuzzy
+// edit masks.
 void bitap_build_mask_and(const uint8_t *pat, size_t m, uint64_t mask[256]) {
   for (size_t i = 0; i < 256; ++i)
     mask[i] = 0;
@@ -16,8 +17,8 @@ void bitap_build_mask_or(const uint8_t *pat, size_t m, uint64_t mask[256]) {
     mask[pat[i]] &= ~(1ULL << i);
 }
 
-size_t bitap_find_shift_and(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t bitap_find_shift_and(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)
@@ -34,8 +35,8 @@ size_t bitap_find_shift_and(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_shift_or(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t bitap_find_shift_or(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)
@@ -52,8 +53,8 @@ size_t bitap_find_shift_or(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_count_shift_or(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t bitap_count_shift_or(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0 || m > 64)
     return 0;
   uint64_t mask[256];
@@ -88,8 +89,8 @@ size_t bitap_find_shift_or_ptr(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_case_folded(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m) {
+size_t bitap_find_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)
@@ -115,8 +116,8 @@ size_t bitap_find_case_folded(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_wildcard_q(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m) {
+size_t bitap_find_wildcard_q(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)
@@ -143,8 +144,8 @@ size_t bitap_find_wildcard_q(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_digit_class(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m) {
+size_t bitap_find_digit_class(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)
@@ -171,8 +172,8 @@ size_t bitap_find_digit_class(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_fuzzy_sub(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m, size_t k) {
+size_t bitap_find_fuzzy_sub(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m, size_t k) {
   if (m == 0)
     return 0;
   if (m > 64 || k > 8)
@@ -198,8 +199,8 @@ size_t bitap_find_fuzzy_sub(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_fuzzy_edit(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m, size_t k) {
+size_t bitap_find_fuzzy_edit(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m, size_t k) {
   if (m == 0)
     return 0;
   if (m > 64 || k > 8)
@@ -228,8 +229,8 @@ size_t bitap_find_fuzzy_edit(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bitap_find_fuzzy_k1(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t bitap_find_fuzzy_k1(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > 64)

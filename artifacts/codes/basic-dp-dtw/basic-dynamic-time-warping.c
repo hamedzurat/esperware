@@ -6,7 +6,8 @@ typedef struct {
   size_t path_len;
 } DtwPath;
 
-// Variants contrast metrics, rolling buffers, band masks, and Keogh lower bound.
+// Variants contrast metrics, rolling buffers, band masks, and Keogh lower
+// bound.
 uint32_t dtw_l1_full_table(const int32_t *a, size_t n, const int32_t *b,
                            size_t m, uint32_t *dp) {
   for (size_t i = 0; i < n; ++i) {
@@ -55,14 +56,17 @@ uint64_t dtw_l2sq_full_table(const int32_t *a, size_t n, const int32_t *b,
 
 uint32_t dtw_l1_branchless_abs(const int32_t *a, size_t n, const int32_t *b,
                                size_t m, uint32_t *dp) {
-  uint32_t d0 = a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
+  uint32_t d0 =
+      a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
   dp[0] = d0;
   for (size_t j = 1; j < m; ++j) {
-    uint32_t ad = a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
+    uint32_t ad =
+        a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
     dp[j] = dp[j - 1] + ad;
   }
   for (size_t i = 1; i < n; ++i) {
-    uint32_t ad0 = a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
+    uint32_t ad0 =
+        a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
     dp[i * m] = dp[(i - 1) * m] + ad0;
     for (size_t j = 1; j < m; ++j) {
       uint32_t ad =
@@ -77,15 +81,17 @@ uint32_t dtw_l1_branchless_abs(const int32_t *a, size_t n, const int32_t *b,
   return dp[(n - 1) * m + (m - 1)];
 }
 
-uint32_t dtw_l1_two_rows(const int32_t *a, size_t n, const int32_t *b,
-                         size_t m, uint32_t *prev, uint32_t *curr) {
+uint32_t dtw_l1_two_rows(const int32_t *a, size_t n, const int32_t *b, size_t m,
+                         uint32_t *prev, uint32_t *curr) {
   prev[0] = a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
   for (size_t j = 1; j < m; ++j) {
-    uint32_t ad = a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
+    uint32_t ad =
+        a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
     prev[j] = prev[j - 1] + ad;
   }
   for (size_t i = 1; i < n; ++i) {
-    uint32_t ad0 = a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
+    uint32_t ad0 =
+        a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
     curr[0] = prev[0] + ad0;
     for (size_t j = 1; j < m; ++j) {
       uint32_t ad =
@@ -108,12 +114,14 @@ uint32_t dtw_l1_single_row(const int32_t *a, size_t n, const int32_t *b,
                            size_t m, uint32_t *row) {
   row[0] = a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
   for (size_t j = 1; j < m; ++j) {
-    uint32_t ad = a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
+    uint32_t ad =
+        a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
     row[j] = row[j - 1] + ad;
   }
   for (size_t i = 1; i < n; ++i) {
     uint32_t diag = row[0];
-    uint32_t ad0 = a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
+    uint32_t ad0 =
+        a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
     row[0] = diag + ad0;
     for (size_t j = 1; j < m; ++j) {
       uint32_t saved = row[j];
@@ -187,11 +195,13 @@ uint32_t dtw_l1_weighted_step(const int32_t *a, size_t n, const int32_t *b,
                               size_t m, uint32_t *dp) {
   dp[0] = a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
   for (size_t j = 1; j < m; ++j) {
-    uint32_t ad = a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
+    uint32_t ad =
+        a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]);
     dp[j] = dp[j - 1] + ad;
   }
   for (size_t i = 1; i < n; ++i) {
-    uint32_t ad0 = a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
+    uint32_t ad0 =
+        a[i] >= b[0] ? (uint32_t)(a[i] - b[0]) : (uint32_t)(b[0] - a[i]);
     dp[i * m] = dp[(i - 1) * m] + ad0;
     for (size_t j = 1; j < m; ++j) {
       uint32_t ad =
@@ -240,8 +250,8 @@ uint32_t dtw_l1_pointer_walk(const int32_t *a, size_t n, const int32_t *b,
   uint32_t *p_cur = dp + m;
   p_up[0] = a[0] >= b[0] ? (uint32_t)(a[0] - b[0]) : (uint32_t)(b[0] - a[0]);
   for (size_t j = 1; j < m; ++j)
-    p_up[j] = p_up[j - 1] +
-              (a[0] >= b[j] ? (uint32_t)(a[0] - b[j]) : (uint32_t)(b[j] - a[0]));
+    p_up[j] = p_up[j - 1] + (a[0] >= b[j] ? (uint32_t)(a[0] - b[j])
+                                          : (uint32_t)(b[j] - a[0]));
   for (size_t i = 1; i < n; ++i) {
     int32_t ai = a[i];
     p_cur[0] =

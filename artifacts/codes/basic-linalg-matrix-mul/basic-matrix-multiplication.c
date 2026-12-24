@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts matrix-multiply loop orders, tiling, unrolling, transposition, and pointer walks.
+// Contrasts matrix-multiply loop orders, tiling, unrolling, transposition, and
+// pointer walks.
 void matmul_ijk(const int32_t *a, const int32_t *b, int32_t *c, size_t n) {
   for (size_t i = 0; i < n; ++i) {
     for (size_t j = 0; j < n; ++j) {

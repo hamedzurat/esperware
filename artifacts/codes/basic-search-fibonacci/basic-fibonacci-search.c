@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast loop/recursion, index/pointer, branching, bounds, and layout.
+// Variants contrast loop/recursion, index/pointer, branching, bounds, and
+// layout.
 size_t fib_search_iterative(const int32_t *values, size_t count,
                             int32_t target) {
   if (count == 0)
@@ -411,7 +412,8 @@ int main(int argc, char **argv) {
     fm1 = fm;
     fm = fm1 + fm2;
   }
-  size_t pick = ((size_t)(unsigned)argc * 7u + (size_t)(unsigned char)argv[0][0]) % N;
+  size_t pick =
+      ((size_t)(unsigned)argc * 7u + (size_t)(unsigned char)argv[0][0]) % N;
   int32_t target = asc[pick];
   uint64_t wtarget = wide[pick];
   int32_t mtarget = mat[((pick % ROWS) * COLS) + 2];

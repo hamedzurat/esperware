@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// N-Queens backtracking variants contrasting conflict checks, bitmasks, and stacks.
+// N-Queens backtracking variants contrasting conflict checks, bitmasks, and
+// stacks.
 static uint32_t nq_array_scan_go(uint32_t row, uint32_t n, uint32_t *cols) {
   if (row == n)
     return 1u;
@@ -61,7 +62,8 @@ uint32_t nq_rec_bool_tables(uint32_t n) {
   return nq_tables_go(0u, n, used_c, used_d1, used_d2);
 }
 
-static uint32_t nq_bm_go(uint32_t all, uint32_t cols, uint32_t d1, uint32_t d2) {
+static uint32_t nq_bm_go(uint32_t all, uint32_t cols, uint32_t d1,
+                         uint32_t d2) {
   if (cols == all)
     return 1u;
   uint32_t total = 0;
@@ -89,8 +91,8 @@ static uint32_t nq_bm_shift_go(uint32_t row, uint32_t n, uint32_t cols,
   for (uint32_t c = 0; c < n; ++c) {
     uint32_t bit = 1u << c;
     if ((blocked & bit) == 0u)
-      total += nq_bm_shift_go(row + 1u, n, cols | bit,
-                              (d1 | bit) << 1u, (d2 | bit) >> 1u);
+      total += nq_bm_shift_go(row + 1u, n, cols | bit, (d1 | bit) << 1u,
+                              (d2 | bit) >> 1u);
   }
   return total;
 }
@@ -218,8 +220,8 @@ static uint32_t nq_first_go(uint32_t row, uint32_t n, uint32_t all,
       ++c;
     }
     out[row] = c;
-    if (nq_first_go(row + 1u, n, all, cols | bit,
-                    (d1 | bit) << 1u, (d2 | bit) >> 1u, out))
+    if (nq_first_go(row + 1u, n, all, cols | bit, (d1 | bit) << 1u,
+                    (d2 | bit) >> 1u, out))
       return 1u;
   }
   return 0u;
@@ -265,8 +267,8 @@ uint32_t nq_is_valid_placement(const uint32_t *placement, uint32_t n) {
   return 1u;
 }
 
-static uint32_t nq_board_safe(const uint8_t *board, uint32_t n,
-                              uint32_t row, uint32_t col) {
+static uint32_t nq_board_safe(const uint8_t *board, uint32_t n, uint32_t row,
+                              uint32_t col) {
   for (uint32_t r = 0; r < row; ++r) {
     if (board[r * n + col])
       return 0u;

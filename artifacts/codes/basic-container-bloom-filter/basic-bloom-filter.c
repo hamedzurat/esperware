@@ -18,7 +18,8 @@ typedef struct {
   uint8_t counters[BIT_COUNT];
 } CountingFilter;
 
-// Variants contrast bit addressing, index reduction, probe control flow, and cell width.
+// Variants contrast bit addressing, index reduction, probe control flow, and
+// cell width.
 uint32_t hash_mix32(uint32_t key) {
   key ^= key >> 16;
   key *= 0x7feb352du;

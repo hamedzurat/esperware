@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Gap sequences and swap styles change the arithmetic and branches around one pass.
+// Gap sequences and swap styles change the arithmetic and branches around one
+// pass.
 size_t comb_sort_divide_shrink(int32_t *values, size_t count) {
   size_t gap = count;
   size_t swaps = 0;

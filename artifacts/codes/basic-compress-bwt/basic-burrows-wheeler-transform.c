@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts cyclic rotation comparisons, sorting passes, LF vs T-vector inverse, and MTF.
+// Contrasts cyclic rotation comparisons, sorting passes, LF vs T-vector
+// inverse, and MTF.
 int32_t bwt_rot_cmp_mod(const uint8_t *src, size_t n, size_t a, size_t b) {
   for (size_t k = 0; k < n; ++k) {
     uint8_t ca = src[(a + k) % n];

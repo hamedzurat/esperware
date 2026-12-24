@@ -3,10 +3,9 @@
 
 #define EUL_SCALE 1024
 
-// Contrasts explicit, implicit, symplectic, predictor-corrector, and substepped Euler.
-int64_t euler_rhs_decay(int64_t y, int64_t k) {
-  return -(k * y) / EUL_SCALE;
-}
+// Contrasts explicit, implicit, symplectic, predictor-corrector, and substepped
+// Euler.
+int64_t euler_rhs_decay(int64_t y, int64_t k) { return -(k * y) / EUL_SCALE; }
 
 int64_t euler_rhs_affine(int64_t t, int64_t y, int64_t k, int64_t drive) {
   int64_t ripple = ((t / 64) & 3) * 16;

@@ -22,30 +22,36 @@ struct best_coord {
   int32_t y;
 };
 
-/* Contrasts priority queue lowerings, integer heuristics, greedy vs A*-style scoring, and beam search. */
+/* Contrasts priority queue lowerings, integer heuristics, greedy vs A*-style
+ * scoring, and beam search. */
 
 static uint32_t best_abs_diff(int32_t a, int32_t b) {
   int64_t d = (int64_t)a - (int64_t)b;
   return (uint32_t)(d < 0 ? -d : d);
 }
 
-static uint32_t best_h_manhattan(const struct best_coord *pos, uint32_t u, uint32_t dst) {
-  return best_abs_diff(pos[u].x, pos[dst].x) + best_abs_diff(pos[u].y, pos[dst].y);
+static uint32_t best_h_manhattan(const struct best_coord *pos, uint32_t u,
+                                 uint32_t dst) {
+  return best_abs_diff(pos[u].x, pos[dst].x) +
+         best_abs_diff(pos[u].y, pos[dst].y);
 }
 
-static uint32_t best_h_chebyshev(const struct best_coord *pos, uint32_t u, uint32_t dst) {
+static uint32_t best_h_chebyshev(const struct best_coord *pos, uint32_t u,
+                                 uint32_t dst) {
   uint32_t dx = best_abs_diff(pos[u].x, pos[dst].x);
   uint32_t dy = best_abs_diff(pos[u].y, pos[dst].y);
   return dx > dy ? dx : dy;
 }
 
-static uint32_t best_h_l2sq(const struct best_coord *pos, uint32_t u, uint32_t dst) {
+static uint32_t best_h_l2sq(const struct best_coord *pos, uint32_t u,
+                            uint32_t dst) {
   uint32_t dx = best_abs_diff(pos[u].x, pos[dst].x);
   uint32_t dy = best_abs_diff(pos[u].y, pos[dst].y);
   return dx * dx + dy * dy;
 }
 
-static void best_heap_push(struct best_heap_item *heap, uint32_t *sz, uint32_t node, uint32_t score) {
+static void best_heap_push(struct best_heap_item *heap, uint32_t *sz,
+                           uint32_t node, uint32_t score) {
   uint32_t i = (*sz)++;
   while (i > 0u) {
     uint32_t p = (i - 1u) / 2u;
@@ -59,7 +65,8 @@ static void best_heap_push(struct best_heap_item *heap, uint32_t *sz, uint32_t n
   heap[i].score = score;
 }
 
-static struct best_heap_item best_heap_pop(struct best_heap_item *heap, uint32_t *sz) {
+static struct best_heap_item best_heap_pop(struct best_heap_item *heap,
+                                           uint32_t *sz) {
   struct best_heap_item top = heap[0];
   struct best_heap_item last = heap[--(*sz)];
   uint32_t i = 0u;
@@ -80,7 +87,9 @@ static struct best_heap_item best_heap_pop(struct best_heap_item *heap, uint32_t
   return top;
 }
 
-static uint32_t best_linear_manhattan(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_linear_manhattan(const struct best_csr *g,
+                                      const struct best_coord *pos,
+                                      uint32_t src, uint32_t dst) {
   uint8_t state[BEST_MAX_NODES];
   uint32_t score[BEST_MAX_NODES];
   for (uint32_t i = 0u; i < g->count; ++i) {
@@ -116,7 +125,9 @@ static uint32_t best_linear_manhattan(const struct best_csr *g, const struct bes
   return visits;
 }
 
-static uint32_t best_heap_manhattan(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_heap_manhattan(const struct best_csr *g,
+                                    const struct best_coord *pos, uint32_t src,
+                                    uint32_t dst) {
   uint8_t seen[BEST_MAX_NODES];
   struct best_heap_item heap[BEST_MAX_HEAP];
   uint32_t hsz = 0u, visits = 0u;
@@ -131,7 +142,8 @@ static uint32_t best_heap_manhattan(const struct best_csr *g, const struct best_
     if (cur.node == dst) {
       return visits;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       if (seen[v] == 0u && hsz < BEST_MAX_HEAP) {
         seen[v] = 1u;
@@ -142,7 +154,9 @@ static uint32_t best_heap_manhattan(const struct best_csr *g, const struct best_
   return visits;
 }
 
-static uint32_t best_heap_chebyshev(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_heap_chebyshev(const struct best_csr *g,
+                                    const struct best_coord *pos, uint32_t src,
+                                    uint32_t dst) {
   uint8_t seen[BEST_MAX_NODES];
   struct best_heap_item heap[BEST_MAX_HEAP];
   uint32_t hsz = 0u, visits = 0u;
@@ -157,7 +171,8 @@ static uint32_t best_heap_chebyshev(const struct best_csr *g, const struct best_
     if (cur.node == dst) {
       return visits;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       if (seen[v] == 0u && hsz < BEST_MAX_HEAP) {
         seen[v] = 1u;
@@ -168,7 +183,9 @@ static uint32_t best_heap_chebyshev(const struct best_csr *g, const struct best_
   return visits;
 }
 
-static uint32_t best_heap_l2sq(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_heap_l2sq(const struct best_csr *g,
+                               const struct best_coord *pos, uint32_t src,
+                               uint32_t dst) {
   uint8_t seen[BEST_MAX_NODES];
   struct best_heap_item heap[BEST_MAX_HEAP];
   uint32_t hsz = 0u, visits = 0u;
@@ -183,7 +200,8 @@ static uint32_t best_heap_l2sq(const struct best_csr *g, const struct best_coord
     if (cur.node == dst) {
       return visits;
     }
-    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u]; ++e) {
+    for (uint32_t e = g->offsets[cur.node]; e < g->offsets[cur.node + 1u];
+         ++e) {
       uint32_t v = g->edges[e];
       if (seen[v] == 0u && hsz < BEST_MAX_HEAP) {
         seen[v] = 1u;
@@ -194,7 +212,9 @@ static uint32_t best_heap_l2sq(const struct best_csr *g, const struct best_coord
   return visits;
 }
 
-static uint32_t best_sorted_array(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_sorted_array(const struct best_csr *g,
+                                  const struct best_coord *pos, uint32_t src,
+                                  uint32_t dst) {
   uint8_t seen[BEST_MAX_NODES];
   struct best_heap_item arr[BEST_MAX_NODES];
   uint32_t sz = 0u, visits = 0u;
@@ -228,7 +248,9 @@ static uint32_t best_sorted_array(const struct best_csr *g, const struct best_co
   return visits;
 }
 
-static uint32_t best_matrix_greedy(const uint8_t *adj, uint32_t n, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_matrix_greedy(const uint8_t *adj, uint32_t n,
+                                   const struct best_coord *pos, uint32_t src,
+                                   uint32_t dst) {
   uint8_t state[BEST_MAX_NODES];
   uint32_t h[BEST_MAX_NODES];
   for (uint32_t i = 0u; i < n; ++i) {
@@ -262,7 +284,10 @@ static uint32_t best_matrix_greedy(const uint8_t *adj, uint32_t n, const struct 
   return visits;
 }
 
-static uint32_t best_astar_weighted_heap(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst, uint32_t w_h) {
+static uint32_t best_astar_weighted_heap(const struct best_csr *g,
+                                         const struct best_coord *pos,
+                                         uint32_t src, uint32_t dst,
+                                         uint32_t w_h) {
   uint32_t gscore[BEST_MAX_NODES];
   struct best_heap_item heap[BEST_MAX_HEAP];
   uint32_t hsz = 0u;
@@ -289,15 +314,21 @@ static uint32_t best_astar_weighted_heap(const struct best_csr *g, const struct 
   return BEST_INF;
 }
 
-static uint32_t best_astar_heap(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_astar_heap(const struct best_csr *g,
+                                const struct best_coord *pos, uint32_t src,
+                                uint32_t dst) {
   return best_astar_weighted_heap(g, pos, src, dst, 1u);
 }
 
-static uint32_t best_weighted_astar(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_weighted_astar(const struct best_csr *g,
+                                    const struct best_coord *pos, uint32_t src,
+                                    uint32_t dst) {
   return best_astar_weighted_heap(g, pos, src, dst, 2u);
 }
 
-static uint32_t best_bucket_greedy(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_bucket_greedy(const struct best_csr *g,
+                                   const struct best_coord *pos, uint32_t src,
+                                   uint32_t dst) {
   uint8_t seen[BEST_MAX_NODES];
   uint32_t buckets[64u][8u];
   uint32_t bsz[64u];
@@ -338,7 +369,9 @@ static uint32_t best_bucket_greedy(const struct best_csr *g, const struct best_c
   return visits;
 }
 
-static uint32_t best_heap_parent_cost(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst) {
+static uint32_t best_heap_parent_cost(const struct best_csr *g,
+                                      const struct best_coord *pos,
+                                      uint32_t src, uint32_t dst) {
   uint32_t parent[BEST_MAX_NODES];
   uint32_t pweight[BEST_MAX_NODES];
   struct best_heap_item heap[BEST_MAX_HEAP];
@@ -373,7 +406,8 @@ static uint32_t best_heap_parent_cost(const struct best_csr *g, const struct bes
   return total;
 }
 
-static uint32_t best_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_t cols, uint32_t src, uint32_t dst) {
+static uint32_t best_grid_manhattan(const uint8_t *walls, uint32_t rows,
+                                    uint32_t cols, uint32_t src, uint32_t dst) {
   static const int32_t dr[4] = {-1, 1, 0, 0};
   static const int32_t dc[4] = {0, 0, -1, 1};
   uint8_t seen[BEST_MAX_NODES];
@@ -383,7 +417,10 @@ static uint32_t best_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_
     seen[i] = 0u;
   }
   seen[src] = 1u;
-  best_heap_push(heap, &hsz, src, best_abs_diff((int32_t)(src / cols), (int32_t)(dst / cols)) + best_abs_diff((int32_t)(src % cols), (int32_t)(dst % cols)));
+  best_heap_push(
+      heap, &hsz, src,
+      best_abs_diff((int32_t)(src / cols), (int32_t)(dst / cols)) +
+          best_abs_diff((int32_t)(src % cols), (int32_t)(dst % cols)));
   while (hsz > 0u) {
     uint32_t u = best_heap_pop(heap, &hsz).node;
     ++visits;
@@ -397,7 +434,8 @@ static uint32_t best_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_
         uint32_t v = (uint32_t)nr * cols + (uint32_t)nc;
         if (walls[v] == 0u && seen[v] == 0u && hsz < BEST_MAX_HEAP) {
           seen[v] = 1u;
-          uint32_t hv = best_abs_diff(nr, (int32_t)(dst / cols)) + best_abs_diff(nc, (int32_t)(dst % cols));
+          uint32_t hv = best_abs_diff(nr, (int32_t)(dst / cols)) +
+                        best_abs_diff(nc, (int32_t)(dst % cols));
           best_heap_push(heap, &hsz, v, hv);
         }
       }
@@ -406,7 +444,9 @@ static uint32_t best_grid_manhattan(const uint8_t *walls, uint32_t rows, uint32_
   return visits;
 }
 
-static uint32_t best_beam_search(const struct best_csr *g, const struct best_coord *pos, uint32_t src, uint32_t dst, uint32_t width) {
+static uint32_t best_beam_search(const struct best_csr *g,
+                                 const struct best_coord *pos, uint32_t src,
+                                 uint32_t dst, uint32_t width) {
   uint8_t seen[BEST_MAX_NODES];
   uint32_t cur[BEST_MAX_NODES];
   struct best_heap_item cand[BEST_MAX_NODES];
@@ -447,7 +487,10 @@ static uint32_t best_beam_search(const struct best_csr *g, const struct best_coo
 }
 
 int main(int argc, char **argv) {
-  uint32_t seed = (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL) ? (uint32_t)(unsigned char)argv[0][0] : 0u);
+  uint32_t seed =
+      (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
+                            ? (uint32_t)(unsigned char)argv[0][0]
+                            : 0u);
   const uint32_t n = 16u;
   uint8_t adj[16u * 16u];
   uint32_t offsets[17u], edges[64u], weights[64u];
@@ -487,7 +530,8 @@ int main(int argc, char **argv) {
 
   uint8_t walls[16u];
   for (uint32_t i = 0u; i < 16u; ++i) {
-    walls[i] = (uint8_t)(((i == 5u || i == 9u) && ((seed & 1u) == 0u)) ? 1u : 0u);
+    walls[i] =
+        (uint8_t)(((i == 5u || i == 9u) && ((seed & 1u) == 0u)) ? 1u : 0u);
   }
   walls[0] = 0u;
   walls[15] = 0u;
@@ -509,6 +553,7 @@ int main(int argc, char **argv) {
   acc ^= best_heap_parent_cost(&g_csr, pos, src, dst);
   acc ^= best_grid_manhattan(walls, 4u, 4u, 0u, 15u);
   acc ^= best_beam_search(&g_csr, pos, src, dst, 3u);
-  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
+  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
+                                                                          : 0u;
   return (int)(acc & 0x7fu);
 }

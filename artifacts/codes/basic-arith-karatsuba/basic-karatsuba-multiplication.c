@@ -124,7 +124,8 @@ static void kara_limbs_rec(const uint32_t *a, const uint32_t *b, uint32_t *out,
   for (size_t i = 0; i < n; ++i) {
     uint64_t d = (uint64_t)z1[i] - z0[i] - z2[i] - sub_carry;
     z1[i] = (uint32_t)d;
-    sub_carry = (d >> 63) ? (uint64_t)(0ULL - (uint64_t)((int64_t)d >> 32)) : 0u;
+    sub_carry =
+        (d >> 63) ? (uint64_t)(0ULL - (uint64_t)((int64_t)d >> 32)) : 0u;
   }
   uint64_t add_c = 0u;
   for (size_t i = 0; i < n; ++i) {
@@ -237,11 +238,11 @@ int main(int argc, char **argv) {
 
   struct u128_pair w = mul_karatsuba_u64_wide(a64, b64);
   struct u128_pair sq = mul_karatsuba_square_u64(a64);
-  uint64_t acc = mul_karatsuba_split_u32(a32, b32) ^
-                 mul_karatsuba_split_u64(a64, b64) ^ w.hi ^ w.lo ^ sq.hi ^
-                 sq.lo ^ (uint64_t)mul_karatsuba_signed_i32(-(int32_t)a32,
-                                                            (int32_t)b32) ^
-                 mul_karatsuba_unbalanced(a32, b32);
+  uint64_t acc =
+      mul_karatsuba_split_u32(a32, b32) ^ mul_karatsuba_split_u64(a64, b64) ^
+      w.hi ^ w.lo ^ sq.hi ^ sq.lo ^
+      (uint64_t)mul_karatsuba_signed_i32(-(int32_t)a32, (int32_t)b32) ^
+      mul_karatsuba_unbalanced(a32, b32);
   for (size_t i = 0; i < 16u; ++i)
     acc ^= out1[i] ^ out2[i] ^ out3[i] ^ out4[i] ^ out5[i];
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);

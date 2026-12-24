@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast 2D/1D DP, bitsets, memoization, backtracking, and meet-in-middle.
+// Variants contrast 2D/1D DP, bitsets, memoization, backtracking, and
+// meet-in-middle.
 uint8_t ss_dp_2d_table(const uint32_t *w, size_t n, uint32_t target,
                        uint8_t *dp) {
   size_t stride = (size_t)target + 1u;

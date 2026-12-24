@@ -7,7 +7,9 @@ struct color_result {
   size_t spill_count;
 };
 
-// Contrast: degree (popcount/matrix), simplify (first/min-deg), spill (max-deg/cost-ratio), strict vs Briggs optimistic, select (lowest/biased), coalesce, verify.
+// Contrast: degree (popcount/matrix), simplify (first/min-deg), spill
+// (max-deg/cost-ratio), strict vs Briggs optimistic, select (lowest/biased),
+// coalesce, verify.
 size_t live_build_interference(const uint32_t *live_sets, size_t n_points,
                                size_t n_vars, uint32_t *adj) {
   for (size_t v = 0; v < n_vars; ++v)

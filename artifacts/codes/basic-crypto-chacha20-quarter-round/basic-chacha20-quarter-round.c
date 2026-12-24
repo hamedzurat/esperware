@@ -8,7 +8,8 @@ typedef struct {
   uint32_t d;
 } ChachaQuad;
 
-// Contrasts pointer, index, and value-returning quarter rounds plus column/diagonal mixing.
+// Contrasts pointer, index, and value-returning quarter rounds plus
+// column/diagonal mixing.
 uint32_t chacha_rotl32(uint32_t x, uint32_t n) {
   return (x << n) | (x >> (32u - n));
 }

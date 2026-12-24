@@ -15,9 +15,11 @@ struct bidir_digraph {
   struct bidir_csr rev;
 };
 
-/* Contrasts alternating vs smaller-frontier expansion, directed reverse graphs, and meet-in-the-middle checks. */
+/* Contrasts alternating vs smaller-frontier expansion, directed reverse graphs,
+ * and meet-in-the-middle checks. */
 
-static uint32_t bidir_matrix_alternating(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t bidir_matrix_alternating(const uint8_t *adj, uint32_t n,
+                                         uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES];
   uint32_t db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES];
@@ -57,7 +59,8 @@ static uint32_t bidir_matrix_alternating(const uint8_t *adj, uint32_t n, uint32_
   return BIDIR_INF;
 }
 
-static uint32_t bidir_matrix_smaller_frontier(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t bidir_matrix_smaller_frontier(const uint8_t *adj, uint32_t n,
+                                              uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES];
   uint32_t db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES];
@@ -96,7 +99,9 @@ static uint32_t bidir_matrix_smaller_frontier(const uint8_t *adj, uint32_t n, ui
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_step(const struct bidir_csr *g, uint32_t *q, uint32_t *qh, uint32_t *qt, uint32_t *ds, const uint32_t *do_, uint32_t *meet) {
+static uint32_t bidir_csr_step(const struct bidir_csr *g, uint32_t *q,
+                               uint32_t *qh, uint32_t *qt, uint32_t *ds,
+                               const uint32_t *do_, uint32_t *meet) {
   uint32_t u = q[(*qh)++];
   for (uint32_t e = g->offsets[u]; e < g->offsets[u + 1u]; ++e) {
     uint32_t v = g->edges[e];
@@ -112,7 +117,8 @@ static uint32_t bidir_csr_step(const struct bidir_csr *g, uint32_t *q, uint32_t 
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_alternating(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_alternating(const struct bidir_csr *g, uint32_t src,
+                                      uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -128,7 +134,8 @@ static uint32_t bidir_csr_alternating(const struct bidir_csr *g, uint32_t src, u
   qf[ft++] = src;
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
-    uint32_t d = (turn == 0u) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = (turn == 0u) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet)
+                              : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return d;
     }
@@ -137,7 +144,8 @@ static uint32_t bidir_csr_alternating(const struct bidir_csr *g, uint32_t src, u
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_smaller_frontier(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_smaller_frontier(const struct bidir_csr *g,
+                                           uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -153,7 +161,9 @@ static uint32_t bidir_csr_smaller_frontier(const struct bidir_csr *g, uint32_t s
   qf[ft++] = src;
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
-    uint32_t d = ((ft - fh) <= (bt - bh)) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = ((ft - fh) <= (bt - bh))
+                     ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet)
+                     : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return d;
     }
@@ -161,7 +171,8 @@ static uint32_t bidir_csr_smaller_frontier(const struct bidir_csr *g, uint32_t s
   return BIDIR_INF;
 }
 
-static uint32_t bidir_digraph_alternating(const struct bidir_digraph *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_digraph_alternating(const struct bidir_digraph *g,
+                                          uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -177,7 +188,9 @@ static uint32_t bidir_digraph_alternating(const struct bidir_digraph *g, uint32_
   qf[ft++] = src;
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
-    uint32_t d = (turn == 0u) ? bidir_csr_step(&g->fwd, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(&g->rev, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = (turn == 0u)
+                     ? bidir_csr_step(&g->fwd, qf, &fh, &ft, df, db, &meet)
+                     : bidir_csr_step(&g->rev, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return d;
     }
@@ -186,7 +199,8 @@ static uint32_t bidir_digraph_alternating(const struct bidir_digraph *g, uint32_
   return BIDIR_INF;
 }
 
-static uint32_t bidir_digraph_smaller(const struct bidir_digraph *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_digraph_smaller(const struct bidir_digraph *g,
+                                      uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -202,7 +216,9 @@ static uint32_t bidir_digraph_smaller(const struct bidir_digraph *g, uint32_t sr
   qf[ft++] = src;
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
-    uint32_t d = ((ft - fh) <= (bt - bh)) ? bidir_csr_step(&g->fwd, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(&g->rev, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = ((ft - fh) <= (bt - bh))
+                     ? bidir_csr_step(&g->fwd, qf, &fh, &ft, df, db, &meet)
+                     : bidir_csr_step(&g->rev, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return d;
     }
@@ -210,7 +226,8 @@ static uint32_t bidir_digraph_smaller(const struct bidir_digraph *g, uint32_t sr
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_bitset_meet(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_bitset_meet(const struct bidir_csr *g, uint32_t src,
+                                      uint32_t dst) {
   uint64_t fvis = 1ull << src;
   uint64_t bvis = 1ull << dst;
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
@@ -238,7 +255,8 @@ static uint32_t bidir_csr_bitset_meet(const struct bidir_csr *g, uint32_t src, u
   return 0u;
 }
 
-static uint32_t bidir_csr_meeting_node(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_meeting_node(const struct bidir_csr *g, uint32_t src,
+                                       uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -254,7 +272,8 @@ static uint32_t bidir_csr_meeting_node(const struct bidir_csr *g, uint32_t src, 
   qf[ft++] = src;
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
-    uint32_t d = (turn == 0u) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = (turn == 0u) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet)
+                              : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return meet;
     }
@@ -263,7 +282,8 @@ static uint32_t bidir_csr_meeting_node(const struct bidir_csr *g, uint32_t src, 
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_early_touch(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_early_touch(const struct bidir_csr *g, uint32_t src,
+                                      uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -305,7 +325,8 @@ static uint32_t bidir_csr_early_touch(const struct bidir_csr *g, uint32_t src, u
   return BIDIR_INF;
 }
 
-static uint32_t bidir_csr_path_checksum(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_path_checksum(const struct bidir_csr *g, uint32_t src,
+                                        uint32_t dst) {
   uint32_t pf[BIDIR_MAX_NODES], pb[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -353,7 +374,8 @@ static uint32_t bidir_csr_path_checksum(const struct bidir_csr *g, uint32_t src,
   return sum;
 }
 
-static uint32_t bidir_csr_expanded_count(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_expanded_count(const struct bidir_csr *g,
+                                         uint32_t src, uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   if (src == dst) {
@@ -370,7 +392,9 @@ static uint32_t bidir_csr_expanded_count(const struct bidir_csr *g, uint32_t src
   qb[bt++] = dst;
   while (fh < ft && bh < bt) {
     ++exp;
-    uint32_t d = ((ft - fh) <= (bt - bh)) ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet) : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
+    uint32_t d = ((ft - fh) <= (bt - bh))
+                     ? bidir_csr_step(g, qf, &fh, &ft, df, db, &meet)
+                     : bidir_csr_step(g, qb, &bh, &bt, db, df, &meet);
     if (d != BIDIR_INF) {
       return exp;
     }
@@ -378,7 +402,8 @@ static uint32_t bidir_csr_expanded_count(const struct bidir_csr *g, uint32_t src
   return exp;
 }
 
-static uint32_t bidir_csr_ptr_walk(const struct bidir_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t bidir_csr_ptr_walk(const struct bidir_csr *g, uint32_t src,
+                                   uint32_t dst) {
   uint32_t df[BIDIR_MAX_NODES], db[BIDIR_MAX_NODES];
   uint32_t qf[BIDIR_MAX_NODES], qb[BIDIR_MAX_NODES];
   uint32_t *fh = qf, *ft = qf, *bh = qb, *bt = qb;
@@ -417,7 +442,10 @@ static uint32_t bidir_csr_ptr_walk(const struct bidir_csr *g, uint32_t src, uint
 }
 
 int main(int argc, char **argv) {
-  uint32_t seed = (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL) ? (uint32_t)(unsigned char)argv[0][0] : 0u);
+  uint32_t seed =
+      (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
+                            ? (uint32_t)(unsigned char)argv[0][0]
+                            : 0u);
   const uint32_t n = 16u;
   uint8_t adj[16u * 16u];
   uint32_t fwd_off[17u], rev_off[17u];
@@ -468,6 +496,7 @@ int main(int argc, char **argv) {
   acc ^= bidir_csr_path_checksum(&g_csr, src, dst);
   acc ^= bidir_csr_expanded_count(&g_csr, src, dst);
   acc ^= bidir_csr_ptr_walk(&g_csr, src, dst);
-  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
+  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
+                                                                          : 0u;
   return (int)(acc & 0x7fu);
 }

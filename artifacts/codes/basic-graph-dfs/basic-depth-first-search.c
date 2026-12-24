@@ -17,9 +17,11 @@ struct dfs_list {
   uint32_t count;
 };
 
-/* Contrasts recursive vs explicit-stack DFS, graph layouts, visited bitsets, and traversal properties. */
+/* Contrasts recursive vs explicit-stack DFS, graph layouts, visited bitsets,
+ * and traversal properties. */
 
-static uint32_t dfs_csr_pre_step(const struct dfs_csr *g, uint32_t u, uint8_t *seen, uint32_t *tick) {
+static uint32_t dfs_csr_pre_step(const struct dfs_csr *g, uint32_t u,
+                                 uint8_t *seen, uint32_t *tick) {
   seen[u] = 1u;
   uint32_t acc = (*tick) * (u + 1u);
   ++(*tick);
@@ -32,7 +34,8 @@ static uint32_t dfs_csr_pre_step(const struct dfs_csr *g, uint32_t u, uint8_t *s
   return acc;
 }
 
-static uint32_t dfs_csr_recursive_preorder(const struct dfs_csr *g, uint32_t src) {
+static uint32_t dfs_csr_recursive_preorder(const struct dfs_csr *g,
+                                           uint32_t src) {
   uint8_t seen[DFS_MAX_NODES];
   uint32_t tick = 1u;
   for (uint32_t i = 0u; i < g->count; ++i) {
@@ -41,7 +44,8 @@ static uint32_t dfs_csr_recursive_preorder(const struct dfs_csr *g, uint32_t src
   return dfs_csr_pre_step(g, src, seen, &tick);
 }
 
-static uint32_t dfs_csr_post_step(const struct dfs_csr *g, uint32_t u, uint8_t *seen, uint32_t *tick) {
+static uint32_t dfs_csr_post_step(const struct dfs_csr *g, uint32_t u,
+                                  uint8_t *seen, uint32_t *tick) {
   seen[u] = 1u;
   uint32_t acc = 0u;
   for (uint32_t e = g->offsets[u]; e < g->offsets[u + 1u]; ++e) {
@@ -55,7 +59,8 @@ static uint32_t dfs_csr_post_step(const struct dfs_csr *g, uint32_t u, uint8_t *
   return acc;
 }
 
-static uint32_t dfs_csr_recursive_postorder(const struct dfs_csr *g, uint32_t src) {
+static uint32_t dfs_csr_recursive_postorder(const struct dfs_csr *g,
+                                            uint32_t src) {
   uint8_t seen[DFS_MAX_NODES];
   uint32_t tick = 1u;
   for (uint32_t i = 0u; i < g->count; ++i) {
@@ -149,7 +154,8 @@ static uint32_t dfs_matrix_stack(const uint8_t *adj, uint32_t n, uint32_t src) {
   return count;
 }
 
-static uint32_t dfs_matrix_bitset_reach(const uint8_t *adj, uint32_t n, uint32_t src, uint32_t dst) {
+static uint32_t dfs_matrix_bitset_reach(const uint8_t *adj, uint32_t n,
+                                        uint32_t src, uint32_t dst) {
   uint64_t visited = 1ull << src;
   uint32_t stack[DFS_MAX_NODES];
   uint32_t sp = 0u;
@@ -261,7 +267,8 @@ static uint32_t dfs_csr_cycle_detect(const struct dfs_csr *g) {
   return 0u;
 }
 
-static uint32_t dfs_csr_path_len(const struct dfs_csr *g, uint32_t src, uint32_t dst) {
+static uint32_t dfs_csr_path_len(const struct dfs_csr *g, uint32_t src,
+                                 uint32_t dst) {
   uint32_t parent[DFS_MAX_NODES];
   uint32_t stack[DFS_MAX_NODES];
   uint32_t sp = 0u;
@@ -359,7 +366,10 @@ static uint32_t dfs_csr_topo_order(const struct dfs_csr *g) {
 }
 
 int main(int argc, char **argv) {
-  uint32_t seed = (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL) ? (uint32_t)(unsigned char)argv[0][0] : 0u);
+  uint32_t seed =
+      (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
+                            ? (uint32_t)(unsigned char)argv[0][0]
+                            : 0u);
   const uint32_t n = 16u;
   uint8_t adj[16u * 16u];
   uint32_t offsets[17u];
@@ -410,6 +420,7 @@ int main(int argc, char **argv) {
   acc ^= dfs_csr_path_len(&g_csr, src, dst);
   acc ^= dfs_csr_components(&g_csr);
   acc ^= dfs_csr_topo_order(&g_csr);
-  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
+  acc ^= (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
+                                                                          : 0u;
   return (int)(acc & 0x7fu);
 }

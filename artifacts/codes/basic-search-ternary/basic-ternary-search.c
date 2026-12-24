@@ -311,8 +311,8 @@ int main(int argc, char **argv) {
   acc += ternary_search_lower_bound(asc, N, target + 1);
   acc += ternary_search_unimodal_min_idx(valley, N);
   acc += ternary_search_unimodal_max_idx(peak, N);
-  acc += (size_t)(uint64_t)ternary_search_quadratic_min(-100, 100, 3,
-                                                        -6 * center);
+  acc +=
+      (size_t)(uint64_t)ternary_search_quadratic_min(-100, 100, 3, -6 * center);
   acc += ternary_search_branchless_narrow(asc, N, target);
   acc += ternary_search_hybrid_linear(asc, N, target);
   acc += ternary_search_strided_col(mat, ROWS, COLS, 1, mtarget);

@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Weight-balanced trees keep subtree sizes within a ratio using single or double rotations.
+// Weight-balanced trees keep subtree sizes within a ratio using single or
+// double rotations.
 typedef struct wb_node {
   int32_t key;
   uint32_t size;

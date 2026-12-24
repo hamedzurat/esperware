@@ -22,7 +22,8 @@ typedef struct {
   uint32_t count;
 } BvhTree;
 
-// Bounds ops, Morton keys, SAH cost, and explicit-stack queries contrast scalar, bit-interleave, and traversal lowering.
+// Bounds ops, Morton keys, SAH cost, and explicit-stack queries contrast
+// scalar, bit-interleave, and traversal lowering.
 Aabb aabb_union(Aabb a, Aabb b) {
   Aabb out;
   out.min_x = a.min_x < b.min_x ? a.min_x : b.min_x;
@@ -76,8 +77,8 @@ uint32_t aabb_overlaps(Aabb a, Aabb b) {
   return 1;
 }
 
-uint32_t aabb_ray_hit(Aabb b, int32_t ox, int32_t oy, int32_t oz,
-                      int32_t dx, int32_t dy, int32_t dz, int64_t max_t) {
+uint32_t aabb_ray_hit(Aabb b, int32_t ox, int32_t oy, int32_t oz, int32_t dx,
+                      int32_t dy, int32_t dz, int64_t max_t) {
   int32_t o[3] = {ox, oy, oz};
   int32_t d[3] = {dx, dy, dz};
   int32_t mn[3] = {b.min_x, b.min_y, b.min_z};
@@ -131,7 +132,8 @@ uint64_t bvh_sah_split_cost(const Aabb *items, uint32_t count, uint32_t split) {
   for (uint32_t i = split + 1; i < count; ++i)
     right_box = aabb_union(right_box, items[i]);
   uint64_t left_cost = (uint64_t)split * aabb_surface_area(left_box);
-  uint64_t right_cost = (uint64_t)(count - split) * aabb_surface_area(right_box);
+  uint64_t right_cost =
+      (uint64_t)(count - split) * aabb_surface_area(right_box);
   return left_cost + right_cost;
 }
 
@@ -253,12 +255,15 @@ int main(int argc, char **argv) {
   acc += (uint64_t)(aabb_centroid_coord(tree.nodes[0].bounds, 1) & 0xff);
   acc += aabb_overlaps(tree.nodes[1].bounds, query);
   acc += aabb_ray_hit(tree.nodes[0].bounds, base, base, base, 1, 1, 1, 100);
-  acc += morton_encode_3d((uint32_t)argc, (uint32_t)argc + 5u, (uint32_t)argc + 9u);
+  acc += morton_encode_3d((uint32_t)argc, (uint32_t)argc + 5u,
+                          (uint32_t)argc + 9u);
   acc += bvh_sah_split_cost(items, 16, 8);
   acc += bvh_query_aabb_stack(&tree, 0, query);
   acc += bvh_query_ray_stack(&tree, 0, base, base, base, 1, 1, 1, 100);
-  acc += bvh_partition_midpoint(items, indices, 16, aabb_longest_axis(tree.nodes[0].bounds),
-                                aabb_centroid_coord(tree.nodes[0].bounds, aabb_longest_axis(tree.nodes[0].bounds)));
+  acc += bvh_partition_midpoint(
+      items, indices, 16, aabb_longest_axis(tree.nodes[0].bounds),
+      aabb_centroid_coord(tree.nodes[0].bounds,
+                          aabb_longest_axis(tree.nodes[0].bounds)));
   acc += indices[0] + indices[15];
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

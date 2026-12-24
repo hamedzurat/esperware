@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts shift-add-3 double-dabble forms against branchless, SWAR, and div10.
+// Contrasts shift-add-3 double-dabble forms against branchless, SWAR, and
+// div10.
 uint32_t bcd_dabble_8bit_loop(uint8_t value) {
   uint32_t bcd = 0;
   for (unsigned i = 0; i < 8u; ++i) {

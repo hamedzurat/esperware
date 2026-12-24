@@ -13,7 +13,8 @@ typedef struct {
   uint8_t symbol;
 } LzwTrieNode;
 
-// Contrasts dictionary lookup structures, fixed vs variable widths, and KwKwK decode.
+// Contrasts dictionary lookup structures, fixed vs variable widths, and KwKwK
+// decode.
 void lzw_dict_init(LzwEntry *dict, size_t cap) {
   for (size_t i = 0; i < cap; ++i) {
     dict[i].prefix = -1;

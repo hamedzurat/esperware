@@ -3,7 +3,8 @@
 
 static const int64_t GD_Q = 1024;
 
-// Q10 fixed-point gradient descent variants: batch, SGD, mini-batch, momentum, Nesterov, AdaGrad, L1/L2, clip.
+// Q10 fixed-point gradient descent variants: batch, SGD, mini-batch, momentum,
+// Nesterov, AdaGrad, L1/L2, clip.
 int64_t gd_predict_dot(const int64_t *w, int64_t bias, const int64_t *x,
                        size_t dim) {
   int64_t sum = bias;
@@ -177,7 +178,8 @@ int main(int argc, char **argv) {
   int64_t w4[3] = {0, 0, 0}, w5[3] = {0, 0, 0}, w6[3] = {0, 0, 0};
   int64_t w7[3] = {0, 0, 0}, w8[3] = {0, 0, 0}, w9[3] = {0, 0, 0};
   int64_t v4[3] = {0, 0, 0}, v5[3] = {0, 0, 0}, acc6[3] = {0, 0, 0};
-  int64_t b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, b7 = 0, b8 = 0, b9 = 0;
+  int64_t b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, b7 = 0, b8 = 0,
+          b9 = 0;
   int64_t seed = (int64_t)(argc & 7);
   for (size_t i = 0; i < n; ++i) {
     for (size_t d = 0; d < dim; ++d)
@@ -198,7 +200,8 @@ int main(int argc, char **argv) {
   int64_t total = gd_mse_loss(xs, ys, n, dim, w1, b1);
   total += b1 + b2 + b3 + b4 + b5 + b6 + b7 + b8 + b9;
   for (size_t d = 0; d < dim; ++d)
-    total += w1[d] + w2[d] + w3[d] + w4[d] + w5[d] + w6[d] + w7[d] + w8[d] + w9[d];
+    total +=
+        w1[d] + w2[d] + w3[d] + w4[d] + w5[d] + w6[d] + w7[d] + w8[d] + w9[d];
   uint64_t mix = (uint64_t)total ^ (uint64_t)(argv[0][0] == 0);
   return (int)(mix & 0x7fu);
 }

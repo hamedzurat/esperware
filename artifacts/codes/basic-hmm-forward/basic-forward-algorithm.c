@@ -59,8 +59,8 @@ uint32_t fwd_q12_two_rows(const FwdProbModel *m, const uint8_t *obs,
       uint64_t sum = 0;
       for (size_t p = 0; p < ns; ++p)
         sum += (uint64_t)prev[p] * m->trans_q12[p * ns + s];
-      curr[s] = (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >>
-                           12);
+      curr[s] =
+          (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
     }
     uint32_t *tmp = prev;
     prev = curr;
@@ -88,9 +88,9 @@ uint32_t fwd_q12_push_order(const FwdProbModel *m, const uint8_t *obs,
         curr[s] += (uint32_t)((base * m->trans_q12[p * ns + s]) >> 12);
     }
     for (size_t s = 0; s < ns; ++s)
-      curr[s] = (uint32_t)(((uint64_t)curr[s] *
-                            m->emit_q12[s * m->n_obs + obs[t]]) >>
-                           12);
+      curr[s] =
+          (uint32_t)(((uint64_t)curr[s] * m->emit_q12[s * m->n_obs + obs[t]]) >>
+                     12);
     uint32_t *tmp = prev;
     prev = curr;
     curr = tmp;
@@ -116,8 +116,8 @@ uint32_t fwd_q12_transposed_trans(const FwdProbModel *m,
       uint64_t sum = 0;
       for (size_t p = 0; p < ns; ++p)
         sum += (uint64_t)prev[p] * col[p];
-      curr[s] = (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >>
-                           12);
+      curr[s] =
+          (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
     }
     uint32_t *tmp = prev;
     prev = curr;
@@ -144,8 +144,8 @@ uint32_t fwd_q12_pointer_walk(const FwdProbModel *m, const uint8_t *obs,
         sum += (uint64_t)prev[p] * *tp;
         tp += ns;
       }
-      curr[s] = (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >>
-                           12);
+      curr[s] =
+          (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
     }
     uint32_t *tmp = prev;
     prev = curr;
@@ -185,14 +185,17 @@ FwdScaled fwd_q12_rescaled(const FwdProbModel *m, const uint8_t *obs,
   size_t ns = m->n_states;
   int32_t shift_exp = 0;
   for (size_t s = 0; s < ns; ++s)
-    prev[s] = (uint32_t)(((uint64_t)m->init_q12[s] * m->emit_q12[s * m->n_obs + obs[0]]) >> 12);
+    prev[s] = (uint32_t)(((uint64_t)m->init_q12[s] *
+                          m->emit_q12[s * m->n_obs + obs[0]]) >>
+                         12);
   for (size_t t = 1; t < t_len; ++t) {
     uint32_t row_sum = 0;
     for (size_t s = 0; s < ns; ++s) {
       uint64_t sum = 0;
       for (size_t p = 0; p < ns; ++p)
         sum += (uint64_t)prev[p] * m->trans_q12[p * ns + s];
-      curr[s] = (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
+      curr[s] =
+          (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
       row_sum += curr[s];
     }
     for (; row_sum > 0 && row_sum < 4096u; row_sum <<= 1, --shift_exp)
@@ -225,8 +228,8 @@ uint32_t fwd_q12_banded_trans(const FwdProbModel *m, const uint8_t *obs,
       uint64_t sum = 0;
       for (size_t p = p_lo; p <= p_hi; ++p)
         sum += (uint64_t)prev[p] * m->trans_q12[p * ns + s];
-      curr[s] = (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >>
-                           12);
+      curr[s] =
+          (uint32_t)(((sum >> 12) * m->emit_q12[s * m->n_obs + obs[t]]) >> 12);
     }
     uint32_t *tmp = prev;
     prev = curr;
@@ -243,8 +246,8 @@ uint64_t fwd_q12_mod_exact(const FwdProbModel *m, const uint8_t *obs,
   const uint64_t mod = 1000000007ULL;
   size_t ns = m->n_states;
   for (size_t s = 0; s < ns; ++s)
-    prev[s] = ((uint64_t)m->init_q12[s] * m->emit_q12[s * m->n_obs + obs[0]]) %
-              mod;
+    prev[s] =
+        ((uint64_t)m->init_q12[s] * m->emit_q12[s * m->n_obs + obs[0]]) % mod;
   for (size_t t = 1; t < t_len; ++t) {
     for (size_t s = 0; s < ns; ++s) {
       uint64_t sum = 0;
@@ -346,11 +349,14 @@ int main(int argc, char **argv) {
       uint32_t tr = 768u + ((seed + (uint32_t)(p * 89 + s * 61)) & 511u);
       trans_q[p * 4 + s] = tr;
       trans_t[s * 4 + p] = tr;
-      trans_l[p * 4 + s] = (int32_t)(10u + ((seed + (uint32_t)(p * 5 + s * 3)) & 15u));
+      trans_l[p * 4 + s] =
+          (int32_t)(10u + ((seed + (uint32_t)(p * 5 + s * 3)) & 15u));
     }
     for (size_t o = 0; o < 8; ++o) {
-      emit_q[s * 8 + o] = 2048u + ((seed + (uint32_t)(s * 97 + o * 131)) & 1023u);
-      emit_l[s * 8 + o] = (int32_t)(8u + ((seed + (uint32_t)(s * 7 + o * 5)) & 15u));
+      emit_q[s * 8 + o] =
+          2048u + ((seed + (uint32_t)(s * 97 + o * 131)) & 1023u);
+      emit_l[s * 8 + o] =
+          (int32_t)(8u + ((seed + (uint32_t)(s * 7 + o * 5)) & 15u));
     }
   }
   for (size_t t = 0; t < 12; ++t)

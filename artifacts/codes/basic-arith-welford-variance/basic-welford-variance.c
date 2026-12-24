@@ -8,7 +8,8 @@ typedef struct {
   double m2;
 } WelfordState;
 
-// Variants contrast naive, online Welford, compensated, weighted, Chan merge, and int64.
+// Variants contrast naive, online Welford, compensated, weighted, Chan merge,
+// and int64.
 static uint64_t f64_bits(double x) {
   uint64_t b = 0u;
   memcpy(&b, &x, sizeof(b));

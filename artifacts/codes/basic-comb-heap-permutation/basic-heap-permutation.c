@@ -9,7 +9,8 @@ typedef struct {
   uint32_t started;
 } HeapPermState;
 
-// Heap's algorithm variants contrasting recursion, iteration, base-case unrolling, and swaps.
+// Heap's algorithm variants contrasting recursion, iteration, base-case
+// unrolling, and swaps.
 static uint32_t hash_perm(const uint32_t *a, uint32_t n) {
   uint32_t h = 0;
   for (uint32_t i = 0; i < n; ++i)
@@ -184,7 +185,8 @@ uint32_t heap_perm_base2_fast(const uint32_t *src, uint32_t n) {
   return heap_base2_go(a, n, n);
 }
 
-uint32_t heap_perm_first_k_iter(const uint32_t *src, uint32_t n, uint32_t limit) {
+uint32_t heap_perm_first_k_iter(const uint32_t *src, uint32_t n,
+                                uint32_t limit) {
   uint32_t a[8] = {0};
   uint32_t c[8] = {0};
   if (n == 0u || n > 8u || limit == 0u)
@@ -209,8 +211,8 @@ uint32_t heap_perm_first_k_iter(const uint32_t *src, uint32_t n, uint32_t limit)
   return acc;
 }
 
-static uint32_t heap_dot_go(uint32_t *a, const uint32_t *weights,
-                            uint32_t n, uint32_t size) {
+static uint32_t heap_dot_go(uint32_t *a, const uint32_t *weights, uint32_t n,
+                            uint32_t size) {
   if (size == 1u) {
     uint32_t dot = 0;
     for (uint32_t i = 0; i < n; ++i)
@@ -227,8 +229,8 @@ static uint32_t heap_dot_go(uint32_t *a, const uint32_t *weights,
   return best;
 }
 
-uint32_t heap_perm_match_target_sum(const uint32_t *src, const uint32_t *weights,
-                                    uint32_t n) {
+uint32_t heap_perm_match_target_sum(const uint32_t *src,
+                                    const uint32_t *weights, uint32_t n) {
   uint32_t a[8] = {0};
   if (n == 0u || n > 8u)
     return 0u;
@@ -237,7 +239,8 @@ uint32_t heap_perm_match_target_sum(const uint32_t *src, const uint32_t *weights
   return heap_dot_go(a, weights, n, n);
 }
 
-uint32_t heap_perm_fixed_prefix(const uint32_t *src, uint32_t n, uint32_t fixed) {
+uint32_t heap_perm_fixed_prefix(const uint32_t *src, uint32_t n,
+                                uint32_t fixed) {
   uint32_t a[8] = {0};
   if (n == 0u || n > 8u || fixed >= n)
     return 0u;

@@ -11,7 +11,8 @@ struct fifo_qnode {
   uint32_t next;
 };
 
-// Contrast: ring modulo/mask/branch wrap, shift array, branch vs branchless vs bitset vs ptr hit, timestamp, dirty, Belady, linked queue.
+// Contrast: ring modulo/mask/branch wrap, shift array, branch vs branchless vs
+// bitset vs ptr hit, timestamp, dirty, Belady, linked queue.
 uint32_t fifo_ring_index(const uint32_t *stream, size_t len, size_t cap) {
   uint32_t frames[16];
   for (size_t i = 0; i < cap; ++i)

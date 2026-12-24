@@ -2,7 +2,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Each traversal visits the same tree in a different order, so the emitted keys differ.
+// Each traversal visits the same tree in a different order, so the emitted keys
+// differ.
 typedef struct node {
   int32_t key;
   struct node *left;

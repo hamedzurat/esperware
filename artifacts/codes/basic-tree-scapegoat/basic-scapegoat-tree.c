@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Scapegoat trees store no balance metadata; deep inserts trigger subtree flattening and rebuild.
+// Scapegoat trees store no balance metadata; deep inserts trigger subtree
+// flattening and rebuild.
 typedef struct sg_node {
   int32_t key;
   struct sg_node *left;

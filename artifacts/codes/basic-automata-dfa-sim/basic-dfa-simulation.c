@@ -6,7 +6,8 @@ struct dfa_edge {
   uint8_t next;
 };
 
-// Contrast: transition dispatch (table/switch/packed/sparse), accept (mask/array), unroll/dead-exit/equiv/longest/min.
+// Contrast: transition dispatch (table/switch/packed/sparse), accept
+// (mask/array), unroll/dead-exit/equiv/longest/min.
 uint8_t dfa_step_table(uint8_t state, uint8_t sym, const uint8_t *trans,
                        size_t alpha) {
   return trans[(size_t)state * alpha + sym];
@@ -212,18 +213,21 @@ int main(int argc, char **argv) {
   }
   uint8_t start = (uint8_t)((unsigned)argc & 3u);
   uint8_t dist[64];
-  uint32_t acc = (uint32_t)dfa_step_table(start, input[0], trans, 4u) +
-                 (uint32_t)dfa_step_packed(start, input[1], rows) +
-                 (uint32_t)dfa_step_sparse(start, input[2], row_off, edges, 7u) +
-                 dfa_run_table(start, input, 48u, trans, 4u, accept_mask) +
-                 dfa_run_pointer(start, input, 48u, trans, 4u, accept_mask) +
-                 dfa_run_unrolled2(start, input, 48u, trans, 4u, accept_mask) +
-                 dfa_run_dead_exit(start, input, 48u, trans, 4u, 7u, accept_mask) +
-                 dfa_run_switch(start, input, 48u, accept_mask) +
-                 dfa_run_equiv_class(start, raw, 48u, eq_map, trans, 4u, accept_mask) +
-                 (uint32_t)dfa_run_longest_match(start, input, 48u, trans, 4u, accept_mask) +
-                 dfa_run_parallel_pair(start, (uint8_t)(start ^ 1u), input, 48u, trans, 4u) +
-                 dfa_count_accept_prefixes(start, input, 48u, trans, 4u, accept_arr) +
-                 (uint32_t)dfa_mark_distinguishable(trans, 8u, 4u, accept_mask, dist);
+  uint32_t acc =
+      (uint32_t)dfa_step_table(start, input[0], trans, 4u) +
+      (uint32_t)dfa_step_packed(start, input[1], rows) +
+      (uint32_t)dfa_step_sparse(start, input[2], row_off, edges, 7u) +
+      dfa_run_table(start, input, 48u, trans, 4u, accept_mask) +
+      dfa_run_pointer(start, input, 48u, trans, 4u, accept_mask) +
+      dfa_run_unrolled2(start, input, 48u, trans, 4u, accept_mask) +
+      dfa_run_dead_exit(start, input, 48u, trans, 4u, 7u, accept_mask) +
+      dfa_run_switch(start, input, 48u, accept_mask) +
+      dfa_run_equiv_class(start, raw, 48u, eq_map, trans, 4u, accept_mask) +
+      (uint32_t)dfa_run_longest_match(start, input, 48u, trans, 4u,
+                                      accept_mask) +
+      dfa_run_parallel_pair(start, (uint8_t)(start ^ 1u), input, 48u, trans,
+                            4u) +
+      dfa_count_accept_prefixes(start, input, 48u, trans, 4u, accept_arr) +
+      (uint32_t)dfa_mark_distinguishable(trans, 8u, 4u, accept_mask, dist);
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

@@ -195,15 +195,15 @@ uint32_t pow_poly_xor_gf2(uint32_t base, uint32_t exp) {
 }
 
 int main(int argc, char **argv) {
-  uint64_t base = (uint64_t)(unsigned)argc * 3u + (unsigned char)argv[0][0] + 3u;
+  uint64_t base =
+      (uint64_t)(unsigned)argc * 3u + (unsigned char)argv[0][0] + 3u;
   uint64_t exp = (uint64_t)((unsigned)argc & 15u) + 19u;
   uint64_t mat[4] = {1u, 1u, 1u, 0u};
   uint32_t qbase = (1u << 16) + ((uint32_t)(unsigned)argc << 10);
 
   uint64_t acc = pow_u64_lsb_iter(base, exp) ^ pow_u64_msb_iter(base, exp) ^
                  pow_u64_recursive(base, exp) ^ pow_u64_branchless(base, exp) ^
-                 pow_u64_unrolled_2x(base, exp) ^
-                 pow_u64_base4_lut(base, exp) ^
+                 pow_u64_unrolled_2x(base, exp) ^ pow_u64_base4_lut(base, exp) ^
                  pow_u64_base16_window(base, exp) ^
                  pow_u64_saturating(3u + (base & 3u), exp & 15u) ^
                  pow_q16_fixed(qbase, (uint32_t)(exp & 7u)) ^

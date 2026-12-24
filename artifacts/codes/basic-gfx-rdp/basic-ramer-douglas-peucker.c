@@ -11,10 +11,9 @@ typedef struct Segment {
   size_t end;
 } Segment;
 
-// Exact integer cross-product checks avoid sqrt/libm while contrasting control flow and layout.
-static int64_t abs_i64(int64_t v) {
-  return v < 0 ? -v : v;
-}
+// Exact integer cross-product checks avoid sqrt/libm while contrasting control
+// flow and layout.
+static int64_t abs_i64(int64_t v) { return v < 0 ? -v : v; }
 
 static uint32_t exceeds_line_eps(Point p, Point a, Point b, int64_t eps_sq,
                                  int64_t *num_out) {
@@ -41,7 +40,8 @@ size_t rdp_farthest_cross(const Point *pts, size_t start, size_t end,
   *split_flag = 0u;
   for (size_t i = start + 1u; i < end; ++i) {
     int64_t num = 0;
-    uint32_t over = exceeds_line_eps(pts[i], pts[start], pts[end], eps_sq, &num);
+    uint32_t over =
+        exceeds_line_eps(pts[i], pts[start], pts[end], eps_sq, &num);
     if (over != 0u && num > max_num) {
       max_num = num;
       idx = i;
@@ -233,8 +233,8 @@ size_t rdp_soa_farthest(const int32_t *xs, const int32_t *ys, size_t start,
   int64_t max_c2 = -1;
   size_t idx = start;
   for (size_t i = start + 1u; i < end; ++i) {
-    int64_t cross = ((int64_t)xs[i] - xs[start]) * dy -
-                    ((int64_t)ys[i] - ys[start]) * dx;
+    int64_t cross =
+        ((int64_t)xs[i] - xs[start]) * dy - ((int64_t)ys[i] - ys[start]) * dx;
     int64_t c2 = cross * cross;
     if (c2 > max_c2) {
       max_c2 = c2;

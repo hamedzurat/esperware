@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: sign vs zero extension, signed vs unsigned divide by 16, bit-field sign extension.
+// Contrast: sign vs zero extension, signed vs unsigned divide by 16, bit-field
+// sign extension.
 int32_t sum_sign_extended(const int8_t *values, size_t count) {
   int32_t sum = 0;
   for (size_t i = 0; i < count; ++i)

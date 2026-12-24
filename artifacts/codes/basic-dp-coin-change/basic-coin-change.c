@@ -63,7 +63,8 @@ uint32_t coin_min_memo_rec(const uint32_t *coins, size_t k, uint32_t amount,
   uint32_t best = max_amt + 1u;
   for (size_t i = 0; i < k; ++i) {
     if (coins[i] <= amount) {
-      uint32_t sub = coin_min_memo_rec(coins, k, amount - coins[i], max_amt, memo);
+      uint32_t sub =
+          coin_min_memo_rec(coins, k, amount - coins[i], max_amt, memo);
       if (sub + 1u < best)
         best = sub + 1u;
     }
@@ -199,9 +200,8 @@ uint32_t coin_min_bounded(const uint32_t *coins, const uint32_t *limits,
   return dp[amount];
 }
 
-uint32_t coin_min_rolling_ring(const uint32_t *coins, size_t k,
-                               uint32_t amount, uint32_t *ring,
-                               size_t ring_sz) {
+uint32_t coin_min_rolling_ring(const uint32_t *coins, size_t k, uint32_t amount,
+                               uint32_t *ring, size_t ring_sz) {
   uint32_t inf = amount + 1u;
   for (size_t i = 0; i < ring_sz; ++i)
     ring[i] = inf;

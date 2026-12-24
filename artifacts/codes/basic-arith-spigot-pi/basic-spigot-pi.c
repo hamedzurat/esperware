@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast Rabinowitz-Wagon radices, arctan formulas, and fixed-point series.
+// Variants contrast Rabinowitz-Wagon radices, arctan formulas, and fixed-point
+// series.
 uint32_t spigot_pi_rw_basic(unsigned digits) {
   if (digits > 20u)
     digits = 20u;
@@ -212,16 +213,14 @@ int main(int argc, char **argv) {
   unsigned digits = 8u + (base % 10u);
   unsigned chunks = 2u + (base % 4u);
   unsigned terms = 12u + (base % 16u);
-  uint64_t mix = (uint64_t)spigot_pi_rw_basic(digits) ^
-                 (uint64_t)spigot_pi_rw_base10000(chunks) ^
-                 (uint64_t)spigot_pi_rw_digit_sum(digits) ^
-                 (uint64_t)spigot_pi_rw_xor_pack(digits) ^
-                 (uint64_t)spigot_pi_rw_base16(digits) ^
-                 spigot_pi_arctan_machin(terms) ^
-                 spigot_pi_arctan_stormer(terms) ^
-                 spigot_pi_arctan_euler(terms) ^
-                 spigot_pi_leibniz_paired(terms) ^
-                 spigot_pi_nilakantha_q32(terms) ^
-                 spigot_pi_wallis_q32(terms);
+  uint64_t mix =
+      (uint64_t)spigot_pi_rw_basic(digits) ^
+      (uint64_t)spigot_pi_rw_base10000(chunks) ^
+      (uint64_t)spigot_pi_rw_digit_sum(digits) ^
+      (uint64_t)spigot_pi_rw_xor_pack(digits) ^
+      (uint64_t)spigot_pi_rw_base16(digits) ^ spigot_pi_arctan_machin(terms) ^
+      spigot_pi_arctan_stormer(terms) ^ spigot_pi_arctan_euler(terms) ^
+      spigot_pi_leibniz_paired(terms) ^ spigot_pi_nilakantha_q32(terms) ^
+      spigot_pi_wallis_q32(terms);
   return (int)((mix ^ (mix >> 32u)) & 0x7fu) + (argv[0][0] == 0);
 }

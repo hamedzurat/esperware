@@ -17,14 +17,15 @@ static unsigned ctz32_loop(uint32_t x) {
 }
 
 static unsigned ctz32_debruijn(uint32_t x) {
-  static const uint8_t table[32] = {
-      0,  1,  28, 2,  29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4,  8,
-      31, 27, 13, 23, 21, 19, 16, 7, 26, 12, 18, 6,  11, 5,  10, 9};
+  static const uint8_t table[32] = {0,  1,  28, 2,  29, 14, 24, 3,  30, 22, 20,
+                                    15, 25, 17, 4,  8,  31, 27, 13, 23, 21, 19,
+                                    16, 7,  26, 12, 18, 6,  11, 5,  10, 9};
   uint32_t lsb = x & (0u - x);
   return table[(lsb * 0x077cb531u) >> 27];
 }
 
-// Contrasts iterative, recursive, CTZ-assisted, branchless, and tabled Stein GCD.
+// Contrasts iterative, recursive, CTZ-assisted, branchless, and tabled Stein
+// GCD.
 uint64_t bgcd_classic_iter(uint64_t u, uint64_t v) {
   if (u == 0u)
     return v;

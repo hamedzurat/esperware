@@ -3,7 +3,8 @@
 
 #define FP_SCALE 1024
 
-// Contrasts regula falsi step formulas and Illinois/Pegasus/Anderson-Bjork damping.
+// Contrasts regula falsi step formulas and Illinois/Pegasus/Anderson-Bjork
+// damping.
 int64_t fp_eval_poly(const int64_t *coeffs, size_t count, int64_t x) {
   int64_t acc = 0;
   for (size_t i = count; i > 0u; --i)
@@ -192,8 +193,8 @@ int64_t fp_branchless_update(const int64_t *coeffs, size_t count, int64_t a,
   return c;
 }
 
-int64_t fp_recursive(const int64_t *coeffs, size_t count, int64_t a,
-                     int64_t fa, int64_t b, int64_t fb, size_t depth) {
+int64_t fp_recursive(const int64_t *coeffs, size_t count, int64_t a, int64_t fa,
+                     int64_t b, int64_t fb, size_t depth) {
   int64_t c = fp_secant_step_delta(a, fa, b, fb);
   if (depth == 0u)
     return c;

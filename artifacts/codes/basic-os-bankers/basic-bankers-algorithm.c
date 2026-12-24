@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: flat row-major vs pointer walk, early-exit vs branchless vs fixed4 checks, byte array vs bitset safety, copy vs rollback grant.
+// Contrast: flat row-major vs pointer walk, early-exit vs branchless vs fixed4
+// checks, byte array vs bitset safety, copy vs rollback grant.
 void compute_need_row_major(const int32_t *alloc, const int32_t *max_need,
                             int32_t *need, size_t n_proc, size_t n_res) {
   for (size_t p = 0; p < n_proc; ++p) {

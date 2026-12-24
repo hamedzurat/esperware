@@ -2,7 +2,8 @@
 #include <stdint.h>
 
 // Variants contrast length-order vs reverse-i loops, packed upper-triangle
-// storage, transposed k-lookup, branchless min, pointer stride, and memoization.
+// storage, transposed k-lookup, branchless min, pointer stride, and
+// memoization.
 static size_t tri_index(size_t i, size_t j, size_t n) {
   return i * (2u * n - i + 1u) / 2u + (j - i);
 }
@@ -234,8 +235,8 @@ uint64_t mcm_scalar_hoisted_dim(const uint32_t *dims, size_t n) {
       uint64_t end_prod = (uint64_t)dims[i] * dims[j + 1u];
       uint64_t best = UINT64_MAX;
       for (size_t k = i; k < j; ++k) {
-        uint64_t cost = dp[i * n + k] + dp[(k + 1u) * n + j] +
-                        end_prod * dims[k + 1u];
+        uint64_t cost =
+            dp[i * n + k] + dp[(k + 1u) * n + j] + end_prod * dims[k + 1u];
         if (cost < best)
           best = cost;
       }

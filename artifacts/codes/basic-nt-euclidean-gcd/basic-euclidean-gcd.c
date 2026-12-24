@@ -146,13 +146,12 @@ int main(int argc, char **argv) {
   struct gcd_result counted = gcd_count_steps(a * 7u, b * 5u);
   struct fraction_u64 frac = gcd_reduce_fraction(a * 3u, b * 3u);
 
-  uint64_t acc = gcd_modulo_iter(a, b) + gcd_modulo_rec(a, b) +
-                 gcd_sub_iter(a & 255u, b & 255u) +
-                 gcd_sub_branchless(a & 255u, b & 255u) +
-                 gcd_modulo_swap_branch(a, b) + gcd_modulo_unrolled_2x(b, a) +
-                 gcd_signed_abs(-(int64_t)a, (int64_t)b) +
-                 gcd_array_fold(values, 16u) + gcd_lcm_safe(a, b) +
-                 counted.value + counted.steps + frac.num + frac.den +
-                 gcd_pairwise_min(values, 16u);
+  uint64_t acc =
+      gcd_modulo_iter(a, b) + gcd_modulo_rec(a, b) +
+      gcd_sub_iter(a & 255u, b & 255u) +
+      gcd_sub_branchless(a & 255u, b & 255u) + gcd_modulo_swap_branch(a, b) +
+      gcd_modulo_unrolled_2x(b, a) + gcd_signed_abs(-(int64_t)a, (int64_t)b) +
+      gcd_array_fold(values, 16u) + gcd_lcm_safe(a, b) + counted.value +
+      counted.steps + frac.num + frac.den + gcd_pairwise_min(values, 16u);
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

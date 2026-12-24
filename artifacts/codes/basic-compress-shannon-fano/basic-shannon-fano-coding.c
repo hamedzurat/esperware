@@ -18,7 +18,8 @@ typedef struct {
   uint32_t len;
 } SfRange;
 
-// Contrasts best-balance vs half-sum splits, recursion vs stack, and trie decode.
+// Contrasts best-balance vs half-sum splits, recursion vs stack, and trie
+// decode.
 void sf_count_freq(const uint8_t *in, size_t len, uint32_t freq[16]) {
   for (size_t i = 0; i < 16u; ++i)
     freq[i] = 0u;
@@ -35,9 +36,9 @@ size_t sf_sort_desc(const uint32_t freq[16], uint8_t order[16]) {
   for (size_t i = 1u; i < n; ++i) {
     uint8_t key = order[i];
     size_t j = i;
-    while (j > 0u && (freq[order[j - 1u]] < freq[key] ||
-                      (freq[order[j - 1u]] == freq[key] &&
-                       order[j - 1u] > key))) {
+    while (j > 0u &&
+           (freq[order[j - 1u]] < freq[key] ||
+            (freq[order[j - 1u]] == freq[key] && order[j - 1u] > key))) {
       order[j] = order[j - 1u];
       --j;
     }
@@ -153,8 +154,8 @@ size_t sf_decode_linear(const uint8_t *in, size_t total_bits,
     uint32_t len = 0u;
     int32_t found = -1;
     while (bit_pos < total_bits && len < 16u && found < 0) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       ++bit_pos;
       acc = (acc << 1u) | bit;
       ++len;
@@ -203,8 +204,8 @@ size_t sf_decode_trie(const uint8_t *in, size_t total_bits,
   while (bit_pos < total_bits && count < max_len) {
     int32_t cur = 0;
     while (cur >= 0 && trie[cur].sym < 0 && bit_pos < total_bits) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       ++bit_pos;
       cur = trie[cur].next[bit];
     }

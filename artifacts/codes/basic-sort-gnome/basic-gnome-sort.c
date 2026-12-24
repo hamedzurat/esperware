@@ -56,8 +56,8 @@ size_t gnome_sort_pointer_walk(int32_t *values, size_t count) {
   return swaps;
 }
 
-size_t gnome_sort_tail_recursive(int32_t *values, size_t count,
-                                 size_t position, size_t retreats) {
+size_t gnome_sort_tail_recursive(int32_t *values, size_t count, size_t position,
+                                 size_t retreats) {
   if (position >= count)
     return retreats;
   if (position == 0 || values[position - 1] <= values[position])

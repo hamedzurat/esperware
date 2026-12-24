@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrast: branch vs branchless vs fixed4 merge, early-exit vs xor-or equality, single-pass causal relation, matrix send/recv, sparse delta merge.
+// Contrast: branch vs branchless vs fixed4 merge, early-exit vs xor-or
+// equality, single-pass causal relation, matrix send/recv, sparse delta merge.
 void vc_tick(uint32_t *vc, size_t self) { vc[self] += 1u; }
 
 void vc_merge_loop(uint32_t *dst, const uint32_t *src, size_t n) {

@@ -20,7 +20,8 @@ typedef struct {
   int32_t origin_y;
 } GridSpec;
 
-// Contrasts clamp vs wrap, row vs col indexing, AoS vs SoA, CSR vs linked bins, and stencil vs linear scan.
+// Contrasts clamp vs wrap, row vs col indexing, AoS vs SoA, CSR vs linked bins,
+// and stencil vs linear scan.
 int32_t cell_coord_clamp(int32_t coord, int32_t origin, int32_t cell_size,
                          int32_t dim) {
   int64_t rel = (int64_t)coord - (int64_t)origin;
@@ -72,10 +73,10 @@ void grid_count_aos(const Point2i *pts, size_t count, const GridSpec *spec,
 void grid_count_soa(const PointsSoA *pts, const GridSpec *spec,
                     uint32_t *counts) {
   for (size_t i = 0u; i < pts->count; ++i) {
-    int32_t cx =
-        cell_coord_clamp(pts->x[i], spec->origin_x, spec->cell_size, spec->cols);
-    int32_t cy =
-        cell_coord_clamp(pts->y[i], spec->origin_y, spec->cell_size, spec->rows);
+    int32_t cx = cell_coord_clamp(pts->x[i], spec->origin_x, spec->cell_size,
+                                  spec->cols);
+    int32_t cy = cell_coord_clamp(pts->y[i], spec->origin_y, spec->cell_size,
+                                  spec->rows);
     ++counts[bin_index_row_major(cx, cy, spec->cols)];
   }
 }
@@ -126,8 +127,10 @@ void grid_build_linked(const Point2i *pts, size_t count, const GridSpec *spec,
 uint32_t grid_query_stencil_csr(const Point2i *pts, const uint32_t *offsets,
                                 const uint32_t *indices, const GridSpec *spec,
                                 int32_t qx, int32_t qy, int64_t r2) {
-  int32_t cx = cell_coord_clamp(qx, spec->origin_x, spec->cell_size, spec->cols);
-  int32_t cy = cell_coord_clamp(qy, spec->origin_y, spec->cell_size, spec->rows);
+  int32_t cx =
+      cell_coord_clamp(qx, spec->origin_x, spec->cell_size, spec->cols);
+  int32_t cy =
+      cell_coord_clamp(qy, spec->origin_y, spec->cell_size, spec->rows);
   uint32_t hits = 0u;
   for (int32_t dy = -1; dy <= 1; ++dy) {
     int32_t ny = cy + dy;
@@ -152,8 +155,10 @@ uint32_t grid_query_stencil_csr(const Point2i *pts, const uint32_t *offsets,
 uint32_t grid_query_stencil_linked(const Point2i *pts, const int32_t *heads,
                                    const int32_t *next, const GridSpec *spec,
                                    int32_t qx, int32_t qy, int64_t r2) {
-  int32_t cx = cell_coord_clamp(qx, spec->origin_x, spec->cell_size, spec->cols);
-  int32_t cy = cell_coord_clamp(qy, spec->origin_y, spec->cell_size, spec->rows);
+  int32_t cx =
+      cell_coord_clamp(qx, spec->origin_x, spec->cell_size, spec->cols);
+  int32_t cy =
+      cell_coord_clamp(qy, spec->origin_y, spec->cell_size, spec->rows);
   uint32_t hits = 0u;
   for (int32_t dy = -1; dy <= 1; ++dy) {
     int32_t ny = cy + dy;

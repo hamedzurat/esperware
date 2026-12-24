@@ -2,7 +2,8 @@
 #include <stdint.h>
 #include <string.h>
 
-// Variants contrast IEEE-754 bitmask rounding modes and branchless fixed-point forms.
+// Variants contrast IEEE-754 bitmask rounding modes and branchless fixed-point
+// forms.
 static double bits_to_f64(uint64_t b) {
   double d = 0.0;
   memcpy(&d, &b, sizeof(d));
@@ -46,7 +47,8 @@ double round_nearest_even_f64(double x) {
   if (exp == -1) {
     uint64_t mant = b & 0x000fffffffffffffull;
     return mant == 0u ? bits_to_f64(b & 0x8000000000000000ull)
-                      : bits_to_f64((b & 0x8000000000000000ull) | 0x3ff0000000000000ull);
+                      : bits_to_f64((b & 0x8000000000000000ull) |
+                                    0x3ff0000000000000ull);
   }
   uint64_t lsb = 1ull << (unsigned)(52 - exp);
   uint64_t half = lsb >> 1u;
@@ -66,9 +68,7 @@ double round_nearest_away_f64(double x) {
   return t;
 }
 
-double round_nearest_up_f64(double x) {
-  return round_floor_f64_bits(x + 0.5);
-}
+double round_nearest_up_f64(double x) { return round_floor_f64_bits(x + 0.5); }
 
 double round_ties_to_odd_f64(double x) {
   uint64_t b = f64_to_bits(x);

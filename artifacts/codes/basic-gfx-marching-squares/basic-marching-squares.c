@@ -8,24 +8,31 @@ typedef struct Seg2 {
   int32_t y1;
 } Seg2;
 
-// Variants contrast case encoding, switch vs LUT, saddle disambiguation, and row caching.
+// Variants contrast case encoding, switch vs LUT, saddle disambiguation, and
+// row caching.
 static int32_t interp_edge(int32_t v0, int32_t v1, int32_t iso) {
   int32_t diff = v1 - v0;
   if (diff == 0)
     return 128;
   int32_t t = ((iso - v0) * 256) / diff;
-  if (t < 0) t = 0;
-  if (t > 256) t = 256;
+  if (t < 0)
+    t = 0;
+  if (t > 256)
+    t = 256;
   return t;
 }
 
 uint8_t ms_case_index_branch(int32_t tl, int32_t tr, int32_t br, int32_t bl,
                              int32_t iso) {
   uint8_t code = 0u;
-  if (bl >= iso) code |= 1u;
-  if (br >= iso) code |= 2u;
-  if (tr >= iso) code |= 4u;
-  if (tl >= iso) code |= 8u;
+  if (bl >= iso)
+    code |= 1u;
+  if (br >= iso)
+    code |= 2u;
+  if (tr >= iso)
+    code |= 4u;
+  if (tl >= iso)
+    code |= 8u;
   return code;
 }
 
@@ -52,9 +59,8 @@ uint32_t ms_count_segments_switch(uint8_t code) {
 }
 
 uint32_t ms_count_segments_lut(uint8_t code) {
-  static const uint8_t lut[16] = {
-      0u, 1u, 1u, 1u, 1u, 2u, 1u, 1u,
-      1u, 1u, 2u, 1u, 1u, 1u, 1u, 0u};
+  static const uint8_t lut[16] = {0u, 1u, 1u, 1u, 1u, 2u, 1u, 1u,
+                                  1u, 1u, 2u, 1u, 1u, 1u, 1u, 0u};
   return lut[code & 15u];
 }
 
@@ -66,12 +72,30 @@ size_t ms_emit_midpoint_cell(uint8_t code, int32_t cx, int32_t cy, Seg2 *out) {
   int32_t x1 = x + 256;
   int32_t y1 = y + 256;
   switch (code & 15u) {
-  case 1: case 14: out[0] = (Seg2){x, my, mx, y1}; return 1u;
-  case 2: case 13: out[0] = (Seg2){mx, y1, x1, my}; return 1u;
-  case 3: case 12: out[0] = (Seg2){x, my, x1, my}; return 1u;
-  case 4: case 11: out[0] = (Seg2){mx, y, x1, my}; return 1u;
-  case 6: case 9:  out[0] = (Seg2){mx, y, mx, y1}; return 1u;
-  case 7: case 8:  out[0] = (Seg2){x, my, mx, y}; return 1u;
+  case 1:
+  case 14:
+    out[0] = (Seg2){x, my, mx, y1};
+    return 1u;
+  case 2:
+  case 13:
+    out[0] = (Seg2){mx, y1, x1, my};
+    return 1u;
+  case 3:
+  case 12:
+    out[0] = (Seg2){x, my, x1, my};
+    return 1u;
+  case 4:
+  case 11:
+    out[0] = (Seg2){mx, y, x1, my};
+    return 1u;
+  case 6:
+  case 9:
+    out[0] = (Seg2){mx, y, mx, y1};
+    return 1u;
+  case 7:
+  case 8:
+    out[0] = (Seg2){x, my, mx, y};
+    return 1u;
   case 5:
     out[0] = (Seg2){x, my, mx, y};
     out[1] = (Seg2){mx, y1, x1, my};
@@ -97,12 +121,30 @@ size_t ms_emit_linear_cell(int32_t tl, int32_t tr, int32_t br, int32_t bl,
   int32_t x1 = x + 256;
   int32_t y1 = y + 256;
   switch (code) {
-  case 1: case 14: out[0] = (Seg2){x, left_y, bot_x, y1}; return 1u;
-  case 2: case 13: out[0] = (Seg2){bot_x, y1, x1, right_y}; return 1u;
-  case 3: case 12: out[0] = (Seg2){x, left_y, x1, right_y}; return 1u;
-  case 4: case 11: out[0] = (Seg2){top_x, y, x1, right_y}; return 1u;
-  case 6: case 9:  out[0] = (Seg2){top_x, y, bot_x, y1}; return 1u;
-  case 7: case 8:  out[0] = (Seg2){x, left_y, top_x, y}; return 1u;
+  case 1:
+  case 14:
+    out[0] = (Seg2){x, left_y, bot_x, y1};
+    return 1u;
+  case 2:
+  case 13:
+    out[0] = (Seg2){bot_x, y1, x1, right_y};
+    return 1u;
+  case 3:
+  case 12:
+    out[0] = (Seg2){x, left_y, x1, right_y};
+    return 1u;
+  case 4:
+  case 11:
+    out[0] = (Seg2){top_x, y, x1, right_y};
+    return 1u;
+  case 6:
+  case 9:
+    out[0] = (Seg2){top_x, y, bot_x, y1};
+    return 1u;
+  case 7:
+  case 8:
+    out[0] = (Seg2){x, left_y, top_x, y};
+    return 1u;
   case 5:
     out[0] = (Seg2){x, left_y, top_x, y};
     out[1] = (Seg2){bot_x, y1, x1, right_y};
@@ -185,8 +227,8 @@ size_t ms_pack_cell_nibbles(const int32_t *field, size_t w, size_t h,
       if (byte_idx >= packed_cap)
         return cell;
       uint8_t code = ms_case_index_branchless(
-          field[y * w + x], field[y * w + x + 1u],
-          field[(y + 1u) * w + x + 1u], field[(y + 1u) * w + x], iso);
+          field[y * w + x], field[y * w + x + 1u], field[(y + 1u) * w + x + 1u],
+          field[(y + 1u) * w + x], iso);
       if ((cell & 1u) == 0u)
         packed[byte_idx] = code;
       else
@@ -232,18 +274,25 @@ uint32_t ms_contour_bbox_checksum(const int32_t *field, size_t w, size_t h,
   for (size_t y = 0; y + 1u < h; ++y) {
     for (size_t x = 0; x + 1u < w; ++x) {
       size_t n = ms_saddle_center_resolve(
-          field[y * w + x], field[y * w + x + 1u],
-          field[(y + 1u) * w + x + 1u], field[(y + 1u) * w + x], iso,
-          (int32_t)x, (int32_t)y, segs);
+          field[y * w + x], field[y * w + x + 1u], field[(y + 1u) * w + x + 1u],
+          field[(y + 1u) * w + x], iso, (int32_t)x, (int32_t)y, segs);
       for (size_t i = 0; i < n; ++i) {
-        if (segs[i].x0 < min_x) min_x = segs[i].x0;
-        if (segs[i].x0 > max_x) max_x = segs[i].x0;
-        if (segs[i].x1 < min_x) min_x = segs[i].x1;
-        if (segs[i].x1 > max_x) max_x = segs[i].x1;
-        if (segs[i].y0 < min_y) min_y = segs[i].y0;
-        if (segs[i].y0 > max_y) max_y = segs[i].y0;
-        if (segs[i].y1 < min_y) min_y = segs[i].y1;
-        if (segs[i].y1 > max_y) max_y = segs[i].y1;
+        if (segs[i].x0 < min_x)
+          min_x = segs[i].x0;
+        if (segs[i].x0 > max_x)
+          max_x = segs[i].x0;
+        if (segs[i].x1 < min_x)
+          min_x = segs[i].x1;
+        if (segs[i].x1 > max_x)
+          max_x = segs[i].x1;
+        if (segs[i].y0 < min_y)
+          min_y = segs[i].y0;
+        if (segs[i].y0 > max_y)
+          max_y = segs[i].y0;
+        if (segs[i].y1 < min_y)
+          min_y = segs[i].y1;
+        if (segs[i].y1 > max_y)
+          max_y = segs[i].y1;
         count += 1u;
       }
     }
@@ -268,8 +317,10 @@ int main(int argc, char **argv) {
   }
   int32_t iso = 24 + (seed & 3) * 4;
   uint32_t sum = 0;
-  uint8_t c0 = ms_case_index_branch(field[0], field[1], field[W + 1], field[W], iso);
-  uint8_t c1 = ms_case_index_branchless(field[2], field[3], field[W + 3], field[W + 2], iso);
+  uint8_t c0 =
+      ms_case_index_branch(field[0], field[1], field[W + 1], field[W], iso);
+  uint8_t c1 = ms_case_index_branchless(field[2], field[3], field[W + 3],
+                                        field[W + 2], iso);
   sum += ms_count_segments_switch(c0) + ms_count_segments_lut(c1);
   size_t nm = ms_emit_midpoint_cell(5u, 2, 3, segs);
   for (size_t i = 0; i < nm; ++i)

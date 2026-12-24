@@ -72,14 +72,14 @@ size_t tb_decode_stream_msb(const uint8_t *in, size_t total_bits,
   while (bit_pos + p.k <= total_bits && count < max_len) {
     uint32_t val = 0u;
     for (uint32_t i = 0; i < p.k; ++i) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       val = (val << 1u) | bit;
       ++bit_pos;
     }
     if (val >= p.u && bit_pos < total_bits) {
-      uint32_t bit = ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) &
-                     1u;
+      uint32_t bit =
+          ((uint32_t)in[bit_pos >> 3u] >> (7u - (bit_pos & 7u))) & 1u;
       val = ((val << 1u) | bit) - p.u;
       ++bit_pos;
     }

@@ -25,8 +25,8 @@ static void bw_put(BitWriter *bw, uint32_t bit) {
 static uint32_t br_get(BitReader *br) {
   if (br->pos >= br->total_bits)
     return 0u;
-  uint32_t bit = ((uint32_t)br->buf[br->pos >> 3u] >> (7u - (br->pos & 7u))) &
-                 1u;
+  uint32_t bit =
+      ((uint32_t)br->buf[br->pos >> 3u] >> (7u - (br->pos & 7u))) & 1u;
   ++br->pos;
   return bit;
 }

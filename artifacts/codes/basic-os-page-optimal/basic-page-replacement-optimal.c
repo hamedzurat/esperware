@@ -7,7 +7,8 @@ struct opt_stats {
   uint32_t evictions;
 };
 
-// Contrast: frame lookup, next-use scan vs reverse table, early-exit vs branchless victim selection, online vs precomputed vs bitset simulation.
+// Contrast: frame lookup, next-use scan vs reverse table, early-exit vs
+// branchless victim selection, online vs precomputed vs bitset simulation.
 size_t frame_find_linear(const uint32_t *frames, size_t cap, uint32_t page) {
   for (size_t i = 0; i < cap; ++i) {
     if (frames[i] == page)

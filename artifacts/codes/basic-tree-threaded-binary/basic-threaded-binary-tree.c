@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Threaded binary trees use null child slots as inorder threads for stackless traversal.
+// Threaded binary trees use null child slots as inorder threads for stackless
+// traversal.
 typedef struct tb_node {
   int32_t key;
   uint8_t lthread;

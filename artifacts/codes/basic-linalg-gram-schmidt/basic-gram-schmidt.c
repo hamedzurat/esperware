@@ -3,7 +3,8 @@
 
 static const int64_t GS_Q = 1024;
 
-// Q10 fixed-point Gram-Schmidt: CGS, MGS, two-pass reorthogonalization, QR, orthogonality check.
+// Q10 fixed-point Gram-Schmidt: CGS, MGS, two-pass reorthogonalization, QR,
+// orthogonality check.
 uint64_t gram_isqrt_u64(uint64_t n) {
   uint64_t res = 0u;
   uint64_t bit = 1ull << 62u;

@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast step size, block-end checks, recursive vs iterative, and scan direction.
+// Variants contrast step size, block-end checks, recursive vs iterative, and
+// scan direction.
 size_t jump_block_size_sqrt(size_t count) {
   size_t step = 0;
   while ((step + 1) * (step + 1) <= count)
@@ -9,7 +10,8 @@ size_t jump_block_size_sqrt(size_t count) {
   return step > 0 ? step : 1;
 }
 
-size_t jump_search_fixed_step(const int32_t *arr, size_t count, size_t step, int32_t target) {
+size_t jump_search_fixed_step(const int32_t *arr, size_t count, size_t step,
+                              int32_t target) {
   if (count == 0)
     return 0;
   size_t stride = step > 0 ? step : 1;
@@ -34,7 +36,8 @@ size_t jump_search_sqrt_step(const int32_t *arr, size_t count, int32_t target) {
   return jump_search_fixed_step(arr, count, step, target);
 }
 
-size_t jump_search_power2_step(const int32_t *arr, size_t count, unsigned shift, int32_t target) {
+size_t jump_search_power2_step(const int32_t *arr, size_t count, unsigned shift,
+                               int32_t target) {
   if (count == 0)
     return 0;
   size_t step = (size_t)1 << (shift & 5u);
@@ -53,7 +56,8 @@ size_t jump_search_power2_step(const int32_t *arr, size_t count, unsigned shift,
   return count;
 }
 
-size_t jump_search_pointer_walk(const int32_t *arr, size_t count, size_t step, int32_t target) {
+size_t jump_search_pointer_walk(const int32_t *arr, size_t count, size_t step,
+                                int32_t target) {
   if (count == 0)
     return 0;
   size_t stride = step > 0 ? step : 1;
@@ -73,7 +77,8 @@ size_t jump_search_pointer_walk(const int32_t *arr, size_t count, size_t step, i
   return count;
 }
 
-size_t jump_search_reverse_block(const int32_t *arr, size_t count, size_t step, int32_t target) {
+size_t jump_search_reverse_block(const int32_t *arr, size_t count, size_t step,
+                                 int32_t target) {
   if (count == 0)
     return 0;
   size_t stride = step > 0 ? step : 1;
@@ -94,7 +99,8 @@ size_t jump_search_reverse_block(const int32_t *arr, size_t count, size_t step, 
   return count;
 }
 
-size_t jump_search_two_level(const int32_t *arr, size_t count, size_t base_step, int32_t target) {
+size_t jump_search_two_level(const int32_t *arr, size_t count, size_t base_step,
+                             int32_t target) {
   if (count == 0)
     return 0;
   size_t s1 = base_step > 0 ? base_step : 1;
@@ -121,8 +127,8 @@ size_t jump_search_two_level(const int32_t *arr, size_t count, size_t base_step,
   return count;
 }
 
-size_t jump_search_branchless_block(const int32_t *arr, size_t count, size_t step,
-                                    int32_t target) {
+size_t jump_search_branchless_block(const int32_t *arr, size_t count,
+                                    size_t step, int32_t target) {
   if (count == 0)
     return 0;
   size_t stride = step > 0 ? step : 1;
@@ -137,8 +143,8 @@ size_t jump_search_branchless_block(const int32_t *arr, size_t count, size_t ste
   return count;
 }
 
-size_t jump_search_recursive(const int32_t *arr, size_t count, size_t prev, size_t step,
-                             int32_t target) {
+size_t jump_search_recursive(const int32_t *arr, size_t count, size_t prev,
+                             size_t step, int32_t target) {
   if (prev >= count)
     return count;
   size_t stride = step > 0 ? step : 1;
@@ -152,7 +158,8 @@ size_t jump_search_recursive(const int32_t *arr, size_t count, size_t prev, size
   return count;
 }
 
-size_t jump_search_lower_bound(const int32_t *arr, size_t count, size_t step, int32_t target) {
+size_t jump_search_lower_bound(const int32_t *arr, size_t count, size_t step,
+                               int32_t target) {
   if (count == 0)
     return 0;
   size_t stride = step > 0 ? step : 1;
@@ -169,7 +176,8 @@ size_t jump_search_lower_bound(const int32_t *arr, size_t count, size_t step, in
   return prev;
 }
 
-size_t jump_search_gallop_step(const int32_t *arr, size_t count, int32_t target) {
+size_t jump_search_gallop_step(const int32_t *arr, size_t count,
+                               int32_t target) {
   if (count == 0)
     return 0;
   if (arr[0] >= target)

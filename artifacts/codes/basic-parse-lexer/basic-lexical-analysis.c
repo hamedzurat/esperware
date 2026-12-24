@@ -17,7 +17,8 @@ struct lex_token {
   uint32_t value;
 };
 
-// Contrast: char classification (branch/LUT/bitmask), scanning, int parsing, keyword lookup, lexer dispatch.
+// Contrast: char classification (branch/LUT/bitmask), scanning, int parsing,
+// keyword lookup, lexer dispatch.
 uint8_t classify_branch(uint8_t ch) {
   if (ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r')
     return CC_WS;
@@ -34,17 +35,17 @@ uint8_t classify_branch(uint8_t ch) {
   return CC_OTHER;
 }
 
-uint8_t classify_table(uint8_t ch, const uint8_t *lut) {
-  return lut[ch];
-}
+uint8_t classify_table(uint8_t ch, const uint8_t *lut) { return lut[ch]; }
 
 uint8_t classify_bitmask(uint8_t ch) {
-  const uint64_t ws_lo = (1ULL << 9) | (1ULL << 10) | (1ULL << 13) | (1ULL << 32);
+  const uint64_t ws_lo =
+      (1ULL << 9) | (1ULL << 10) | (1ULL << 13) | (1ULL << 32);
   const uint64_t dig_lo = 0x03ff000000000000ULL;
   const uint64_t op_lo = (1ULL << 33) | (1ULL << 38) | (1ULL << 42) |
                          (1ULL << 43) | (1ULL << 45) | (1ULL << 47) |
                          (1ULL << 60) | (1ULL << 61) | (1ULL << 62);
-  const uint64_t pun_lo = (1ULL << 40) | (1ULL << 41) | (1ULL << 44) | (1ULL << 59);
+  const uint64_t pun_lo =
+      (1ULL << 40) | (1ULL << 41) | (1ULL << 44) | (1ULL << 59);
   if (ch < 64u) {
     uint64_t bit = 1ULL << ch;
     if (ws_lo & bit)

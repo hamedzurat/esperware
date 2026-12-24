@@ -3,7 +3,8 @@
 
 #define LERP_SCALE 1024
 
-// Contrasts lerp forms, clamping, inverse/remap, table lookup, bilinear, and batch.
+// Contrasts lerp forms, clamping, inverse/remap, table lookup, bilinear, and
+// batch.
 int64_t lerp_classic(int64_t a, int64_t b, int64_t t) {
   return a + ((b - a) * t) / LERP_SCALE;
 }

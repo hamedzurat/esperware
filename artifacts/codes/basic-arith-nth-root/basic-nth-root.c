@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast general k-th root search, Newton, Halley, and bit-serial cube root.
+// Variants contrast general k-th root search, Newton, Halley, and bit-serial
+// cube root.
 static uint64_t pow_sat_u64(uint64_t base, unsigned exp, uint64_t limit) {
   uint64_t acc = 1u;
   for (unsigned i = 0u; i < exp; ++i) {
@@ -202,16 +203,13 @@ int main(int argc, char **argv) {
   uint32_t n32 = (base * 2654435761u) ^ (base << 7u);
   uint64_t n64 = ((uint64_t)n32 << 16u) | (uint64_t)(base * 997u);
   unsigned k = (base % 4u) + 2u;
-  uint64_t mix = iroot_u64_binary_search(n64, k) ^
-                 iroot_u64_newton(n64, k) ^
+  uint64_t mix = iroot_u64_binary_search(n64, k) ^ iroot_u64_newton(n64, k) ^
                  iroot_u64_newton_shift_seed(n64, k) ^
                  (uint64_t)icbrt_u32_binary_search(n32) ^
                  (uint64_t)icbrt_u32_digit_by_digit(n32) ^
                  (uint64_t)icbrt_u32_newton(n32) ^
-                 iroot4_u64_nested_isqrt(n64) ^
-                 iroot_u64_halley(n64, k) ^
-                 iroot_u64_ceil(n64, k) ^
-                 iroot_u64_exact_flag(n64, k) ^
+                 iroot4_u64_nested_isqrt(n64) ^ iroot_u64_halley(n64, k) ^
+                 iroot_u64_ceil(n64, k) ^ iroot_u64_exact_flag(n64, k) ^
                  (uint64_t)iroot_u32_fixed_q16((n32 & 0xfffu) + 2u, 3u);
   return (int)((mix ^ (mix >> 32u)) & 0x7fu) + (argv[0][0] == 0);
 }

@@ -87,8 +87,8 @@ int main(int argc, char **argv) {
     guarded[i] = value;
   }
 
-  size_t work = insertion_sort_swap(swapped, 64) +
-                insertion_sort_shift(shifted, 64);
+  size_t work =
+      insertion_sort_swap(swapped, 64) + insertion_sort_shift(shifted, 64);
   work += insertion_sort_binary_search(searched, 64) +
           insertion_sort_sentinel(guarded, 64);
 

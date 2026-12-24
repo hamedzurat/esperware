@@ -18,7 +18,8 @@ struct sy_tok {
   uint32_t value;
 };
 
-// Contrast: operator metadata (switch/table/packed/mask), shunting-yard variants, RPN eval.
+// Contrast: operator metadata (switch/table/packed/mask), shunting-yard
+// variants, RPN eval.
 uint8_t prec_switch(uint8_t op) {
   switch (op) {
   case SY_ADD:
@@ -325,17 +326,19 @@ uint32_t eval_rpn_branchless_addsub(const struct sy_tok *rpn, size_t n) {
 
 int main(int argc, char **argv) {
   uint32_t base = (uint32_t)argc;
-  struct sy_tok expr[17] = {
-      {SY_SUB, 0},     {SY_LPAREN, 0},  {SY_NUM, base + 2u},
-      {SY_ADD, 0},     {SY_NUM, base + 5u}, {SY_RPAREN, 0},
-      {SY_MUL, 0},     {SY_NUM, 3u},    {SY_SUB, 0},
-      {SY_NUM, 2u},    {SY_POW, 0},     {SY_NUM, 2u},
-      {SY_POW, 0},     {SY_NUM, (base & 3u) + 1u}, {SY_ADD, 0},
-      {SY_NUM, 8u},    {SY_DIV, 0}};
+  struct sy_tok expr[17] = {{SY_SUB, 0},         {SY_LPAREN, 0},
+                            {SY_NUM, base + 2u}, {SY_ADD, 0},
+                            {SY_NUM, base + 5u}, {SY_RPAREN, 0},
+                            {SY_MUL, 0},         {SY_NUM, 3u},
+                            {SY_SUB, 0},         {SY_NUM, 2u},
+                            {SY_POW, 0},         {SY_NUM, 2u},
+                            {SY_POW, 0},         {SY_NUM, (base & 3u) + 1u},
+                            {SY_ADD, 0},         {SY_NUM, 8u},
+                            {SY_DIV, 0}};
   struct sy_tok flat[9] = {
-      {SY_NUM, base + 3u}, {SY_ADD, 0}, {SY_NUM, base + 4u},
+      {SY_NUM, base + 3u}, {SY_ADD, 0},  {SY_NUM, base + 4u},
       {SY_MUL, 0},         {SY_NUM, 2u}, {SY_SUB, 0},
-      {SY_NUM, 6u},        {SY_DIV, 0}, {SY_NUM, 3u}};
+      {SY_NUM, 6u},        {SY_DIV, 0},  {SY_NUM, 3u}};
   struct sy_tok rpn1[32], rpn2[32], rpn3[32], rpn4[32], rpn5[32];
   size_t n1 = sy_convert_basic(flat, 9, rpn1, 32);
   size_t n2 = sy_convert_assoc(expr + 2, 13, rpn2, 32);

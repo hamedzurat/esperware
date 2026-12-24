@@ -7,7 +7,8 @@ typedef struct {
   uint32_t n;
 } SjtState;
 
-// Steinhaus-Johnson-Trotter variants contrasting mobile search, direction encoding, and unranking.
+// Steinhaus-Johnson-Trotter variants contrasting mobile search, direction
+// encoding, and unranking.
 static uint32_t hash_perm(const uint32_t *a, uint32_t n) {
   uint32_t h = 0;
   for (uint32_t i = 0; i < n; ++i)
@@ -44,7 +45,8 @@ uint32_t sjt_scan_largest_mobile(uint32_t n) {
       if (d[i] < 0 && i > 0u && p[i] > p[i - 1u] && p[i] > best_val) {
         best_val = p[i];
         best_idx = i;
-      } else if (d[i] > 0 && i + 1u < n && p[i] > p[i + 1u] && p[i] > best_val) {
+      } else if (d[i] > 0 && i + 1u < n && p[i] > p[i + 1u] &&
+                 p[i] > best_val) {
         best_val = p[i];
         best_idx = i;
       }
@@ -77,7 +79,8 @@ uint32_t sjt_branchless_mobile(uint32_t n) {
     uint32_t best_val = 0u;
     uint32_t best_idx = n;
     for (uint32_t i = 0; i < n; ++i) {
-      uint32_t can_left = (uint32_t)(dir[i] == 0u && i > 0u && p[i] > p[i - (i > 0u)]);
+      uint32_t can_left =
+          (uint32_t)(dir[i] == 0u && i > 0u && p[i] > p[i - (i > 0u)]);
       uint32_t can_right =
           (uint32_t)(dir[i] == 1u && i + 1u < n && p[i] > p[i + (i + 1u < n)]);
       uint32_t ok = (can_left | can_right) & (uint32_t)(p[i] > best_val);
@@ -153,7 +156,8 @@ uint32_t sjt_packed_dir(uint32_t n) {
       if (!right && i > 0u && v > (entry[i - 1u] >> 1u) && v > best_val) {
         best_val = v;
         best_idx = i;
-      } else if (right && i + 1u < n && v > (entry[i + 1u] >> 1u) && v > best_val) {
+      } else if (right && i + 1u < n && v > (entry[i + 1u] >> 1u) &&
+                 v > best_val) {
         best_val = v;
         best_idx = i;
       }
@@ -199,8 +203,7 @@ uint32_t sjt_even_odd_step(uint32_t n) {
     uint32_t nb = step < 0 ? best_idx - 1u : best_idx + 1u;
     swap_u32(&p[best_idx], &p[nb]);
     swap_i32(&d[best_idx], &d[nb]);
-    if (nb == 0u || nb + 1u == n ||
-        p[step < 0 ? nb - 1u : nb + 1u] > best_val)
+    if (nb == 0u || nb + 1u == n || p[step < 0 ? nb - 1u : nb + 1u] > best_val)
       d[nb] = 0;
     for (uint32_t i = 0; i < n; ++i) {
       if (p[i] > best_val)
@@ -220,7 +223,8 @@ static uint32_t sjt_step(SjtState *st) {
     if (st->dir[i] < 0 && i > 0u && v > st->perm[i - 1u] && v > best_val) {
       best_val = v;
       best_idx = i;
-    } else if (st->dir[i] > 0 && i + 1u < n && v > st->perm[i + 1u] && v > best_val) {
+    } else if (st->dir[i] > 0 && i + 1u < n && v > st->perm[i + 1u] &&
+               v > best_val) {
       best_val = v;
       best_idx = i;
     }

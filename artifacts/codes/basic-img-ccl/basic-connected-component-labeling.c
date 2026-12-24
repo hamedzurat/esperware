@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast DSU compression, two-pass vs flood-fill, connectivity, and run-length scans.
+// Variants contrast DSU compression, two-pass vs flood-fill, connectivity, and
+// run-length scans.
 uint32_t ccl_dsu_find_naive(const uint32_t *parent, uint32_t x) {
   while (parent[x] != x)
     x = parent[x];
@@ -44,7 +45,10 @@ uint32_t ccl_two_pass_4conn(const uint8_t *img, uint32_t *labels, size_t w,
   for (size_t y = 0; y < h; ++y) {
     for (size_t x = 0; x < w; ++x) {
       size_t idx = y * w + x;
-      if (img[idx] == 0u) { labels[idx] = 0u; continue; }
+      if (img[idx] == 0u) {
+        labels[idx] = 0u;
+        continue;
+      }
       uint32_t up = y > 0u ? labels[(y - 1u) * w + x] : 0u;
       uint32_t left = x > 0u ? labels[idx - 1u] : 0u;
       if (up == 0u && left == 0u && next_label < parent_cap) {
@@ -75,7 +79,10 @@ uint32_t ccl_two_pass_8conn(const uint8_t *img, uint32_t *labels, size_t w,
   for (size_t y = 0; y < h; ++y) {
     for (size_t x = 0; x < w; ++x) {
       size_t idx = y * w + x;
-      if (img[idx] == 0u) { labels[idx] = 0u; continue; }
+      if (img[idx] == 0u) {
+        labels[idx] = 0u;
+        continue;
+      }
       uint32_t nbr[4] = {
           (y > 0u && x > 0u) ? labels[(y - 1u) * w + x - 1u] : 0u,
           y > 0u ? labels[(y - 1u) * w + x] : 0u,
@@ -114,7 +121,10 @@ uint32_t ccl_two_pass_ptr_walk(const uint8_t *img, uint32_t *labels, size_t w,
     uint32_t *cur = labels + y * w;
     const uint32_t *prev = y > 0u ? cur - w : NULL;
     for (size_t x = 0; x < w; ++x) {
-      if (src[x] == 0u) { cur[x] = 0u; continue; }
+      if (src[x] == 0u) {
+        cur[x] = 0u;
+        continue;
+      }
       uint32_t up = prev != NULL ? prev[x] : 0u;
       uint32_t left = x > 0u ? cur[x - 1u] : 0u;
       if (up == 0u && left == 0u && next_label < parent_cap) {
@@ -156,17 +166,25 @@ uint32_t ccl_bfs_queue_4conn(const uint8_t *img, uint32_t *labels, size_t w,
         size_t cur = queue[head++];
         size_t cx = cur % w;
         size_t cy = cur / w;
-        if (cx > 0u && img[cur - 1u] != 0u && labels[cur - 1u] == 0u && tail < qcap) {
-          labels[cur - 1u] = label; queue[tail++] = cur - 1u;
+        if (cx > 0u && img[cur - 1u] != 0u && labels[cur - 1u] == 0u &&
+            tail < qcap) {
+          labels[cur - 1u] = label;
+          queue[tail++] = cur - 1u;
         }
-        if (cx + 1u < w && img[cur + 1u] != 0u && labels[cur + 1u] == 0u && tail < qcap) {
-          labels[cur + 1u] = label; queue[tail++] = cur + 1u;
+        if (cx + 1u < w && img[cur + 1u] != 0u && labels[cur + 1u] == 0u &&
+            tail < qcap) {
+          labels[cur + 1u] = label;
+          queue[tail++] = cur + 1u;
         }
-        if (cy > 0u && img[cur - w] != 0u && labels[cur - w] == 0u && tail < qcap) {
-          labels[cur - w] = label; queue[tail++] = cur - w;
+        if (cy > 0u && img[cur - w] != 0u && labels[cur - w] == 0u &&
+            tail < qcap) {
+          labels[cur - w] = label;
+          queue[tail++] = cur - w;
         }
-        if (cy + 1u < h && img[cur + w] != 0u && labels[cur + w] == 0u && tail < qcap) {
-          labels[cur + w] = label; queue[tail++] = cur + w;
+        if (cy + 1u < h && img[cur + w] != 0u && labels[cur + w] == 0u &&
+            tail < qcap) {
+          labels[cur + w] = label;
+          queue[tail++] = cur + w;
         }
       }
     }
@@ -190,17 +208,25 @@ uint32_t ccl_dfs_stack_4conn(const uint8_t *img, uint32_t *labels, size_t w,
       size_t cur = stack[--top];
       size_t cx = cur % w;
       size_t cy = cur / w;
-      if (cx > 0u && img[cur - 1u] != 0u && labels[cur - 1u] == 0u && top < scap) {
-        labels[cur - 1u] = label; stack[top++] = cur - 1u;
+      if (cx > 0u && img[cur - 1u] != 0u && labels[cur - 1u] == 0u &&
+          top < scap) {
+        labels[cur - 1u] = label;
+        stack[top++] = cur - 1u;
       }
-      if (cx + 1u < w && img[cur + 1u] != 0u && labels[cur + 1u] == 0u && top < scap) {
-        labels[cur + 1u] = label; stack[top++] = cur + 1u;
+      if (cx + 1u < w && img[cur + 1u] != 0u && labels[cur + 1u] == 0u &&
+          top < scap) {
+        labels[cur + 1u] = label;
+        stack[top++] = cur + 1u;
       }
-      if (cy > 0u && img[cur - w] != 0u && labels[cur - w] == 0u && top < scap) {
-        labels[cur - w] = label; stack[top++] = cur - w;
+      if (cy > 0u && img[cur - w] != 0u && labels[cur - w] == 0u &&
+          top < scap) {
+        labels[cur - w] = label;
+        stack[top++] = cur - w;
       }
-      if (cy + 1u < h && img[cur + w] != 0u && labels[cur + w] == 0u && top < scap) {
-        labels[cur + w] = label; stack[top++] = cur + w;
+      if (cy + 1u < h && img[cur + w] != 0u && labels[cur + w] == 0u &&
+          top < scap) {
+        labels[cur + w] = label;
+        stack[top++] = cur + w;
       }
     }
   }

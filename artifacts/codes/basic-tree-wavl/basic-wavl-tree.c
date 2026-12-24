@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// WAVL trees maintain rank differences of 1 or 2 via promotion, single, or double rotation.
+// WAVL trees maintain rank differences of 1 or 2 via promotion, single, or
+// double rotation.
 typedef struct wavl_node {
   int32_t key;
   int32_t rank;

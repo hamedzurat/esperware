@@ -3,14 +3,13 @@
 
 #define RK_SCALE 1024
 
-// Contrasts RK2 midpoint, Heun, Ralston, RK3, RK4 classic, and RK4 3/8-rule stages.
+// Contrasts RK2 midpoint, Heun, Ralston, RK3, RK4 classic, and RK4 3/8-rule
+// stages.
 int64_t rk_rhs_decay(int64_t y, int64_t k, int64_t bias) {
   return -(k * y) / RK_SCALE + bias;
 }
 
-int64_t rk_rhs_osc_accel(int64_t x, int64_t w2) {
-  return -(w2 * x) / RK_SCALE;
-}
+int64_t rk_rhs_osc_accel(int64_t x, int64_t w2) { return -(w2 * x) / RK_SCALE; }
 
 int64_t rk_step_rk2_midpoint(int64_t y, int64_t k, int64_t bias, int64_t h) {
   int64_t k1 = rk_rhs_decay(y, k, bias);

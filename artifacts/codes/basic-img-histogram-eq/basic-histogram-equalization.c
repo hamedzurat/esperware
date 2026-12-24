@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast histogram privatization, unrolling, clipping, tiling, and LUT remapping.
+// Variants contrast histogram privatization, unrolling, clipping, tiling, and
+// LUT remapping.
 void he_hist_direct(const uint8_t *src, size_t count, uint32_t hist[256]) {
   for (size_t i = 0; i < 256u; ++i)
     hist[i] = 0u;
@@ -29,7 +30,10 @@ void he_hist_privatized4(const uint8_t *src, size_t count, uint32_t hist[256]) {
   uint32_t h2[256];
   uint32_t h3[256];
   for (size_t i = 0; i < 256u; ++i) {
-    h0[i] = 0u; h1[i] = 0u; h2[i] = 0u; h3[i] = 0u;
+    h0[i] = 0u;
+    h1[i] = 0u;
+    h2[i] = 0u;
+    h3[i] = 0u;
   }
   size_t i = 0;
   for (; i + 4u <= count; i += 4u) {
@@ -182,14 +186,17 @@ uint32_t he_contrast_stretch(const uint8_t *src, uint8_t *dst, size_t count) {
   uint8_t vmin = 255u;
   uint8_t vmax = 0u;
   for (size_t i = 0; i < count; ++i) {
-    if (src[i] < vmin) vmin = src[i];
-    if (src[i] > vmax) vmax = src[i];
+    if (src[i] < vmin)
+      vmin = src[i];
+    if (src[i] > vmax)
+      vmax = src[i];
   }
   uint32_t span = (uint32_t)(vmax - vmin);
   uint32_t acc = 0u;
   for (size_t i = 0; i < count; ++i) {
-    uint8_t v = span == 0u ? src[i]
-                           : (uint8_t)(((uint32_t)(src[i] - vmin) * 255u) / span);
+    uint8_t v = span == 0u
+                    ? src[i]
+                    : (uint8_t)(((uint32_t)(src[i] - vmin) * 255u) / span);
     dst[i] = v;
     acc += v;
   }

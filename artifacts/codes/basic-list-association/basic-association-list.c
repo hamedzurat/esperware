@@ -67,8 +67,7 @@ uint32_t list_sum_matches_recursive(const Node *node, uint32_t key) {
   return node->pair.key == key ? node->pair.value + rest : rest;
 }
 
-uint32_t list_lookup_sorted(const Node *node, uint32_t key,
-                            uint32_t fallback) {
+uint32_t list_lookup_sorted(const Node *node, uint32_t key, uint32_t fallback) {
   while (node != NULL && node->pair.key < key)
     node = node->next;
   if (node != NULL && node->pair.key == key)

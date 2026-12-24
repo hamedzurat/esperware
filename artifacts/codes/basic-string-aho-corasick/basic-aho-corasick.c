@@ -14,7 +14,8 @@ typedef struct {
   size_t node_count;
 } AcTrie;
 
-// Variants contrast trie construction, fail-link traversal, complete DFA, and output aggregation.
+// Variants contrast trie construction, fail-link traversal, complete DFA, and
+// output aggregation.
 void ac_trie_init(AcTrie *ac) {
   for (size_t i = 0; i < AC_MAX_NODES * AC_ALPHA; ++i)
     ac->next[i] = 0;
@@ -212,8 +213,13 @@ int main(int argc, char **argv) {
   uint8_t text[64];
   for (size_t i = 0; i < 64; ++i)
     text[i] = (uint8_t)('a' + ((i * 5u + seed) & 7u));
-  text[12] = p0[0]; text[13] = p0[1]; text[14] = p0[2];
-  text[30] = p1[0]; text[31] = p1[1]; text[32] = p1[2]; text[33] = p1[3];
+  text[12] = p0[0];
+  text[13] = p0[1];
+  text[14] = p0[2];
+  text[30] = p1[0];
+  text[31] = p1[1];
+  text[32] = p1[2];
+  text[33] = p1[3];
 
   size_t acc = end_nodes;
   acc += ac_count_hits_fail_loop(&ac, text, 64);

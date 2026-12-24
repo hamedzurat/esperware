@@ -102,7 +102,8 @@ int64_t verlet_aos_step(ParticleAoS *particles, size_t count, int64_t k,
   int64_t sum = 0;
   for (size_t i = 0; i < count; ++i) {
     ParticleAoS *p = &particles[i];
-    int64_t nx = p->x + (p->v * dt) / VRL_SCALE + (p->a * dt2) / (2 * VRL_SCALE);
+    int64_t nx =
+        p->x + (p->v * dt) / VRL_SCALE + (p->a * dt2) / (2 * VRL_SCALE);
     int64_t na = verlet_accel_spring(nx, k);
     p->v += ((p->a + na) * dt) / (2 * VRL_SCALE);
     p->x = nx;
@@ -117,7 +118,8 @@ int64_t verlet_soa_step(int64_t *xs, int64_t *vs, int64_t *as, size_t count,
   int64_t dt2 = (dt * dt) / VRL_SCALE;
   int64_t sum = 0;
   for (size_t i = 0; i < count; ++i) {
-    int64_t nx = xs[i] + (vs[i] * dt) / VRL_SCALE + (as[i] * dt2) / (2 * VRL_SCALE);
+    int64_t nx =
+        xs[i] + (vs[i] * dt) / VRL_SCALE + (as[i] * dt2) / (2 * VRL_SCALE);
     int64_t na = verlet_accel_spring(nx, k);
     vs[i] += ((as[i] + na) * dt) / (2 * VRL_SCALE);
     xs[i] = nx;

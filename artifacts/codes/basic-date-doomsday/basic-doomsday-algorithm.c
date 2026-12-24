@@ -7,7 +7,8 @@ typedef struct {
   uint32_t day;
 } Date;
 
-// Variants contrast century anchors, odd+11 vs divide-by-12, LUT vs switch, and mod 7.
+// Variants contrast century anchors, odd+11 vs divide-by-12, LUT vs switch, and
+// mod 7.
 uint32_t doomsday_century_anchor_lut(uint32_t year) {
   const uint32_t anchors[4] = {2u, 0u, 5u, 3u};
   return anchors[(year / 100u) & 3u];
@@ -56,8 +57,10 @@ uint32_t doomsday_year_direct(uint32_t year) {
 }
 
 uint32_t doomsday_month_lut(uint32_t year, uint32_t month) {
-  const uint32_t base[12] = {3u, 28u, 14u, 4u, 9u, 6u, 11u, 8u, 5u, 10u, 7u, 12u};
-  uint32_t leap = (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
+  const uint32_t base[12] = {3u,  28u, 14u, 4u,  9u, 6u,
+                             11u, 8u,  5u,  10u, 7u, 12u};
+  uint32_t leap =
+      (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
   uint32_t d = base[(month - 1u) % 12u];
   if (leap != 0u && (month == 1u || month == 2u))
     d += 1u;
@@ -65,7 +68,8 @@ uint32_t doomsday_month_lut(uint32_t year, uint32_t month) {
 }
 
 uint32_t doomsday_month_switch(uint32_t year, uint32_t month) {
-  uint32_t leap = (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
+  uint32_t leap =
+      (year % 4u == 0u && (year % 100u != 0u || year % 400u == 0u)) ? 1u : 0u;
   switch (month) {
   case 1u:
     return 3u + leap;
@@ -106,7 +110,8 @@ uint32_t doomsday_weekday_full(uint32_t year, uint32_t month, uint32_t day) {
   return (uint32_t)raw;
 }
 
-uint32_t doomsday_fast_mod7_weekday(uint32_t year, uint32_t month, uint32_t day) {
+uint32_t doomsday_fast_mod7_weekday(uint32_t year, uint32_t month,
+                                    uint32_t day) {
   uint32_t yd = doomsday_year_direct(year);
   uint32_t ref = doomsday_month_lut(year, month);
   uint32_t shifted = yd + day + 35u - ref;
@@ -119,8 +124,8 @@ uint32_t doomsday_fast_mod7_weekday(uint32_t year, uint32_t month, uint32_t day)
 uint32_t doomsday_batch_dates(const Date *dates, size_t count) {
   uint32_t acc = 0u;
   for (size_t i = 0u; i < count; ++i)
-    acc = acc * 11u + doomsday_weekday_full(dates[i].year, dates[i].month,
-                                            dates[i].day);
+    acc = acc * 11u +
+          doomsday_weekday_full(dates[i].year, dates[i].month, dates[i].day);
   return acc;
 }
 
@@ -135,16 +140,13 @@ int main(int argc, char **argv) {
   uint32_t y = dates[0].year;
   uint32_t m = dates[0].month;
   uint32_t d = dates[0].day;
-  uint32_t mix = doomsday_century_anchor_lut(y) ^
-                 (doomsday_century_anchor_arith(y) << 1u) ^
-                 (doomsday_year_classic(y) << 2u) ^
-                 (doomsday_year_odd_plus_11(y) << 3u) ^
-                 (doomsday_year_odd_plus_11_masked(y) << 4u) ^
-                 doomsday_year_direct(y) ^
-                 doomsday_month_lut(y, m) ^
-                 doomsday_month_switch(y, m) ^
-                 doomsday_weekday_full(y, m, d) ^
-                 doomsday_fast_mod7_weekday(y, m, d) ^
-                 doomsday_batch_dates(dates, 32u);
+  uint32_t mix =
+      doomsday_century_anchor_lut(y) ^
+      (doomsday_century_anchor_arith(y) << 1u) ^
+      (doomsday_year_classic(y) << 2u) ^ (doomsday_year_odd_plus_11(y) << 3u) ^
+      (doomsday_year_odd_plus_11_masked(y) << 4u) ^ doomsday_year_direct(y) ^
+      doomsday_month_lut(y, m) ^ doomsday_month_switch(y, m) ^
+      doomsday_weekday_full(y, m, d) ^ doomsday_fast_mod7_weekday(y, m, d) ^
+      doomsday_batch_dates(dates, 32u);
   return (int)(mix & 0x7fu) + (argv[0][0] == 0);
 }

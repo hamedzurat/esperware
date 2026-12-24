@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Order-statistic trees augment each BST node with subtree size for O(h) select and rank.
+// Order-statistic trees augment each BST node with subtree size for O(h) select
+// and rank.
 typedef struct os_node {
   int32_t key;
   uint32_t size;

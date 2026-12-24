@@ -2,7 +2,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// The same LIFO order is kept by an index, a pointer, heap links, or call frames.
+// The same LIFO order is kept by an index, a pointer, heap links, or call
+// frames.
 enum { STACK_CAPACITY = 64 };
 
 typedef struct Node {

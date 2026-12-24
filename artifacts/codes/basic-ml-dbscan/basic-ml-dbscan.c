@@ -11,7 +11,8 @@ struct dsu {
   uint8_t rank[48];
 };
 
-// Contrast: L2/L1/Chebyshev/SoA range queries, bitset adjacency, BFS/stack-DFS/rec-DFS/union-find expansion.
+// Contrast: L2/L1/Chebyshev/SoA range queries, bitset adjacency,
+// BFS/stack-DFS/rec-DFS/union-find expansion.
 uint32_t popcount_u64(uint64_t mask) {
   uint32_t count = 0;
   while (mask != 0u) {
@@ -266,9 +267,11 @@ int main(int argc, char **argv) {
 
   for (size_t i = 0; i < 48; ++i) {
     seed = seed * 1664525u + 1013904223u;
-    int32_t px = (int32_t)((i % 3) * 40) - 40 + (int32_t)((seed >> 16) & 0x1fu) - 16;
+    int32_t px =
+        (int32_t)((i % 3) * 40) - 40 + (int32_t)((seed >> 16) & 0x1fu) - 16;
     seed = seed * 1664525u + 1013904223u;
-    int32_t py = (int32_t)((i / 16) * 30) - 30 + (int32_t)((seed >> 16) & 0x1fu) - 16;
+    int32_t py =
+        (int32_t)((i / 16) * 30) - 30 + (int32_t)((seed >> 16) & 0x1fu) - 16;
     points[i].x = px;
     points[i].y = py;
     xs[i] = px;
@@ -279,20 +282,20 @@ int main(int argc, char **argv) {
 
   size_t edges = build_adj_bitsets(points, 48, 225, adj);
   uint32_t digest = (uint32_t)edges;
-  digest = digest * 31u +
-           (uint32_t)region_query_soa_l2(xs, ys, 48, (size_t)argc % 48, 225, probe);
+  digest = digest * 31u + (uint32_t)region_query_soa_l2(
+                              xs, ys, 48, (size_t)argc % 48, 225, probe);
 
   int8_t id_bfs = 0, id_stk = 0, id_rec = 0, id_bit = 0;
   for (size_t i = 0; i < 48; ++i) {
     if (l_bfs[i] == -1 && region_query_l2_aos(points, 48, i, 225, probe) >= 3)
-      digest = digest * 31u +
-               (uint32_t)expand_cluster_bfs(points, 48, i, 225, 3, l_bfs, ++id_bfs);
+      digest = digest * 31u + (uint32_t)expand_cluster_bfs(points, 48, i, 225,
+                                                           3, l_bfs, ++id_bfs);
     if (l_stk[i] == -1 && region_query_l1_aos(points, 48, i, 18, probe) >= 3)
-      digest = digest * 31u +
-               (uint32_t)expand_cluster_stack_dfs(points, 48, i, 18, 3, l_stk, ++id_stk);
+      digest = digest * 31u + (uint32_t)expand_cluster_stack_dfs(
+                                  points, 48, i, 18, 3, l_stk, ++id_stk);
     if (l_rec[i] == -1 && region_query_chebyshev(points, 48, i, 14, probe) >= 3)
-      digest = digest * 31u +
-               (uint32_t)expand_cluster_rec_dfs(points, 48, i, 14, 3, l_rec, ++id_rec);
+      digest = digest * 31u + (uint32_t)expand_cluster_rec_dfs(
+                                  points, 48, i, 14, 3, l_rec, ++id_rec);
     if (l_bit[i] == -1 && popcount_u64(adj[i]) >= 3)
       digest = digest * 31u +
                (uint32_t)expand_cluster_bitset(adj, 48, i, 3, l_bit, ++id_bit);

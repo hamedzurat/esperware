@@ -215,8 +215,8 @@ int main(int argc, char **argv) {
   }
   uint64_t erased = 0;
   for (uint32_t i = 0; i < 48u; ++i)
-    erased += (uint32_t)unrolled_erase_merge(&list,
-                                             (seed + i * 5u) % list.size);
+    erased +=
+        (uint32_t)unrolled_erase_merge(&list, (seed + i * 5u) % list.size);
 
   uint64_t result = erased;
   result += unrolled_get_skip_nodes(&list, seed % list.size);

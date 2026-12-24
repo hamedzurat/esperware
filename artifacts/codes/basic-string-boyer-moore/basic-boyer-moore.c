@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast bad-char vs good-suffix rules, border construction, and Galil bounds.
+// Variants contrast bad-char vs good-suffix rules, border construction, and
+// Galil bounds.
 void bm_build_bad_char_last(const uint8_t *pat, size_t m, int32_t last[256]) {
   for (size_t i = 0; i < 256; ++i)
     last[i] = -1;
@@ -41,8 +42,8 @@ void bm_build_good_suffix_direct(const uint8_t *pat, size_t m, size_t *shift) {
   shift[m - 1] = 1;
 }
 
-void bm_build_good_suffix_border(const uint8_t *pat, size_t m,
-                                 size_t *bpos, size_t *shift) {
+void bm_build_good_suffix_border(const uint8_t *pat, size_t m, size_t *bpos,
+                                 size_t *shift) {
   for (size_t i = 0; i <= m; ++i) {
     shift[i] = 0;
     bpos[i] = 0;
@@ -69,8 +70,8 @@ void bm_build_good_suffix_border(const uint8_t *pat, size_t m,
   }
 }
 
-size_t bm_find_bad_char_only(const uint8_t *text, size_t n,
-                             const uint8_t *pat, size_t m) {
+size_t bm_find_bad_char_only(const uint8_t *text, size_t n, const uint8_t *pat,
+                             size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -91,8 +92,8 @@ size_t bm_find_bad_char_only(const uint8_t *text, size_t n,
 }
 
 size_t bm_find_good_suffix_only(const uint8_t *text, size_t n,
-                                const uint8_t *pat, size_t m,
-                                size_t *bpos, size_t *gs) {
+                                const uint8_t *pat, size_t m, size_t *bpos,
+                                size_t *gs) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -110,9 +111,8 @@ size_t bm_find_good_suffix_only(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bm_find_combined_first(const uint8_t *text, size_t n,
-                              const uint8_t *pat, size_t m,
-                              size_t *bpos, size_t *gs) {
+size_t bm_find_combined_first(const uint8_t *text, size_t n, const uint8_t *pat,
+                              size_t m, size_t *bpos, size_t *gs) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -136,8 +136,8 @@ size_t bm_find_combined_first(const uint8_t *text, size_t n,
 }
 
 size_t bm_count_combined_overlap(const uint8_t *text, size_t n,
-                                 const uint8_t *pat, size_t m,
-                                 size_t *bpos, size_t *gs) {
+                                 const uint8_t *pat, size_t m, size_t *bpos,
+                                 size_t *gs) {
   if (m == 0 || m > n)
     return 0;
   int32_t last[256];
@@ -162,8 +162,8 @@ size_t bm_count_combined_overlap(const uint8_t *text, size_t n,
 }
 
 size_t bm_count_combined_nonoverlap(const uint8_t *text, size_t n,
-                                    const uint8_t *pat, size_t m,
-                                    size_t *bpos, size_t *gs) {
+                                    const uint8_t *pat, size_t m, size_t *bpos,
+                                    size_t *gs) {
   if (m == 0 || m > n)
     return 0;
   int32_t last[256];
@@ -187,9 +187,8 @@ size_t bm_count_combined_nonoverlap(const uint8_t *text, size_t n,
   return count;
 }
 
-size_t bm_find_galil_first(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m,
-                           size_t *bpos, size_t *gs) {
+size_t bm_find_galil_first(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m, size_t *bpos, size_t *gs) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -216,8 +215,8 @@ size_t bm_find_galil_first(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bm_find_last_reverse(const uint8_t *text, size_t n,
-                            const uint8_t *pat, size_t m) {
+size_t bm_find_last_reverse(const uint8_t *text, size_t n, const uint8_t *pat,
+                            size_t m) {
   if (m == 0)
     return 0;
   if (m > n)
@@ -243,8 +242,8 @@ size_t bm_find_last_reverse(const uint8_t *text, size_t n,
   return n;
 }
 
-size_t bm_find_case_folded(const uint8_t *text, size_t n,
-                           const uint8_t *pat, size_t m) {
+size_t bm_find_case_folded(const uint8_t *text, size_t n, const uint8_t *pat,
+                           size_t m) {
   if (m == 0)
     return 0;
   if (m > n)

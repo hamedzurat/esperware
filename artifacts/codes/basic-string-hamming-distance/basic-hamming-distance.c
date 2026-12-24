@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast branch vs branchless byte loops, unrolling, bit popcount, and alignment search.
+// Variants contrast branch vs branchless byte loops, unrolling, bit popcount,
+// and alignment search.
 size_t hamming_bytes_branch(const uint8_t *a, const uint8_t *b, size_t len) {
   size_t dist = 0;
   for (size_t i = 0; i < len; ++i) {
@@ -44,8 +45,8 @@ size_t hamming_bytes_unrolled4(const uint8_t *a, const uint8_t *b, size_t len) {
   return dist;
 }
 
-size_t hamming_bytes_early_exit(const uint8_t *a, const uint8_t *b,
-                                size_t len, size_t max_d) {
+size_t hamming_bytes_early_exit(const uint8_t *a, const uint8_t *b, size_t len,
+                                size_t max_d) {
   size_t dist = 0;
   for (size_t i = 0; i < len; ++i) {
     if (a[i] != b[i]) {
@@ -73,8 +74,10 @@ size_t hamming_bytes_case_folded(const uint8_t *a, const uint8_t *b,
   for (size_t i = 0; i < len; ++i) {
     uint8_t ca = a[i];
     uint8_t cb = b[i];
-    if (ca >= 'A' && ca <= 'Z') ca = (uint8_t)(ca + ('a' - 'A'));
-    if (cb >= 'A' && cb <= 'Z') cb = (uint8_t)(cb + ('a' - 'A'));
+    if (ca >= 'A' && ca <= 'Z')
+      ca = (uint8_t)(ca + ('a' - 'A'));
+    if (cb >= 'A' && cb <= 'Z')
+      cb = (uint8_t)(cb + ('a' - 'A'));
     dist += (size_t)(ca != cb);
   }
   return dist;
@@ -105,8 +108,8 @@ size_t hamming_bits_swar(const uint8_t *a, const uint8_t *b, size_t len) {
 }
 
 size_t hamming_bits_nibble_lut(const uint8_t *a, const uint8_t *b, size_t len) {
-  static const uint8_t lut[16] = {
-      0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4};
+  static const uint8_t lut[16] = {0, 1, 1, 2, 1, 2, 2, 3,
+                                  1, 2, 2, 3, 2, 3, 3, 4};
   size_t dist = 0;
   for (size_t i = 0; i < len; ++i) {
     uint8_t x = (uint8_t)(a[i] ^ b[i]);
@@ -115,8 +118,8 @@ size_t hamming_bits_nibble_lut(const uint8_t *a, const uint8_t *b, size_t len) {
   return dist;
 }
 
-size_t hamming_min_shift(const uint8_t *text, size_t n,
-                         const uint8_t *pat, size_t m) {
+size_t hamming_min_shift(const uint8_t *text, size_t n, const uint8_t *pat,
+                         size_t m) {
   if (m > n)
     return m;
   size_t best = m;

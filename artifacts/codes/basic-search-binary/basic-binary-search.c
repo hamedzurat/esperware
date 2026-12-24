@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts interval representations, pointer walks, branchless steps, and recursion.
+// Contrasts interval representations, pointer walks, branchless steps, and
+// recursion.
 size_t search_closed_interval(const int32_t *values, size_t count,
                               int32_t target) {
   if (count == 0)

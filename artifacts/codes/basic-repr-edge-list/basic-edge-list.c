@@ -18,10 +18,11 @@ struct edge_soa {
   uint32_t count;
 };
 
-/* Contrasts AoS vs SoA edge lists, linear vs binary lookup, sorting, deduplication, and CSR conversion. */
+/* Contrasts AoS vs SoA edge lists, linear vs binary lookup, sorting,
+ * deduplication, and CSR conversion. */
 
-static uint32_t edgelist_has_edge_aos(const struct edge_aos *edges, uint32_t m, uint32_t u,
-                                      uint32_t v) {
+static uint32_t edgelist_has_edge_aos(const struct edge_aos *edges, uint32_t m,
+                                      uint32_t u, uint32_t v) {
   for (uint32_t i = 0u; i < m; ++i) {
     if (edges[i].src == u && edges[i].dst == v) {
       return 1u;
@@ -30,7 +31,8 @@ static uint32_t edgelist_has_edge_aos(const struct edge_aos *edges, uint32_t m, 
   return 0u;
 }
 
-static uint32_t edgelist_has_edge_soa(const struct edge_soa *g, uint32_t u, uint32_t v) {
+static uint32_t edgelist_has_edge_soa(const struct edge_soa *g, uint32_t u,
+                                      uint32_t v) {
   for (uint32_t i = 0u; i < g->count; ++i) {
     if (g->src[i] == u && g->dst[i] == v) {
       return 1u;
@@ -39,7 +41,8 @@ static uint32_t edgelist_has_edge_soa(const struct edge_soa *g, uint32_t u, uint
   return 0u;
 }
 
-static uint32_t edgelist_total_weight_aos(const struct edge_aos *edges, uint32_t m) {
+static uint32_t edgelist_total_weight_aos(const struct edge_aos *edges,
+                                          uint32_t m) {
   uint32_t sum = 0u;
   for (uint32_t i = 0u; i < m; ++i) {
     sum += edges[i].weight;
@@ -55,7 +58,8 @@ static uint32_t edgelist_total_weight_soa(const struct edge_soa *g) {
   return sum;
 }
 
-static uint32_t edgelist_degree_undirected(const struct edge_aos *edges, uint32_t m, uint32_t n,
+static uint32_t edgelist_degree_undirected(const struct edge_aos *edges,
+                                           uint32_t m, uint32_t n,
                                            uint32_t *deg) {
   uint32_t max_deg = 0u;
   for (uint32_t i = 0u; i < n; ++i) {
@@ -80,7 +84,8 @@ static uint32_t edgelist_degree_undirected(const struct edge_aos *edges, uint32_
   return max_deg;
 }
 
-static uint32_t edgelist_find_min_weight(const struct edge_aos *edges, uint32_t m) {
+static uint32_t edgelist_find_min_weight(const struct edge_aos *edges,
+                                         uint32_t m) {
   uint32_t best_w = EL_INF;
   uint32_t best_i = 0u;
   for (uint32_t i = 0u; i < m; ++i) {
@@ -109,8 +114,8 @@ static uint32_t edgelist_sort_by_src_dst(struct edge_aos *edges, uint32_t m) {
   return swaps;
 }
 
-static uint32_t edgelist_binary_search(const struct edge_aos *edges, uint32_t m, uint32_t u,
-                                       uint32_t v) {
+static uint32_t edgelist_binary_search(const struct edge_aos *edges, uint32_t m,
+                                       uint32_t u, uint32_t v) {
   uint32_t lo = 0u;
   uint32_t hi = m;
   while (lo < hi) {
@@ -154,8 +159,9 @@ static uint32_t edgelist_reverse_direction(struct edge_aos *edges, uint32_t m) {
   return checksum;
 }
 
-static uint32_t edgelist_filter_min_weight(const struct edge_aos *edges, uint32_t m,
-                                           uint32_t threshold, struct edge_aos *out) {
+static uint32_t edgelist_filter_min_weight(const struct edge_aos *edges,
+                                           uint32_t m, uint32_t threshold,
+                                           struct edge_aos *out) {
   uint32_t kept = 0u;
   for (uint32_t i = 0u; i < m; ++i) {
     if (edges[i].weight >= threshold) {
@@ -165,7 +171,8 @@ static uint32_t edgelist_filter_min_weight(const struct edge_aos *edges, uint32_
   return kept;
 }
 
-static uint32_t edgelist_build_row_offsets(const struct edge_aos *sorted, uint32_t m, uint32_t n,
+static uint32_t edgelist_build_row_offsets(const struct edge_aos *sorted,
+                                           uint32_t m, uint32_t n,
                                            uint32_t *offsets) {
   for (uint32_t i = 0u; i <= n; ++i) {
     offsets[i] = 0u;

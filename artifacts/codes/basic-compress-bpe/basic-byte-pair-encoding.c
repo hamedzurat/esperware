@@ -13,7 +13,8 @@ typedef struct {
   uint8_t used;
 } BpeHashSlot;
 
-// Contrasts pair-counting layouts, in-place vs out-of-place merges, and rule expansion.
+// Contrasts pair-counting layouts, in-place vs out-of-place merges, and rule
+// expansion.
 uint32_t bpe_count_pair_naive(const uint16_t *toks, size_t n, uint16_t *best_a,
                               uint16_t *best_b) {
   uint32_t best_cnt = 0u;
@@ -167,7 +168,8 @@ size_t bpe_expand_stack(const uint16_t *toks, size_t n, const BpeRule *rules,
     stack[sp++] = toks[i];
     while (sp > 0u && op < cap) {
       uint16_t t = stack[--sp];
-      if (t >= base_id && (size_t)(t - base_id) < rule_count && sp + 2u <= 64u) {
+      if (t >= base_id && (size_t)(t - base_id) < rule_count &&
+          sp + 2u <= 64u) {
         size_t idx = (size_t)(t - base_id);
         stack[sp++] = rules[idx].right;
         stack[sp++] = rules[idx].left;

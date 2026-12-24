@@ -7,7 +7,8 @@ struct ab_node {
   uint16_t child_count;
 };
 
-// Variants contrast fail-hard/soft windows, move ordering, PVS, MTD(f), and TT memoization.
+// Variants contrast fail-hard/soft windows, move ordering, PVS, MTD(f), and TT
+// memoization.
 int32_t alphabeta_fail_hard_rec(const int32_t *leaves, size_t lo, size_t hi,
                                 int32_t alpha, int32_t beta, uint32_t is_max) {
   if (hi - lo <= 1u)
@@ -341,14 +342,15 @@ int main(int argc, char **argv) {
   struct ab_node nodes[40];
   nodes[0] = (struct ab_node){0, 1u, 3u};
   for (size_t i = 1; i <= 3u; ++i)
-    nodes[i] = (struct ab_node){(int32_t)((seed + (uint32_t)i * 17u) % 81u) - 40,
-                                (uint16_t)(4u + (i - 1u) * 3u), 3u};
+    nodes[i] =
+        (struct ab_node){(int32_t)((seed + (uint32_t)i * 17u) % 81u) - 40,
+                         (uint16_t)(4u + (i - 1u) * 3u), 3u};
   for (size_t i = 4; i <= 12u; ++i)
-    nodes[i] = (struct ab_node){leaves[i % 32u],
-                                (uint16_t)(13u + (i - 4u) * 3u), 3u};
+    nodes[i] =
+        (struct ab_node){leaves[i % 32u], (uint16_t)(13u + (i - 4u) * 3u), 3u};
   for (size_t i = 13; i < 40u; ++i)
-    nodes[i] = (struct ab_node){(int32_t)((seed + (uint32_t)i * 47u) % 199u) - 99,
-                                0u, 0u};
+    nodes[i] = (struct ab_node){
+        (int32_t)((seed + (uint32_t)i * 47u) % 199u) - 99, 0u, 0u};
   int32_t tt_val[64];
   uint8_t tt_flag[64];
   for (size_t i = 0; i < 64u; ++i) {
@@ -367,9 +369,10 @@ int main(int argc, char **argv) {
   int32_t r9 = alphabeta_null_window_test(nodes, 0u, 0, 1);
   int32_t r10 = alphabeta_mtdf_driver(nodes, 0u, 0);
   int32_t r11 = alphabeta_iter_stack(leaves, 32u);
-  int32_t r12 = alphabeta_tt_memo_rec(nodes, 0u, -10000, 10000, 1, tt_val, tt_flag);
+  int32_t r12 =
+      alphabeta_tt_memo_rec(nodes, 0u, -10000, 10000, 1, tt_val, tt_flag);
   uint32_t acc = (uint32_t)(r1 + r2 + r3 + r4 + r5 + r6) +
-                 (uint32_t)(r7 + r8 + r9 + r10 + r11 + r12) +
-                 v1 + v2 + v3 + v4 + v5;
+                 (uint32_t)(r7 + r8 + r9 + r10 + r11 + r12) + v1 + v2 + v3 +
+                 v4 + v5;
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);
 }

@@ -235,11 +235,9 @@ int main(int argc, char **argv) {
   size_t seed = (size_t)argc + (unsigned char)argv[0][0];
   for (size_t i = 0; i < 64; ++i)
     keys[i] = (uint32_t)((i * 5u + i / 3u + seed) % KEY_RANGE);
-  uint32_t result = lru_timestamp_scan(keys, 64) +
-                    lru_shift_array(keys, 64) * 3u +
-                    lru_index_list(keys, 64) * 5u +
-                    lru_direct_map(keys, 64) * 7u +
-                    lru_heap_list(keys, 64) * 11u +
-                    lru_age_matrix(keys, 64) * 13u;
+  uint32_t result =
+      lru_timestamp_scan(keys, 64) + lru_shift_array(keys, 64) * 3u +
+      lru_index_list(keys, 64) * 5u + lru_direct_map(keys, 64) * 7u +
+      lru_heap_list(keys, 64) * 11u + lru_age_matrix(keys, 64) * 13u;
   return (int)(result & 0x7fu) + (argv[0][0] == 0);
 }

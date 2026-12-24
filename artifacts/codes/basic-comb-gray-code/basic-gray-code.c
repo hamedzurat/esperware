@@ -1,10 +1,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Gray code variants contrasting loop vs log-depth decode, incremental generation, and ternary.
-uint32_t gray_encode_u32(uint32_t n) {
-  return n ^ (n >> 1u);
-}
+// Gray code variants contrasting loop vs log-depth decode, incremental
+// generation, and ternary.
+uint32_t gray_encode_u32(uint32_t n) { return n ^ (n >> 1u); }
 
 uint32_t gray_decode_loop_u32(uint32_t g) {
   uint32_t n = g;
@@ -43,9 +42,7 @@ static uint32_t ctz_u32(uint32_t x) {
   return count;
 }
 
-uint32_t gray_next_bit(uint32_t index) {
-  return ctz_u32(index + 1u);
-}
+uint32_t gray_next_bit(uint32_t index) { return ctz_u32(index + 1u); }
 
 uint32_t gray_encode_range_xor(uint32_t count) {
   uint32_t acc = 0;
@@ -72,8 +69,8 @@ uint32_t gray_encode_incremental(uint32_t bits) {
 }
 
 uint32_t gray_encode_lut4(uint32_t value) {
-  const uint8_t lut[16] = {
-      0, 1, 3, 2, 6, 7, 5, 4, 12, 13, 15, 14, 10, 11, 9, 8};
+  const uint8_t lut[16] = {0,  1,  3,  2,  6,  7,  5, 4,
+                           12, 13, 15, 14, 10, 11, 9, 8};
   uint32_t out = 0u;
   uint32_t prev_msb = 0u;
   for (uint32_t shift = 28u;; shift -= 4u) {

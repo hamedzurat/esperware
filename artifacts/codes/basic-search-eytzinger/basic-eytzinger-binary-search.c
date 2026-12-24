@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Contrasts 1-indexed Eytzinger construction, branching, bit-ops, and unrolling.
+// Contrasts 1-indexed Eytzinger construction, branching, bit-ops, and
+// unrolling.
 size_t eytzinger_build_recursive(const int32_t *sorted, size_t count,
                                  int32_t *layout, size_t k, size_t pos) {
   if (k <= count) {

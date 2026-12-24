@@ -11,7 +11,8 @@ struct clock_frame {
   uint8_t dirty;
 };
 
-// Contrast: modulo/mask/branch wrap, 2-bit counter, enhanced R/D two-pass vs min-score, hot/cold, bitset, SoA vs AoS, branchless clear.
+// Contrast: modulo/mask/branch wrap, 2-bit counter, enhanced R/D two-pass vs
+// min-score, hot/cold, bitset, SoA vs AoS, branchless clear.
 uint32_t clock_basic_sweep(const uint32_t *stream, size_t len, size_t cap) {
   uint32_t pages[CLK_FRAMES];
   uint8_t ref[CLK_FRAMES];
@@ -389,8 +390,7 @@ int main(int argc, char **argv) {
   acc += clock_bitset_ref_words(stream, CLK_STREAM);
   acc += clock_soa_sweep(soa_pages, soa_ref, CLK_FRAMES, &hand_a, stream[0]);
   acc += clock_aos_sweep(aos_frames, CLK_FRAMES, &hand_b, stream[1]);
-  acc += clock_branchless_clear(soa_ref, CLK_FRAMES, hand_a,
-                                2u + (seed & 3u));
+  acc += clock_branchless_clear(soa_ref, CLK_FRAMES, hand_a, 2u + (seed & 3u));
   acc += clock_dirty_writeback_count(stream, writes, CLK_STREAM, 6u);
 
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);

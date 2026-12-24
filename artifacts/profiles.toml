@@ -4,6 +4,21 @@
 #
 # These common flags remove distro defaults that would otherwise obscure the
 # option being studied. Profiles override them where needed.
+#
+# PROFILE KEYS
+#   name        used in dataset.toml and in output file names
+#   cc          compiler: gcc or clang
+#   flags       added after `common`, so they win
+#   pkg_config  optional: libraries to take compile and link flags from
+#   shows       optional: regex for a line of Ghidra pseudocode
+#
+# `shows`
+#   - used by select_builds.py
+#   - keeps a build that is otherwise too alike, if the pattern appears or
+#     disappears compared with the same compiler's -O2
+#   - only for options whose whole point is a few lines, such as POPCOUNT
+#
+# The -O3 pthread and glib profiles exist so those programs have an -O3 build too.
 common = [
   "-march=x86-64",
   "-mtune=generic",
@@ -74,10 +89,12 @@ flags = ["-Oz"]
 name = "gcc-O2-no-jump-tables"
 cc = "gcc"
 flags = ["-O2", "-fno-jump-tables"]
+shows = '\bswitch\b'
 [[profile]]
 name = "clang-O2-no-jump-tables"
 cc = "clang"
 flags = ["-O2", "-fno-jump-tables"]
+shows = '\bswitch\b'
 
 # Make optimizer decisions visible with source that gives them an opportunity.
 [[profile]]
@@ -124,10 +141,12 @@ flags = ["-O2", "-fno-plt"]
 name = "gcc-O2-popcnt"
 cc = "gcc"
 flags = ["-O2", "-mpopcnt"]
+shows = 'POPCOUNT'
 [[profile]]
 name = "clang-O2-popcnt"
 cc = "clang"
 flags = ["-O2", "-mpopcnt"]
+shows = 'POPCOUNT'
 [[profile]]
 name = "gcc-O2-bmi"
 cc = "gcc"
@@ -254,6 +273,10 @@ cc = "clang"
 flags = ["-O2", "-fshort-enums"]
 
 [[profile]]
+name = "gcc-O3-pthread"
+cc = "gcc"
+flags = ["-O3", "-pthread"]
+[[profile]]
 name = "gcc-O0-pthread"
 cc = "gcc"
 flags = ["-O0", "-pthread"]
@@ -261,6 +284,10 @@ flags = ["-O0", "-pthread"]
 name = "gcc-O2-pthread"
 cc = "gcc"
 flags = ["-O2", "-pthread"]
+[[profile]]
+name = "clang-O3-pthread"
+cc = "clang"
+flags = ["-O3", "-pthread"]
 [[profile]]
 name = "clang-O0-pthread"
 cc = "clang"
@@ -272,9 +299,19 @@ flags = ["-O2", "-pthread"]
 
 # GLib headers and libraries are resolved by pkg-config in the build script.
 [[profile]]
+name = "gcc-O3-glib"
+cc = "gcc"
+flags = ["-O3"]
+pkg_config = ["glib-2.0"]
+[[profile]]
 name = "gcc-O0-glib"
 cc = "gcc"
 flags = ["-O0"]
+pkg_config = ["glib-2.0"]
+[[profile]]
+name = "clang-O3-glib"
+cc = "clang"
+flags = ["-O3"]
 pkg_config = ["glib-2.0"]
 [[profile]]
 name = "clang-O0-glib"

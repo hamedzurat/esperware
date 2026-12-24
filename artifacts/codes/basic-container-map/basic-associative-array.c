@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Same lookup contract over four storage layouts: scan, sorted search, direct index, hashing.
+// Same lookup contract over four storage layouts: scan, sorted search, direct
+// index, hashing.
 
 #define TABLE_SIZE 128u
 #define HASH_SLOT(key) ((uint32_t)(((key) * 2654435761u) >> 25))

@@ -1,7 +1,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Variants contrast matrix vs bitmask layouts, column heuristics, and search control flow.
+// Variants contrast matrix vs bitmask layouts, column heuristics, and search
+// control flow.
 uint32_t select_col_first_uncovered(uint32_t active_cols, size_t ncols) {
   for (size_t c = 0; c < ncols; ++c) {
     if ((active_cols & (1u << c)) != 0u)
@@ -137,8 +138,7 @@ uint32_t cover_row_bitmask(const uint32_t *row_masks, const uint32_t *col_masks,
 uint32_t has_empty_column_check(const uint32_t *col_masks, size_t ncols,
                                 uint32_t active_rows, uint32_t active_cols) {
   for (size_t c = 0; c < ncols; ++c) {
-    if ((active_cols & (1u << c)) != 0u &&
-        (col_masks[c] & active_rows) == 0u) {
+    if ((active_cols & (1u << c)) != 0u && (col_masks[c] & active_rows) == 0u) {
       return 1u;
     }
   }
@@ -183,8 +183,8 @@ uint32_t solve_exact_cover_mrv_rec(const uint32_t *row_masks,
     *sol_out = chosen;
     return 1u;
   }
-  uint32_t col = select_col_mrv_early_stop(col_masks, ncols, active_rows,
-                                           active_cols);
+  uint32_t col =
+      select_col_mrv_early_stop(col_masks, ncols, active_rows, active_cols);
   if (col == (uint32_t)ncols || (col_masks[col] & active_rows) == 0u)
     return 0u;
   uint32_t candidates = col_masks[col] & active_rows;
@@ -195,9 +195,8 @@ uint32_t solve_exact_cover_mrv_rec(const uint32_t *row_masks,
     while (r < nrows && (1u << r) != rbit)
       ++r;
     uint32_t next_rows = 0u;
-    uint32_t next_cols = cover_row_bitmask(row_masks, col_masks, ncols,
-                                           active_rows, active_cols, r,
-                                           &next_rows);
+    uint32_t next_cols = cover_row_bitmask(
+        row_masks, col_masks, ncols, active_rows, active_cols, r, &next_rows);
     if (solve_exact_cover_mrv_rec(row_masks, col_masks, nrows, ncols, next_rows,
                                   next_cols, chosen | rbit, sol_out) != 0u) {
       return 1u;
@@ -214,7 +213,8 @@ uint32_t solve_exact_cover_iter_stack(const uint32_t *row_masks,
   st_rows[0] = (1u << nrows) - 1u;
   st_cols[0] = (1u << ncols) - 1u;
   st_pick[0] = 0u;
-  uint32_t c0 = select_col_mrv_early_stop(col_masks, ncols, st_rows[0], st_cols[0]);
+  uint32_t c0 =
+      select_col_mrv_early_stop(col_masks, ncols, st_rows[0], st_cols[0]);
   st_cand[0] = c0 < (uint32_t)ncols ? (col_masks[c0] & st_rows[0]) : 0u;
   for (;;) {
     if (st_cand[sp] == 0u) {
@@ -236,7 +236,8 @@ uint32_t solve_exact_cover_iter_stack(const uint32_t *row_masks,
       *sol_out = np;
       return 1u;
     }
-    if (sp + 1u < 16u && has_empty_column_check(col_masks, ncols, nr, nc) == 0u) {
+    if (sp + 1u < 16u &&
+        has_empty_column_check(col_masks, ncols, nr, nc) == 0u) {
       uint32_t col = select_col_mrv_early_stop(col_masks, ncols, nr, nc);
       ++sp;
       st_rows[sp] = nr;
@@ -253,8 +254,8 @@ uint32_t count_exact_covers_bitmask(const uint32_t *row_masks,
                                     uint32_t active_cols, uint32_t limit) {
   if (active_cols == 0u)
     return limit > 0u ? 1u : 0u;
-  uint32_t col = select_col_mrv_early_stop(col_masks, ncols, active_rows,
-                                           active_cols);
+  uint32_t col =
+      select_col_mrv_early_stop(col_masks, ncols, active_rows, active_cols);
   if (col == (uint32_t)ncols || (col_masks[col] & active_rows) == 0u)
     return 0u;
   uint32_t total = 0u;
@@ -266,9 +267,8 @@ uint32_t count_exact_covers_bitmask(const uint32_t *row_masks,
     while (r < nrows && (1u << r) != rbit)
       ++r;
     uint32_t next_rows = 0u;
-    uint32_t next_cols = cover_row_bitmask(row_masks, col_masks, ncols,
-                                           active_rows, active_cols, r,
-                                           &next_rows);
+    uint32_t next_cols = cover_row_bitmask(
+        row_masks, col_masks, ncols, active_rows, active_cols, r, &next_rows);
     total += count_exact_covers_bitmask(row_masks, col_masks, nrows, ncols,
                                         next_rows, next_cols, limit - total);
   }
@@ -306,17 +306,25 @@ int main(int argc, char **argv) {
   uint32_t next_r1 = 0u, next_r2 = 0u;
   uint32_t c1 = select_col_first_uncovered(all_cols, ncols);
   uint32_t c2 = select_col_mrv_rowmajor(mat, nrows, ncols, all_rows, all_cols);
-  uint32_t c3 = select_col_mrv_colmajor(mat_col, nrows, ncols, all_rows, all_cols);
-  uint32_t c4 = select_col_mrv_rowmasks(row_masks, nrows, ncols, all_rows, all_cols);
+  uint32_t c3 =
+      select_col_mrv_colmajor(mat_col, nrows, ncols, all_rows, all_cols);
+  uint32_t c4 =
+      select_col_mrv_rowmasks(row_masks, nrows, ncols, all_rows, all_cols);
   uint32_t c5 = select_col_mrv_early_stop(col_masks, ncols, all_rows, all_cols);
-  uint32_t nc1 = cover_row_matrix_scan(mat, nrows, ncols, all_rows, all_cols, 0, &next_r1);
-  uint32_t nc2 = cover_row_bitmask(row_masks, col_masks, ncols, all_rows, all_cols, 0, &next_r2);
+  uint32_t nc1 =
+      cover_row_matrix_scan(mat, nrows, ncols, all_rows, all_cols, 0, &next_r1);
+  uint32_t nc2 = cover_row_bitmask(row_masks, col_masks, ncols, all_rows,
+                                   all_cols, 0, &next_r2);
   uint32_t empty = has_empty_column_check(col_masks, ncols, next_r2, nc2);
   uint32_t s1 = 0u, s2 = 0u, s3 = 0u;
-  uint32_t ok1 = solve_exact_cover_naive_rec(row_masks, nrows, ncols, all_rows, all_cols, 0u, &s1);
-  uint32_t ok2 = solve_exact_cover_mrv_rec(row_masks, col_masks, nrows, ncols, all_rows, all_cols, 0u, &s2);
-  uint32_t ok3 = solve_exact_cover_iter_stack(row_masks, col_masks, nrows, ncols, &s3);
-  uint32_t cnt = count_exact_covers_bitmask(row_masks, col_masks, nrows, ncols, all_rows, all_cols, 8u);
+  uint32_t ok1 = solve_exact_cover_naive_rec(row_masks, nrows, ncols, all_rows,
+                                             all_cols, 0u, &s1);
+  uint32_t ok2 = solve_exact_cover_mrv_rec(row_masks, col_masks, nrows, ncols,
+                                           all_rows, all_cols, 0u, &s2);
+  uint32_t ok3 =
+      solve_exact_cover_iter_stack(row_masks, col_masks, nrows, ncols, &s3);
+  uint32_t cnt = count_exact_covers_bitmask(row_masks, col_masks, nrows, ncols,
+                                            all_rows, all_cols, 8u);
   uint32_t acc = c1 + c2 + c3 + c4 + c5 + nc1 + nc2 + next_r1 + next_r2 + empty;
   acc ^= s1 + s2 + s3 + ok1 + ok2 + ok3 + cnt;
   return (int)(acc & 0x7fu) + (argv[0][0] == 0);

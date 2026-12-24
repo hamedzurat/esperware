@@ -13,7 +13,8 @@ struct powerset_stats {
   uint32_t trans_hash;
 };
 
-// Contrast: move/closure, dedup (linear/open-hash/quad-hash/binary), construction (BFS/DFS/skip-dead/lazy/partition).
+// Contrast: move/closure, dedup (linear/open-hash/quad-hash/binary),
+// construction (BFS/DFS/skip-dead/lazy/partition).
 static uint32_t eps_close(uint32_t mask, const uint32_t *eps, size_t n_states) {
   uint32_t cur = mask;
   for (;;) {
@@ -82,8 +83,8 @@ uint8_t subset_intern_hash_linear(uint32_t key, struct subset_slot *slots,
 }
 
 uint8_t subset_intern_hash_quad(uint32_t key, struct subset_slot *slots,
-                                size_t cap_pow2, uint32_t *dense,
-                                size_t *count, size_t max_states) {
+                                size_t cap_pow2, uint32_t *dense, size_t *count,
+                                size_t max_states) {
   uint32_t h = (key * 2246822519u) & (uint32_t)(cap_pow2 - 1u);
   for (size_t p = 0; p < cap_pow2; ++p) {
     size_t idx = (h + (p * p + p) / 2u) & (cap_pow2 - 1u);
@@ -120,12 +121,10 @@ uint8_t subset_find_binary_sorted(uint32_t key, const uint32_t *sorted,
   return 0xffu;
 }
 
-struct powerset_stats powerset_bfs_linear(uint8_t start, const uint32_t *trans,
-                                          const uint32_t *eps, size_t n_states,
-                                          size_t alpha, uint32_t nfa_accept,
-                                          uint8_t *out_trans,
-                                          uint32_t *out_subsets,
-                                          size_t max_dfa) {
+struct powerset_stats
+powerset_bfs_linear(uint8_t start, const uint32_t *trans, const uint32_t *eps,
+                    size_t n_states, size_t alpha, uint32_t nfa_accept,
+                    uint8_t *out_trans, uint32_t *out_subsets, size_t max_dfa) {
   struct powerset_stats st = {0, 0, 0};
   size_t count = 0;
   uint32_t init = eps_close(1u << start, eps, n_states);
@@ -134,9 +133,8 @@ struct powerset_stats powerset_bfs_linear(uint8_t start, const uint32_t *trans,
     if ((out_subsets[head] & nfa_accept) != 0u)
       st.accept_mask |= 1u << (head & 31u);
     for (size_t a = 0; a < alpha; ++a) {
-      uint32_t next =
-          subset_move_eps(out_subsets[head], (uint8_t)a, trans, eps, n_states,
-                          alpha);
+      uint32_t next = subset_move_eps(out_subsets[head], (uint8_t)a, trans, eps,
+                                      n_states, alpha);
       uint8_t id = subset_intern_linear(next, out_subsets, &count, max_dfa);
       out_trans[head * alpha + a] = id;
       st.trans_hash = st.trans_hash * 33u + (uint32_t)id;
@@ -149,8 +147,7 @@ struct powerset_stats powerset_bfs_linear(uint8_t start, const uint32_t *trans,
 struct powerset_stats powerset_bfs_hash(uint8_t start, const uint32_t *trans,
                                         const uint32_t *eps, size_t n_states,
                                         size_t alpha, uint32_t nfa_accept,
-                                        uint8_t *out_trans,
-                                        size_t max_dfa) {
+                                        uint8_t *out_trans, size_t max_dfa) {
   struct subset_slot slots[64];
   uint32_t dense[32];
   for (size_t i = 0; i < 64u; ++i)
@@ -221,9 +218,9 @@ struct powerset_stats powerset_skip_dead(uint8_t start, const uint32_t *trans,
     for (size_t a = 0; a < alpha; ++a) {
       uint32_t next =
           subset_move_eps(dense[head], (uint8_t)a, trans, eps, n_states, alpha);
-      uint8_t id =
-          next == 0u ? 0xffu
-                     : subset_intern_linear(next, dense, &count, max_dfa);
+      uint8_t id = next == 0u
+                       ? 0xffu
+                       : subset_intern_linear(next, dense, &count, max_dfa);
       out_trans[head * alpha + a] = id;
       st.trans_hash = st.trans_hash * 29u + (uint32_t)id;
     }
@@ -245,16 +242,14 @@ uint32_t powerset_memo_lazy(uint8_t start, const uint8_t *input, size_t len,
     cache[i] = 0xfeu;
   size_t count = 0;
   uint32_t init = eps_close(1u << start, eps, n_states);
-  uint8_t cur =
-      subset_intern_hash_quad(init, slots, 64u, dense, &count, 32u);
+  uint8_t cur = subset_intern_hash_quad(init, slots, 64u, dense, &count, 32u);
   for (size_t i = 0; i < len && cur < 32u; ++i) {
     uint8_t a = input[i];
     uint8_t next_id = cache[(size_t)cur * alpha + a];
     if (next_id == 0xfeu) {
       uint32_t moved =
           subset_move_eps(dense[cur], a, trans, eps, n_states, alpha);
-      next_id =
-          subset_intern_hash_quad(moved, slots, 64u, dense, &count, 32u);
+      next_id = subset_intern_hash_quad(moved, slots, 64u, dense, &count, 32u);
       cache[(size_t)cur * alpha + a] = next_id;
     }
     cur = next_id;
@@ -286,9 +281,8 @@ int main(int argc, char **argv) {
   uint32_t seed = (uint32_t)(argc > 0 ? argc : 1) + (uint8_t)argv[0][0];
 
   for (size_t s = 0; s < n_states; ++s) {
-    eps[s] = (s + 1u < n_states && ((seed + s) & 1u) != 0u)
-                 ? (1u << (s + 1u))
-                 : 0u;
+    eps[s] =
+        (s + 1u < n_states && ((seed + s) & 1u) != 0u) ? (1u << (s + 1u)) : 0u;
     for (size_t a = 0; a < alpha; ++a) {
       uint32_t d1 = (uint32_t)((s + a + 1u) % n_states);
       uint32_t d2 = (uint32_t)((s * 2u + a + (seed & 3u)) % n_states);
@@ -310,15 +304,12 @@ int main(int argc, char **argv) {
   struct powerset_stats s1 =
       powerset_bfs_linear((uint8_t)(seed & 1u), trans, eps, n_states, alpha,
                           nfa_accept, dfa1, subsets, 32u);
-  struct powerset_stats s2 =
-      powerset_bfs_hash((uint8_t)(seed & 1u), trans, eps, n_states, alpha,
-                        nfa_accept, dfa2, 32u);
-  struct powerset_stats s3 =
-      powerset_dfs_stack((uint8_t)(seed & 1u), trans, eps, n_states, alpha,
-                         nfa_accept, dfa3, 32u);
-  struct powerset_stats s4 =
-      powerset_skip_dead((uint8_t)(seed & 1u), trans, eps, n_states, alpha,
-                         nfa_accept, dfa4, 32u);
+  struct powerset_stats s2 = powerset_bfs_hash(
+      (uint8_t)(seed & 1u), trans, eps, n_states, alpha, nfa_accept, dfa2, 32u);
+  struct powerset_stats s3 = powerset_dfs_stack(
+      (uint8_t)(seed & 1u), trans, eps, n_states, alpha, nfa_accept, dfa3, 32u);
+  struct powerset_stats s4 = powerset_skip_dead(
+      (uint8_t)(seed & 1u), trans, eps, n_states, alpha, nfa_accept, dfa4, 32u);
 
   uint32_t sorted[8] = {1u, 3u, 6u, 9u, 12u, 15u, 22u, 30u};
   uint32_t probe = (seed % 32u);
@@ -326,8 +317,8 @@ int main(int argc, char **argv) {
   acc ^= subset_move_mask(1u | 4u, input[0], trans, n_states, alpha);
   acc += subset_move_eps(1u | 2u, input[1], trans, eps, n_states, alpha);
   acc ^= subset_find_binary_sorted(probe, sorted, 8u);
-  acc += (uint32_t)(s1.num_states + s2.num_states + s3.num_states +
-                    s4.num_states);
+  acc +=
+      (uint32_t)(s1.num_states + s2.num_states + s3.num_states + s4.num_states);
   acc ^= s1.accept_mask ^ s2.accept_mask ^ s3.accept_mask ^ s4.accept_mask;
   acc += s1.trans_hash + s2.trans_hash + s3.trans_hash + s4.trans_hash;
   acc ^= powerset_memo_lazy((uint8_t)(seed & 1u), input, 16u, trans, eps,

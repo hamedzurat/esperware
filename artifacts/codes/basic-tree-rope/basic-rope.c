@@ -1,7 +1,8 @@
 #include <stdint.h>
 #include <stdlib.h>
 
-// Ropes store string slices in leaves and left-subtree weights in internal nodes for O(log n) indexing.
+// Ropes store string slices in leaves and left-subtree weights in internal
+// nodes for O(log n) indexing.
 typedef struct rope_node {
   uint32_t weight;
   uint32_t len;
@@ -9,6 +10,8 @@ typedef struct rope_node {
   struct rope_node *left;
   struct rope_node *right;
 } rope_node;
+
+void rope_free(rope_node *node);
 
 static uint32_t rope_total_len(const rope_node *node) {
   if (node == NULL)

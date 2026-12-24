@@ -20,7 +20,8 @@ typedef struct {
   size_t b_len;
 } HbSpan;
 
-// Variants contrast score-row layouts, split scans, and recursion vs explicit stack.
+// Variants contrast score-row layouts, split scans, and recursion vs explicit
+// stack.
 void hb_nw_row_forward(const uint8_t *a, size_t n, const uint8_t *b, size_t m,
                        HbCost c, int32_t *out, int32_t *prev) {
   for (size_t j = 0; j <= m; ++j)
@@ -299,8 +300,9 @@ int32_t hb_nw_score_lcs_mode(const uint8_t *a, size_t n, const uint8_t *b,
     int32_t diag = 0;
     for (size_t j = 1; j <= m; ++j) {
       int32_t saved = row[j];
-      int32_t val =
-          (a[i - 1] == b[j - 1]) ? (diag + 1) : (saved > row[j - 1] ? saved : row[j - 1]);
+      int32_t val = (a[i - 1] == b[j - 1])
+                        ? (diag + 1)
+                        : (saved > row[j - 1] ? saved : row[j - 1]);
       row[j] = val;
       diag = saved;
     }
@@ -320,7 +322,8 @@ int main(int argc, char **argv) {
   HbCost c = {2, -1, -2};
   int32_t score_acc = 0;
   uint32_t hash_acc = 5u;
-  size_t rlen = hb_align_recursive_score(a, 16, b, 16, c, &score_acc, &hash_acc);
+  size_t rlen =
+      hb_align_recursive_score(a, 16, b, 16, c, &score_acc, &hash_acc);
   HbAlign p_al = hb_align_recursive_ptr(a, a + 16, b, b + 16, c);
   HbAlign s_al = hb_align_explicit_stack(a, 16, b, 16, c);
   int32_t single = hb_nw_row_single_buf(a, 16, b, 16, c, r0);
