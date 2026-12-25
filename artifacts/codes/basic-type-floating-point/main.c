@@ -1,4 +1,5 @@
 // @esw loop libc float char
+#include <math.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -92,6 +93,14 @@ float float_add_one_ulp(float value) {
 }
 
 /*
+ * Converts a power level in decibel-milliwatts to milliwatts, as used for
+ * radio signal strength. Returns the power in milliwatts.
+ */
+float convert_decibel_milliwatts_to_milliwatts(float decibel_milliwatts) {
+  return (float)pow(10.0, (double)decibel_milliwatts / 10.0);
+}
+
+/*
  * Runs every float bit helper over generated values. Returns an exit code
  * derived from the checksum.
  */
@@ -121,6 +130,12 @@ int main(int argc, char **argv) {
 
   checksum += (uint32_t)float_is_nan_self_compare(nan_value);
   checksum += (uint32_t)float_is_nan_bits(nan_value);
+
+  float received_decibel_milliwatts = -(float)(seed & 0x3fu);
+
+  checksum += (uint32_t)(convert_decibel_milliwatts_to_milliwatts(
+                             received_decibel_milliwatts) *
+                         1000.0f);
 
   return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

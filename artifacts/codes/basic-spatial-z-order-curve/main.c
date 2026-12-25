@@ -293,6 +293,38 @@ uint32_t morton2d_range_count(const uint32_t *codes, size_t code_count,
 }
 
 /*
+ * Returns the position of the 16-bit grid cell (x, y) along the 2D Hilbert
+ * curve. The result ranges from 0 to 2^32 - 1.
+ */
+uint32_t hilbert2d_encode_curve_index(uint16_t x, uint16_t y) {
+  const uint32_t grid_side = 65536u;
+  uint32_t curve_index = 0u;
+  uint32_t current_x = x;
+  uint32_t current_y = y;
+
+  for (uint32_t half_side = grid_side / 2u; half_side > 0u; half_side /= 2u) {
+    uint32_t quadrant_x = (current_x & half_side) != 0u ? 1u : 0u;
+    uint32_t quadrant_y = (current_y & half_side) != 0u ? 1u : 0u;
+
+    curve_index += half_side * half_side * ((3u * quadrant_x) ^ quadrant_y);
+
+    if (quadrant_y == 0u) {
+      if (quadrant_x == 1u) {
+        current_x = grid_side - 1u - current_x;
+        current_y = grid_side - 1u - current_y;
+      }
+
+      uint32_t swapped_value = current_x;
+
+      current_x = current_y;
+      current_y = swapped_value;
+    }
+  }
+
+  return curve_index;
+}
+
+/*
  * Runs every Morton encoder, decoder and helper on generated coordinates, and
  * returns an exit code derived from the checksum.
  */
@@ -349,6 +381,8 @@ int main(int argc, char **argv) {
   checksum += morton2d_common_prefix_depth(codes[6], codes[7]);
   checksum += morton2d_range_count(codes, SAMPLE_COUNT, codes[8] & 0x0fffffffu,
                                    codes[9] | 0xf0000000u);
+  checksum +=
+      hilbert2d_encode_curve_index(x_coordinates[10], y_coordinates[10]);
 
   return (int)(checksum & 0x7fu) + (argv[0][0] == 0);
 }

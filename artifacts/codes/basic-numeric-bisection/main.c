@@ -16,6 +16,9 @@
 #define RECURSIVE_DEPTH 12u
 #define UNROLLED_PAIR_COUNT 6u
 #define EXIT_CODE_MASK 0x7fu
+#define AIRTIME_PREAMBLE_SYMBOL_COUNT 8
+#define AIRTIME_MAXIMUM_PAYLOAD_BYTES 255
+#define MICROSECONDS_PER_SECOND 1000000
 
 /*
  * Evaluates the polynomial at point using Horner's rule on fixed-point
@@ -297,6 +300,50 @@ size_t bisection_array_sign_change(const int64_t *samples, size_t count) {
 }
 
 /*
+ * Bisects the payload size in bytes for the largest payload whose approximate
+ * LoRa time on air fits the budget. Assumes an explicit header, CRC on and
+ * coding rate 4/5. Returns the payload size, or -1 when none fits.
+ */
+int64_t
+bisection_largest_payload_within_airtime(int64_t spreading_factor,
+                                         int64_t bandwidth_hertz,
+                                         int64_t airtime_budget_microseconds) {
+  int64_t symbol_duration_microseconds = ((int64_t)1 << spreading_factor) *
+                                         MICROSECONDS_PER_SECOND /
+                                         bandwidth_hertz;
+  int64_t preamble_duration_microseconds =
+      ((AIRTIME_PREAMBLE_SYMBOL_COUNT * 4 + 17) *
+       symbol_duration_microseconds) /
+      4;
+  int64_t low_data_rate_optimize =
+      (spreading_factor >= 11 && bandwidth_hertz <= 125000) ? 1 : 0;
+  int64_t fitting_payload = -1;
+  int64_t unfitting_payload = AIRTIME_MAXIMUM_PAYLOAD_BYTES + 1;
+
+  while (unfitting_payload - fitting_payload > 1) {
+    int64_t middle_payload =
+        fitting_payload + (unfitting_payload - fitting_payload) / 2;
+    int64_t numerator = 8 * middle_payload - 4 * spreading_factor + 28 + 16;
+    int64_t denominator = 4 * (spreading_factor - 2 * low_data_rate_optimize);
+    int64_t coded_blocks =
+        (numerator > 0) ? (numerator + denominator - 1) / denominator : 0;
+    int64_t payload_symbol_count =
+        AIRTIME_PREAMBLE_SYMBOL_COUNT + coded_blocks * 5;
+    int64_t airtime_microseconds =
+        preamble_duration_microseconds +
+        payload_symbol_count * symbol_duration_microseconds;
+
+    if (airtime_microseconds <= airtime_budget_microseconds) {
+      fitting_payload = middle_payload;
+    } else {
+      unfitting_payload = middle_payload;
+    }
+  }
+
+  return fitting_payload;
+}
+
+/*
  * Runs every bisection variant on a polynomial derived from argc and folds the
  * results into an exit code. Returns the low bits of the combined checksum.
  */
@@ -347,6 +394,9 @@ int main(int argc, char **argv) {
       bisection_unrolled_by_two(coefficients, COEFFICIENT_COUNT, lower_bound,
                                 upper_bound, UNROLLED_PAIR_COUNT);
   checksum += (int64_t)bisection_array_sign_change(samples, SAMPLE_COUNT);
+  checksum += bisection_largest_payload_within_airtime(
+      7 + base_offset, 125000 * (1 + (base_offset & 0x1)),
+      400000 + base_offset * 100000);
 
   uint64_t combined_checksum = (uint64_t)checksum ^ (uint64_t)(argv[0][0] == 0);
 

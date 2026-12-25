@@ -13,6 +13,8 @@
 #define SQRT_SCALE 100u
 #define SOURCE_INDEX 0u
 #define TARGET_INDEX 63u
+#define BUCKET_COUNT 128
+#define QUEUE_ENTRY_CAPACITY (GRID_CELL_CAPACITY * FOUR_WAY_COUNT + 1)
 
 typedef struct Grid {
   size_t width;
@@ -1285,6 +1287,110 @@ static uint32_t astar_bidirectional_greedy(const Grid *grid,
   return best_meeting_cost;
 }
 
+/*
+ * Returns the shortest four-way path cost found with the Manhattan heuristic,
+ * using a bucket queue indexed by f-score instead of a heap. Returns UINT32_MAX
+ * if no path exists.
+ */
+uint32_t astar_bucket_queue_four_way(const Grid *grid, uint32_t source_index,
+                                     uint32_t target_index) {
+  static const int32_t direction_x[FOUR_WAY_COUNT] = {1, -1, 0, 0};
+  static const int32_t direction_y[FOUR_WAY_COUNT] = {0, 0, 1, -1};
+  uint32_t cost_so_far[GRID_CELL_CAPACITY];
+  size_t bucket_head[BUCKET_COUNT];
+  size_t entry_cell[QUEUE_ENTRY_CAPACITY];
+  size_t entry_next[QUEUE_ENTRY_CAPACITY];
+  size_t entry_count = 0;
+  size_t cell_count = grid->width * grid->height;
+  uint32_t target_x = target_index % (uint32_t)grid->width;
+  uint32_t target_y = target_index / (uint32_t)grid->width;
+  uint32_t source_x = source_index % (uint32_t)grid->width;
+  uint32_t source_y = source_index / (uint32_t)grid->width;
+
+  for (size_t index = 0; index < cell_count; ++index) {
+    cost_so_far[index] = UINT32_MAX;
+  }
+
+  for (size_t bucket = 0; bucket < BUCKET_COUNT; ++bucket) {
+    bucket_head[bucket] = SIZE_MAX;
+  }
+
+  uint32_t source_priority =
+      (source_x > target_x ? source_x - target_x : target_x - source_x) +
+      (source_y > target_y ? source_y - target_y : target_y - source_y);
+
+  cost_so_far[source_index] = 0u;
+  entry_cell[0] = source_index;
+  entry_next[0] = SIZE_MAX;
+  bucket_head[source_priority] = 0;
+  entry_count = 1;
+
+  for (uint32_t priority = 0; priority < BUCKET_COUNT; ++priority) {
+    while (bucket_head[priority] != SIZE_MAX) {
+      size_t entry = bucket_head[priority];
+
+      bucket_head[priority] = entry_next[entry];
+
+      size_t current_index = entry_cell[entry];
+      uint32_t current_cost = cost_so_far[current_index];
+      uint32_t current_x = (uint32_t)(current_index % grid->width);
+      uint32_t current_y = (uint32_t)(current_index / grid->width);
+      uint32_t current_distance =
+          (current_x > target_x ? current_x - target_x : target_x - current_x) +
+          (current_y > target_y ? current_y - target_y : target_y - current_y);
+
+      if (current_cost + current_distance != priority) {
+        continue;
+      }
+
+      if (current_index == target_index) {
+        return current_cost;
+      }
+
+      for (size_t direction = 0; direction < FOUR_WAY_COUNT; ++direction) {
+        int32_t next_x = (int32_t)current_x + direction_x[direction];
+        int32_t next_y = (int32_t)current_y + direction_y[direction];
+
+        if (next_x < 0 || next_y < 0 || (size_t)next_x >= grid->width ||
+            (size_t)next_y >= grid->height) {
+          continue;
+        }
+
+        uint32_t next_index =
+            (uint32_t)next_y * (uint32_t)grid->width + (uint32_t)next_x;
+        uint32_t next_cost = current_cost + 1u;
+
+        if (grid->blocked[next_index] || next_cost >= cost_so_far[next_index]) {
+          continue;
+        }
+
+        if (entry_count >= QUEUE_ENTRY_CAPACITY) {
+          return UINT32_MAX;
+        }
+
+        uint32_t next_distance =
+            ((uint32_t)next_x > target_x ? (uint32_t)next_x - target_x
+                                         : target_x - (uint32_t)next_x) +
+            ((uint32_t)next_y > target_y ? (uint32_t)next_y - target_y
+                                         : target_y - (uint32_t)next_y);
+        uint32_t next_priority = next_cost + next_distance;
+
+        if (next_priority >= BUCKET_COUNT) {
+          return UINT32_MAX;
+        }
+
+        cost_so_far[next_index] = next_cost;
+        entry_cell[entry_count] = next_index;
+        entry_next[entry_count] = bucket_head[next_priority];
+        bucket_head[next_priority] = entry_count;
+        entry_count += 1;
+      }
+    }
+  }
+
+  return UINT32_MAX;
+}
+
 int main(int argc, char **argv) {
   const size_t width = 8;
   const size_t height = 8;
@@ -1329,5 +1435,8 @@ int main(int argc, char **argv) {
   checksum ^=
       (uint32_t)((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1 : 0);
 
-  return (int)(checksum & 0x7fu);
+  uint32_t bucket_queue_cost =
+      astar_bucket_queue_four_way(&grid, SOURCE_INDEX, TARGET_INDEX);
+
+  return (int)((checksum ^ bucket_queue_cost) & 0x7fu);
 }

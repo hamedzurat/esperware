@@ -445,6 +445,43 @@ size_t merge_stable_keyed(const MergeItem *left, size_t left_count,
 }
 
 /*
+ * Counts the values in the sorted array that are at least low and below high,
+ * using two binary searches. Returns the count.
+ */
+size_t count_values_in_range_by_binary_search(const int32_t *sorted,
+                                              size_t count, int32_t low,
+                                              int32_t high) {
+  size_t lower = 0;
+  size_t upper = count;
+
+  while (lower < upper) {
+    size_t middle = lower + (upper - lower) / 2u;
+
+    if (sorted[middle] < low) {
+      lower = middle + 1u;
+    } else {
+      upper = middle;
+    }
+  }
+
+  size_t range_start = lower;
+
+  upper = count;
+
+  while (lower < upper) {
+    size_t middle = lower + (upper - lower) / 2u;
+
+    if (sorted[middle] < high) {
+      lower = middle + 1u;
+    } else {
+      upper = middle;
+    }
+  }
+
+  return lower - range_start;
+}
+
+/*
  * Builds two sorted inputs from the arguments, runs every merge variant, and
  * combines the results. Returns an exit code derived from the combined
  * checksum.
@@ -527,6 +564,8 @@ int main(int argc, char **argv) {
       (uint64_t)merge_stable_keyed(left_keyed, element_count, right_keyed,
                                    element_count, keyed_output) +
       keyed_output[14].value;
+  checksum += count_values_in_range_by_binary_search(output, element_count * 2u,
+                                                     seed, seed + 20);
 
   return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

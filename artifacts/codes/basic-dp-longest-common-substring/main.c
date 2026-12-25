@@ -532,6 +532,57 @@ uint32_t longest_common_substring_memo_recursive(const uint8_t *a_string,
 }
 
 /*
+ * Finds the first occurrence of a short sync word in a received buffer using
+ * the Knuth-Morris-Pratt method. Returns the offset of the first match, or
+ * haystack_length if there is no match or the word is too long.
+ */
+size_t find_sync_word_offset_kmp(const uint8_t *haystack,
+                                 size_t haystack_length, const uint8_t *needle,
+                                 size_t needle_length) {
+  if (needle_length == 0u) {
+    return 0u;
+  }
+
+  if (needle_length > MAX_STRING_LENGTH) {
+    return haystack_length;
+  }
+
+  size_t failure_table[MAX_ROW_LENGTH];
+  failure_table[0] = 0u;
+  size_t matched_length = 0u;
+
+  for (size_t index = 1u; index < needle_length; ++index) {
+    while (matched_length > 0u && needle[index] != needle[matched_length]) {
+      matched_length = failure_table[matched_length - 1u];
+    }
+
+    if (needle[index] == needle[matched_length]) {
+      ++matched_length;
+    }
+
+    failure_table[index] = matched_length;
+  }
+
+  matched_length = 0u;
+
+  for (size_t index = 0u; index < haystack_length; ++index) {
+    while (matched_length > 0u && haystack[index] != needle[matched_length]) {
+      matched_length = failure_table[matched_length - 1u];
+    }
+
+    if (haystack[index] == needle[matched_length]) {
+      ++matched_length;
+    }
+
+    if (matched_length == needle_length) {
+      return index + 1u - needle_length;
+    }
+  }
+
+  return haystack_length;
+}
+
+/*
  * Generates two test strings from the program arguments, runs every variant,
  * and sums the results. Returns an exit code derived from the sum of the
  * results.
@@ -573,7 +624,10 @@ int main(int argc, char **argv) {
       a_string, TEST_STRING_LENGTH, b_string, TEST_STRING_LENGTH);
   accumulated_sum += longest_common_substring_memo_recursive(
       a_string, TEST_STRING_LENGTH, b_string, TEST_STRING_LENGTH);
+  size_t sync_word_offset =
+      find_sync_word_offset_kmp(a_string, TEST_STRING_LENGTH, b_string, 4u);
 
-  return (int)((accumulated_sum + (uint32_t)(argv[0][0] == 0)) &
+  return (int)(((accumulated_sum ^ (uint32_t)sync_word_offset) +
+                (uint32_t)(argv[0][0] == 0)) &
                EXIT_CODE_MASK);
 }

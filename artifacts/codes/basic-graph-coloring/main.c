@@ -537,6 +537,47 @@ static uint32_t color_validate_count(const uint8_t *adjacency_matrix,
   return color_max_used(colors, node_count);
 }
 
+/*
+ * Colors the nodes in index order, giving each node the free color that the
+ * fewest earlier nodes use. Returns the number of colors used.
+ */
+uint32_t color_least_used_greedy(const uint8_t *adjacency_matrix,
+                                 size_t node_count, uint32_t *out_colors) {
+  uint32_t usage_counts[COLOR_LIMIT] = {0};
+
+  for (size_t i = 0u; i < node_count; i++) {
+    out_colors[i] = UINT32_MAX;
+  }
+
+  for (size_t node = 0u; node < node_count; node++) {
+    uint32_t forbidden_colors = 0u;
+
+    for (size_t neighbor = 0u; neighbor < node_count; neighbor++) {
+      if (adjacency_matrix[node * node_count + neighbor] != 0u &&
+          out_colors[neighbor] < COLOR_LIMIT) {
+        forbidden_colors |= (1u << out_colors[neighbor]);
+      }
+    }
+
+    uint32_t chosen_color = COLOR_LIMIT;
+    for (uint32_t color = 0u; color < COLOR_LIMIT; color++) {
+      bool is_forbidden = ((forbidden_colors >> color) & 0x1u) != 0u;
+
+      if (!is_forbidden && (chosen_color == COLOR_LIMIT ||
+                            usage_counts[color] < usage_counts[chosen_color])) {
+        chosen_color = color;
+      }
+    }
+
+    out_colors[node] = chosen_color;
+    if (chosen_color < COLOR_LIMIT) {
+      usage_counts[chosen_color]++;
+    }
+  }
+
+  return color_max_used(out_colors, node_count);
+}
+
 int main(int argc, char **argv) {
   const size_t node_count = DEMO_NODE_COUNT;
   uint32_t seed = (uint32_t)argc;
@@ -622,5 +663,9 @@ int main(int argc, char **argv) {
       (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
                                                                        : 0u;
 
-  return (int)(accumulator & EXIT_CODE_MASK);
+  uint32_t least_used_colors[MAX_NODE_COUNT];
+  uint32_t least_used_color_count =
+      color_least_used_greedy(adjacency_matrix, node_count, least_used_colors);
+
+  return (int)((accumulator ^ least_used_color_count) & EXIT_CODE_MASK);
 }

@@ -333,6 +333,31 @@ uint32_t stretch_contrast(const uint8_t *source, uint8_t *destination,
 }
 
 /*
+ * Returns the smallest intensity whose cumulative count reaches the given whole
+ * percent of the total, found by binary search over the CDF. The percent is
+ * expected to be from 0 to 100.
+ */
+uint32_t find_intensity_at_percentile(const uint32_t cdf[BIN_COUNT],
+                                      uint32_t percent) {
+  uint64_t target_count = ((uint64_t)cdf[BIN_COUNT - 1] * percent + 99u) / 100u;
+  size_t low_intensity = 0;
+  size_t high_intensity = BIN_COUNT - 1u;
+
+  while (low_intensity < high_intensity) {
+    size_t middle_intensity =
+        low_intensity + (high_intensity - low_intensity) / 2u;
+
+    if (cdf[middle_intensity] >= target_count) {
+      high_intensity = middle_intensity;
+    } else {
+      low_intensity = middle_intensity + 1u;
+    }
+  }
+
+  return (uint32_t)low_intensity;
+}
+
+/*
  * Runs every histogram and equalization function on the same generated image
  * and returns an exit code.
  */
@@ -374,5 +399,8 @@ int main(int argc, char **argv) {
                                   IMAGE_HEIGHT, TILE_SIZE, TILE_SIZE);
   sum += stretch_contrast(source, destination, PIXEL_COUNT);
 
-  return (int)(sum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint32_t clip_percentile_intensity = find_intensity_at_percentile(cdf, 98u);
+
+  return (int)((sum ^ clip_percentile_intensity) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

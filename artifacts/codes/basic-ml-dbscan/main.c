@@ -424,6 +424,60 @@ size_t dbscan_union_find(const uint64_t *adjacency_bitsets, size_t count,
 }
 
 /*
+ * Finds the cluster with the most points and writes the integer center of those
+ * points to center. Ties go to the lower cluster id. Returns the winning
+ * cluster id, or 0 when no point belongs to a cluster; point_count must not
+ * exceed POINT_COUNT.
+ */
+int8_t find_densest_cluster_center(const struct Point2D *points,
+                                   const int8_t *labels, size_t point_count,
+                                   struct Point2D *center) {
+  size_t member_counts[POINT_COUNT + 1] = {0};
+  int64_t sum_x[POINT_COUNT + 1] = {0};
+  int64_t sum_y[POINT_COUNT + 1] = {0};
+
+  center->x = 0;
+  center->y = 0;
+
+  if (point_count > POINT_COUNT) {
+    return 0;
+  }
+
+  for (size_t i = 0; i < point_count; ++i) {
+    // Label 0 marks noise, and labels above POINT_COUNT cannot be indexed.
+    if (labels[i] <= 0 || labels[i] > POINT_COUNT) {
+      continue;
+    }
+
+    size_t cluster_index = (size_t)labels[i];
+
+    ++member_counts[cluster_index];
+    sum_x[cluster_index] += points[i].x;
+    sum_y[cluster_index] += points[i].y;
+  }
+
+  size_t best_cluster_index = 0;
+  size_t best_member_count = 0;
+
+  for (size_t cluster_index = 1; cluster_index <= POINT_COUNT;
+       ++cluster_index) {
+    if (member_counts[cluster_index] > best_member_count) {
+      best_member_count = member_counts[cluster_index];
+      best_cluster_index = cluster_index;
+    }
+  }
+
+  if (best_member_count == 0) {
+    return 0;
+  }
+
+  center->x = (int32_t)(sum_x[best_cluster_index] / (int64_t)best_member_count);
+  center->y = (int32_t)(sum_y[best_cluster_index] / (int64_t)best_member_count);
+
+  return (int8_t)best_cluster_index;
+}
+
+/*
  * Runs every DBSCAN variant on the same generated points and folds the results
  * into an exit code. Returns an exit code from 0 to 128, with 1 added when
  * argv[0] starts with a zero byte.
@@ -528,6 +582,13 @@ int main(int argc, char **argv) {
              (uint32_t)(uint8_t)labels_bitset[i] +
              (uint32_t)(uint8_t)labels_union_find[i];
   }
+
+  struct Point2D densest_center;
+  int8_t densest_cluster_id = find_densest_cluster_center(
+      points, labels_union_find, POINT_COUNT, &densest_center);
+
+  digest = digest * DIGEST_MULTIPLIER + (uint32_t)densest_cluster_id +
+           (uint32_t)densest_center.x + (uint32_t)densest_center.y;
 
   return (int)(digest & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

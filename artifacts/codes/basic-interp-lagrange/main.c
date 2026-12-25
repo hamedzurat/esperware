@@ -432,6 +432,45 @@ int64_t lagrange_eval_unrolled_deg3(const int64_t *x_values,
 }
 
 /*
+ * Evaluates the interpolating polynomial at x with Newton's divided
+ * differences, which suits adding one node at a time. Returns 0 if two x values
+ * are equal.
+ */
+int64_t lagrange_eval_newton_divided_difference(const int64_t *x_values,
+                                                const int64_t *y_values,
+                                                size_t point_count, int64_t x) {
+  int64_t coefficients[MAX_NODE_COUNT];
+
+  if (point_count == 0u || point_count > MAX_NODE_COUNT) {
+    return 0;
+  }
+
+  for (size_t i = 0; i < point_count; ++i) {
+    coefficients[i] = y_values[i] * LAGRANGE_SCALE;
+  }
+
+  for (size_t level = 1; level < point_count; ++level) {
+    for (size_t i = point_count - 1u; i >= level; --i) {
+      int64_t span = x_values[i] - x_values[i - level];
+
+      if (span == 0) {
+        return 0;
+      }
+
+      coefficients[i] = (coefficients[i] - coefficients[i - 1u]) / span;
+    }
+  }
+
+  int64_t polynomial = coefficients[point_count - 1u];
+
+  for (size_t k = point_count - 1u; k > 0u; --k) {
+    polynomial = polynomial * (x - x_values[k - 1u]) + coefficients[k - 1u];
+  }
+
+  return polynomial / LAGRANGE_SCALE;
+}
+
+/*
  * Runs every Lagrange variant on generated nodes and values.
  * Returns an exit code derived from the accumulated results.
  */
@@ -478,8 +517,13 @@ int main(int argc, char **argv) {
   accumulated_value += lagrange_eval_unrolled_deg2(x_values, y_values, query_x);
   accumulated_value += lagrange_eval_unrolled_deg3(x_values, y_values, query_x);
 
+  int64_t newton_divided_difference_value =
+      lagrange_eval_newton_divided_difference(x_values, y_values, POINT_COUNT,
+                                              query_x);
+
   uint64_t mixed_value =
       (uint64_t)accumulated_value ^ (uint64_t)(argv[0][0] == 0);
 
-  return (int)(mixed_value & EXIT_CODE_MASK);
+  return (int)((mixed_value ^ (uint64_t)newton_divided_difference_value) &
+               EXIT_CODE_MASK);
 }

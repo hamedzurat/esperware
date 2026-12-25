@@ -1,4 +1,4 @@
-// @esw loop switch signed array char struct
+// @esw loop switch signed array float char struct
 #include <stddef.h>
 #include <stdint.h>
 
@@ -321,6 +321,49 @@ uint64_t absolute_twice_area_branchless(const Point2i *points,
 }
 
 /*
+ * Computes the area centroid of a simple polygon, truncated to integer
+ * coordinates. Returns the centroid, or the first point if the polygon has zero
+ * area or the centroid overflows int32_t.
+ */
+Point2i polygon_centroid(const Point2i *points, size_t point_count) {
+  Point2i centroid = {0, 0};
+  double twice_area = 0.0;
+  double weighted_x = 0.0;
+  double weighted_y = 0.0;
+
+  if (point_count == 0) {
+    return centroid;
+  }
+
+  for (size_t i = 0; i < point_count; ++i) {
+    size_t next_index = (i + 1) % point_count;
+    double cross = (double)points[i].x * (double)points[next_index].y -
+                   (double)points[next_index].x * (double)points[i].y;
+
+    twice_area += cross;
+    weighted_x += ((double)points[i].x + (double)points[next_index].x) * cross;
+    weighted_y += ((double)points[i].y + (double)points[next_index].y) * cross;
+  }
+
+  if (twice_area == 0.0) {
+    return points[0];
+  }
+
+  double centroid_x = weighted_x / (3.0 * twice_area);
+  double centroid_y = weighted_y / (3.0 * twice_area);
+
+  if (!(centroid_x >= -2147483648.0 && centroid_x <= 2147483647.0) ||
+      !(centroid_y >= -2147483648.0 && centroid_y <= 2147483647.0)) {
+    return points[0];
+  }
+
+  centroid.x = (int32_t)centroid_x;
+  centroid.y = (int32_t)centroid_y;
+
+  return centroid;
+}
+
+/*
  * Generates a square of points from the arguments, runs every area function,
  * and folds the results. Returns an exit code derived from the accumulated
  * results.
@@ -388,5 +431,10 @@ int main(int argc, char **argv) {
   accumulator += (uint64_t)signed_twice_area_split_terms(points, POINT_COUNT);
   accumulator += absolute_twice_area_branchless(points, POINT_COUNT);
 
-  return (int)(accumulator & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  Point2i coverage_center = polygon_centroid(points, POINT_COUNT);
+
+  return (int)((accumulator ^ (uint64_t)(uint32_t)coverage_center.x ^
+                (uint64_t)(uint32_t)coverage_center.y) &
+               EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

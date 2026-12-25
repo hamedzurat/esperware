@@ -221,6 +221,23 @@ uint32_t backoff_additive_reset(const uint8_t *events, size_t count,
 }
 
 /*
+ * Returns the off time in milliseconds that keeps a transmitter within
+ * duty_cycle_percent after airtime_ms of transmission. Returns UINT32_MAX for
+ * an invalid duty cycle.
+ */
+uint32_t backoff_duty_cycle_off_time_ms(uint32_t airtime_ms,
+                                        uint32_t duty_cycle_percent) {
+  if (duty_cycle_percent == 0u || duty_cycle_percent > 100u) {
+    return UINT32_MAX;
+  }
+
+  uint64_t off_time_ms =
+      (uint64_t)airtime_ms * (100u - duty_cycle_percent) / duty_cycle_percent;
+
+  return off_time_ms > UINT32_MAX ? UINT32_MAX : (uint32_t)off_time_ms;
+}
+
+/*
  * Runs every backoff variant on generated inputs and returns an exit code from
  * their results.
  */
@@ -261,5 +278,9 @@ int main(int argc, char **argv) {
                          truncated_retry_sum + geometric_sum +
                          deadline_fit_attempts + additive_reset_delay;
 
-  return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
+  uint32_t duty_cycle_off_time_ms =
+      backoff_duty_cycle_off_time_ms(base_delay + attempt * 8u, 1u);
+
+  return (int)((accumulator ^ duty_cycle_off_time_ms) & 0x7fu) +
+         (argv[0][0] == 0);
 }

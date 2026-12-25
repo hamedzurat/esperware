@@ -274,6 +274,68 @@ adjacency_pool_to_undirected_count(const struct adjacency_pool *pool,
 }
 
 /*
+ * Computes the shortest weighted distance from source_node to every node with a
+ * linear-scan Dijkstra search, writing UINT32_MAX for unreachable nodes.
+ * Returns the number of reachable nodes, including the source.
+ */
+uint32_t adjacency_list_shortest_distances(struct adjacency_node *const *heads,
+                                           uint32_t node_count,
+                                           uint32_t source_node,
+                                           uint32_t *distances) {
+  uint8_t is_settled[ADJACENCY_MAX_NODES];
+  uint32_t reachable_count = 0u;
+
+  if (node_count > ADJACENCY_MAX_NODES || source_node >= node_count) {
+    return 0u;
+  }
+
+  for (uint32_t node_index = 0u; node_index < node_count; ++node_index) {
+    distances[node_index] = ADJACENCY_NIL;
+    is_settled[node_index] = 0u;
+  }
+
+  distances[source_node] = 0u;
+
+  for (uint32_t round_index = 0u; round_index < node_count; ++round_index) {
+    uint32_t closest_node = node_count;
+
+    for (uint32_t node_index = 0u; node_index < node_count; ++node_index) {
+      if (is_settled[node_index] == 0u &&
+          distances[node_index] != ADJACENCY_NIL &&
+          (closest_node == node_count ||
+           distances[node_index] < distances[closest_node])) {
+        closest_node = node_index;
+      }
+    }
+
+    if (closest_node == node_count) {
+      break;
+    }
+
+    is_settled[closest_node] = 1u;
+    ++reachable_count;
+
+    for (const struct adjacency_node *edge = heads[closest_node]; edge != NULL;
+         edge = edge->next_node) {
+      uint32_t candidate_distance;
+
+      if (edge->target_node >= node_count ||
+          edge->weight > ADJACENCY_NIL - distances[closest_node]) {
+        continue;
+      }
+
+      candidate_distance = distances[closest_node] + edge->weight;
+
+      if (candidate_distance < distances[edge->target_node]) {
+        distances[edge->target_node] = candidate_distance;
+      }
+    }
+  }
+
+  return reachable_count;
+}
+
+/*
  * Builds both a linked-node adjacency list and a pool-backed adjacency list,
  * runs every query, and folds the results into an exit code. Returns the
  * checksum masked to 7 bits, plus 1 if the first argument byte is zero.
@@ -316,6 +378,11 @@ int main(int argc, char **argv) {
   checksum += adjacency_pool_weight_sum(&pool, start_node);
   checksum += adjacency_pool_in_degrees(&pool, node_count, in_degrees);
   checksum += adjacency_pool_to_undirected_count(&pool, node_count);
+  uint32_t shortest_distances[ADJACENCY_MAX_NODES];
+
+  checksum += adjacency_list_shortest_distances(heads, node_count, start_node,
+                                                shortest_distances);
+  checksum += shortest_distances[end_node];
   checksum += adjacency_list_free(heads, node_count);
 
   return (int)(checksum & 0x7fu) + (argv[0][0] == 0);

@@ -220,6 +220,42 @@ uint64_t sum_key_range(const struct skip_list *list, uint32_t low,
 }
 
 /*
+ * Removes every key from low, inclusive, up to high, exclusive, and frees its
+ * node. Returns the number of nodes removed.
+ */
+size_t erase_key_range(struct skip_list *list, uint32_t low, uint32_t high) {
+  size_t removed_count = 0;
+
+  for (size_t level = SKIP_MAX_LEVEL - 1u; level > 0; --level) {
+    struct skip_node **links = &list->head[level];
+
+    while (*links != NULL && (*links)->key < high) {
+      if ((*links)->key >= low) {
+        *links = (*links)->next[level];
+      } else {
+        links = &(*links)->next[level];
+      }
+    }
+  }
+
+  struct skip_node **bottom_links = &list->head[0];
+
+  while (*bottom_links != NULL && (*bottom_links)->key < high) {
+    if ((*bottom_links)->key >= low) {
+      struct skip_node *victim = *bottom_links;
+
+      *bottom_links = victim->next[0];
+      free(victim);
+      ++removed_count;
+    } else {
+      bottom_links = &(*bottom_links)->next[0];
+    }
+  }
+
+  return removed_count;
+}
+
+/*
  * Frees every node and clears all head links.
  * Returns nothing.
  */
@@ -282,6 +318,7 @@ int main(int argc, char **argv) {
   uint32_t high_key = 50u + seed % 47u;
 
   score += sum_key_range(&list, low_key, high_key);
+  score += erase_key_range(&list, seed % 13u, 40u + seed % 29u);
   destroy_skip_list(&list);
   return (int)(score & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

@@ -19,6 +19,7 @@
 #define LCG_MULTIPLIER 1103515245u
 #define LCG_INCREMENT 12345u
 #define EXIT_CODE_MASK 0x7fu
+#define RUN_THRESHOLD 0
 
 struct DivideConquerSegment {
   int64_t total;
@@ -576,6 +577,30 @@ int64_t kadane_divide_conquer_monoid(const int32_t *values, size_t count) {
 }
 
 /*
+ * Returns the length of the longest run of consecutive values above threshold.
+ * Returns 0 when no value is above threshold.
+ */
+size_t longest_run_above_threshold(const int32_t *values, size_t count,
+                                   int32_t threshold) {
+  size_t longest_run = 0;
+  size_t current_run = 0;
+
+  for (size_t i = 0; i < count; ++i) {
+    if (values[i] > threshold) {
+      ++current_run;
+
+      if (current_run > longest_run) {
+        longest_run = current_run;
+      }
+    } else {
+      current_run = 0;
+    }
+  }
+
+  return longest_run;
+}
+
+/*
  * Runs every Kadane variant on the same generated values.
  * Returns an exit code derived from the accumulated results and the first
  * argument byte.
@@ -617,6 +642,8 @@ int main(int argc, char **argv) {
   accumulator += kadane_pointer_walk_non_empty(values, VALUE_COUNT);
   accumulator += kadane_max_product(small_factors, SMALL_FACTOR_COUNT);
   accumulator += kadane_divide_conquer_monoid(values, VALUE_COUNT);
+  accumulator +=
+      (int64_t)longest_run_above_threshold(values, VALUE_COUNT, RUN_THRESHOLD);
 
   uint64_t exit_value = (uint64_t)accumulator + (uint64_t)(argv[0][0] == 0);
 

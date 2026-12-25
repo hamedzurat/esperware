@@ -74,6 +74,20 @@ uint64_t swap_overlaid_halves(uint64_t word) {
 }
 
 /*
+ * Checks whether a float holds a finite value, meaning its exponent bits are
+ * not all ones. Returns 1 if the value is finite, otherwise 0.
+ */
+uint32_t is_float_value_finite(float value) {
+  union {
+    float float_value;
+    uint32_t bit_pattern;
+  } view;
+
+  view.float_value = value;
+  return (view.bit_pattern & 0x7f800000u) != 0x7f800000u;
+}
+
+/*
  * Reads the payload of a tagged value as an unsigned integer, chosen by its
  * tag. Returns 0 for an unknown tag.
  */
@@ -126,6 +140,7 @@ int main(int argc, char **argv) {
   result += sum_overlaid_bytes(seed * 0x01030507u);
   uint64_t swapped = swap_overlaid_halves(((uint64_t)seed << 32) | result);
   result = (uint32_t)(swapped >> 32) + (uint32_t)swapped;
+  result += is_float_value_finite((float)seed * 0.5f);
 
   return (int)(result & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

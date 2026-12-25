@@ -59,6 +59,50 @@ void binary_heap_push(BinaryHeap *heap, int32_t value) {
 }
 
 /*
+ * Removes the value at index from the min-heap and writes it to out_value.
+ * Returns 1 if a value was removed, or 0 if index is out of range.
+ */
+int binary_heap_remove_at_index(BinaryHeap *heap, uint32_t index,
+                                int32_t *out_value) {
+  if (index >= heap->element_count) {
+    return 0;
+  }
+
+  *out_value = heap->elements[index];
+  heap->element_count -= 1u;
+
+  if (index == heap->element_count) {
+    return 1;
+  }
+
+  int32_t moved_value = heap->elements[heap->element_count];
+
+  heap->elements[index] = moved_value;
+  binary_heap_sift_down(heap, index);
+
+  // Sifting down left the moved value in place, so it may be smaller than its
+  // parent.
+  if (heap->elements[index] == moved_value) {
+    uint32_t current_index = index;
+
+    while (current_index > 0u) {
+      uint32_t parent_index = (current_index - 1u) / 2u;
+
+      if (heap->elements[parent_index] <= moved_value) {
+        break;
+      }
+
+      heap->elements[current_index] = heap->elements[parent_index];
+      current_index = parent_index;
+    }
+
+    heap->elements[current_index] = moved_value;
+  }
+
+  return 1;
+}
+
+/*
  * Removes and returns the smallest value in the min-heap.
  * Returns 0 when the heap is empty.
  */
@@ -140,6 +184,16 @@ int main(int argc, char **argv) {
   }
 
   uint32_t combined_result = (uint32_t)popped_sum + (uint32_t)is_valid;
+
+  BinaryHeap removal_heap = {{0}, 0u};
+  int32_t removed_value = 0;
+
+  binary_heap_build_floyd(&removal_heap, values, HEAP_CAPACITY);
+
+  int is_removed = binary_heap_remove_at_index(
+      &removal_heap, seed % HEAP_CAPACITY, &removed_value);
+
+  combined_result ^= (uint32_t)removed_value ^ (uint32_t)is_removed;
 
   return (int)(combined_result & 0x7fu) + (argv[0][0] == 0);
 }

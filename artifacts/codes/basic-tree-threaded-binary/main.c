@@ -188,6 +188,36 @@ int contains_key(const ThreadedNode *node, int32_t key) {
 }
 
 /*
+ * Stores the smallest key greater than query_key in next_key.
+ * Returns 1 if such a key exists, otherwise 0.
+ */
+int find_next_key_greater_than(const ThreadedNode *node, int32_t query_key,
+                               int32_t *next_key) {
+  int has_candidate = 0;
+
+  while (node != NULL) {
+    if (node->key > query_key) {
+      *next_key = node->key;
+      has_candidate = 1;
+
+      if (node->is_left_thread) {
+        break;
+      }
+
+      node = node->left;
+    } else {
+      if (node->is_right_thread) {
+        break;
+      }
+
+      node = node->right;
+    }
+  }
+
+  return has_candidate;
+}
+
+/*
  * Frees every node reachable through real child links, skipping thread links.
  */
 void free_tree(ThreadedNode *node) {
@@ -234,7 +264,12 @@ int main(int argc, char **argv) {
   }
 
   uint64_t result = forward_sum + reverse_sum + (uint64_t)hit_count;
+  int32_t query_key = (int32_t)((seed * 3u) % KEY_MODULUS);
+  int32_t next_key = 0;
+  int has_next_key = find_next_key_greater_than(root, query_key, &next_key);
 
   free_tree(root);
-  return (int)(result & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  return (int)((result + (uint64_t)next_key + (uint64_t)has_next_key) &
+               EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

@@ -575,6 +575,45 @@ size_t tokenize_with_lookup_table(const uint8_t *source, size_t source_size,
 }
 
 /*
+ * Decodes pairs of hexadecimal digits into bytes, such as a LoRa payload
+ * string. Returns the number of bytes written, or 0 if the length is odd or a
+ * character is not a hex digit. On error, output_bytes may be partly written.
+ */
+size_t decode_hexadecimal_bytes(const uint8_t *source, size_t source_size,
+                                uint8_t *output_bytes, size_t output_capacity) {
+  size_t byte_count = source_size / 2u;
+
+  if (source_size % 2u != 0u || byte_count > output_capacity) {
+    return 0;
+  }
+
+  for (size_t byte_index = 0; byte_index < byte_count; ++byte_index) {
+    uint8_t decoded_byte = 0;
+
+    for (size_t nibble_index = 0; nibble_index < 2u; ++nibble_index) {
+      uint8_t character = source[2u * byte_index + nibble_index];
+      uint8_t digit_value = 0;
+
+      if (character >= '0' && character <= '9') {
+        digit_value = (uint8_t)(character - '0');
+      } else if (character >= 'a' && character <= 'f') {
+        digit_value = (uint8_t)(character - 'a' + 10u);
+      } else if (character >= 'A' && character <= 'F') {
+        digit_value = (uint8_t)(character - 'A' + 10u);
+      } else {
+        return 0;
+      }
+
+      decoded_byte = (uint8_t)((decoded_byte << 4) | digit_value);
+    }
+
+    output_bytes[byte_index] = decoded_byte;
+  }
+
+  return byte_count;
+}
+
+/*
  * Runs both tokenizers on the same generated source and builds an exit code
  * from their output. Returns a value from 0 to 128, with 1 added if argv[0] is
  * an empty string.
@@ -609,6 +648,17 @@ int main(int argc, char **argv) {
   }
 
   accumulator += classify_with_lookup_table(source[argc & 0x3f], lookup_table);
+
+  const uint8_t hex_digits[] = "0123456789ABCDEF";
+  uint8_t hex_text[16];
+  uint8_t payload_bytes[8];
+
+  for (size_t i = 0; i < sizeof(hex_text); ++i) {
+    hex_text[i] = hex_digits[(accumulator + i) & 0xfu];
+  }
+
+  accumulator += decode_hexadecimal_bytes(hex_text, sizeof(hex_text),
+                                          payload_bytes, sizeof(payload_bytes));
 
   struct LexicalToken switch_tokens[TOKEN_CAPACITY];
   struct LexicalToken table_tokens[TOKEN_CAPACITY];

@@ -915,6 +915,71 @@ size_t count_distinct_values_in_k_way_merge(const int32_t *runs,
 }
 
 /*
+ * Finds the value at the 1-based rank across all sorted runs, by binary
+ * searching the value range and counting values at or below each probe. Writes
+ * the value to selected_value. Returns 1 on success, or 0 if the rank is zero
+ * or larger than the total count.
+ */
+int select_rank_across_sorted_runs(const int32_t *runs, const size_t *offsets,
+                                   const size_t *lengths, size_t run_count,
+                                   size_t rank, int32_t *selected_value) {
+  size_t total_count = 0;
+  int64_t low = INT32_MAX;
+  int64_t high = INT32_MIN;
+
+  for (size_t run_index = 0; run_index < run_count; ++run_index) {
+    if (lengths[run_index] == 0) {
+      continue;
+    }
+
+    total_count += lengths[run_index];
+
+    if (runs[offsets[run_index]] < low) {
+      low = runs[offsets[run_index]];
+    }
+
+    if (runs[offsets[run_index] + lengths[run_index] - 1u] > high) {
+      high = runs[offsets[run_index] + lengths[run_index] - 1u];
+    }
+  }
+
+  if (rank == 0 || rank > total_count) {
+    return 0;
+  }
+
+  while (low < high) {
+    int64_t middle = low + (high - low) / 2;
+    size_t at_or_below = 0;
+
+    for (size_t run_index = 0; run_index < run_count; ++run_index) {
+      size_t left = 0;
+      size_t right = lengths[run_index];
+
+      while (left < right) {
+        size_t probe = left + (right - left) / 2u;
+
+        if (runs[offsets[run_index] + probe] <= middle) {
+          left = probe + 1u;
+        } else {
+          right = probe;
+        }
+      }
+
+      at_or_below += left;
+    }
+
+    if (at_or_below >= rank) {
+      high = middle;
+    } else {
+      low = middle + 1;
+    }
+  }
+
+  *selected_value = (int32_t)low;
+  return 1;
+}
+
+/*
  * Builds six sorted runs from the arguments, runs every merge variant, and
  * combines the results. Returns an exit code derived from the combined
  * checksum.
@@ -981,6 +1046,14 @@ int main(int argc, char **argv) {
               (uint32_t)output[3];
   checksum += (uint64_t)count_distinct_values_in_k_way_merge(
       runs, offsets, lengths, run_count);
+
+  int32_t selected_value = 0;
+
+  if (select_rank_across_sorted_runs(runs, offsets, lengths, run_count,
+                                     1u + (unsigned)seed % TOTAL_VALUE_COUNT,
+                                     &selected_value)) {
+    checksum += (uint32_t)selected_value;
+  }
 
   return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

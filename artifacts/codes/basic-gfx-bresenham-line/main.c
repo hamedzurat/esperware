@@ -545,6 +545,63 @@ uint32_t bresenham_checksum_only(int32_t start_x, int32_t start_y,
 }
 
 /*
+ * Checks whether a radio line between two antennas clears the terrain cells it
+ * crosses. Returns 1 if no cell rises above the straight sight line, or 0 if a
+ * cell blocks it or leaves the grid.
+ */
+int bresenham_terrain_line_of_sight(const int32_t *terrain_heights,
+                                    size_t grid_width, size_t grid_height,
+                                    int32_t start_x, int32_t start_y,
+                                    int32_t end_x, int32_t end_y,
+                                    int32_t start_height, int32_t end_height) {
+  int32_t delta_x = absolute_int32(end_x - start_x);
+  int32_t delta_y = absolute_int32(end_y - start_y);
+  int32_t step_x = start_x < end_x ? 1 : -1;
+  int32_t step_y = start_y < end_y ? 1 : -1;
+  int32_t error_term = delta_x - delta_y;
+  int32_t total_steps = delta_x > delta_y ? delta_x : delta_y;
+  int64_t scale = total_steps > 0 ? total_steps : 1;
+  int32_t step_index = 0;
+
+  for (;;) {
+    if (start_x < 0 || start_y < 0 || (size_t)start_x >= grid_width ||
+        (size_t)start_y >= grid_height) {
+      return 0;
+    }
+
+    int64_t terrain_scaled =
+        (int64_t)
+            terrain_heights[(size_t)start_y * grid_width + (size_t)start_x] *
+        scale;
+    int64_t sight_scaled =
+        (int64_t)start_height * scale +
+        ((int64_t)end_height - (int64_t)start_height) * step_index;
+
+    if (terrain_scaled > sight_scaled) {
+      return 0;
+    }
+
+    if (start_x == end_x && start_y == end_y) {
+      return 1;
+    }
+
+    int32_t doubled_error = 2 * error_term;
+
+    if (doubled_error > -delta_y) {
+      error_term -= delta_y;
+      start_x += step_x;
+    }
+
+    if (doubled_error < delta_x) {
+      error_term += delta_x;
+      start_y += step_y;
+    }
+
+    step_index += 1;
+  }
+}
+
+/*
  * Runs every line variant on a shared grid and folds the results into a
  * checksum. Returns an exit code derived from the checksum and the
  * argument-dependent start.
@@ -598,5 +655,16 @@ int main(int argc, char **argv) {
     checksum += grid[i];
   }
 
-  return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  int32_t terrain_heights[GRID_WIDTH * GRID_HEIGHT];
+
+  for (size_t i = 0; i < GRID_WIDTH * GRID_HEIGHT; ++i) {
+    terrain_heights[i] = (int32_t)(i % 7);
+  }
+
+  int terrain_line_is_clear =
+      bresenham_terrain_line_of_sight(terrain_heights, GRID_WIDTH, GRID_HEIGHT,
+                                      start_x, start_y, end_x, end_y, 4, 4);
+
+  return (int)((checksum ^ (uint32_t)terrain_line_is_clear) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

@@ -592,6 +592,40 @@ johnson_diameter_eccentricity(const SignedCompressedSparseRow *graph,
 }
 
 /*
+ * Costs a hop path by reweighting each hop with the potentials, then restoring
+ * the true cost from the endpoints. Returns INFINITE_DISTANCE if a hop has no
+ * edge, otherwise the true cost of the path.
+ */
+int64_t johnson_path_true_cost(size_t vertex_count,
+                               const int64_t *weight_matrix,
+                               const int64_t *potentials,
+                               const uint32_t *path_vertices,
+                               size_t path_length) {
+  if (path_length == 0) {
+    return 0;
+  }
+
+  int64_t reweighted_cost = 0;
+
+  for (size_t hop_index = 0; hop_index + 1 < path_length; ++hop_index) {
+    size_t from_vertex = path_vertices[hop_index];
+    size_t to_vertex = path_vertices[hop_index + 1];
+    int64_t hop_weight = weight_matrix[from_vertex * vertex_count + to_vertex];
+
+    if (hop_weight >= INFINITE_DISTANCE) {
+      return INFINITE_DISTANCE;
+    }
+
+    reweighted_cost +=
+        hop_weight + potentials[from_vertex] - potentials[to_vertex];
+  }
+
+  // The potentials telescope along the path, leaving only the endpoint terms.
+  return reweighted_cost - potentials[path_vertices[0]] +
+         potentials[path_vertices[path_length - 1]];
+}
+
+/*
  * Builds a fixed weighted graph, runs every Johnson variant on it, and returns
  * an exit code from the results.
  */
@@ -672,5 +706,10 @@ int main(int argc, char **argv) {
   checksum ^=
       (uint64_t)((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1 : 0);
 
-  return (int)(checksum & 0x7fu);
+  uint32_t sample_path[4] = {0u, 1u, 2u, 3u};
+  int64_t path_true_cost = johnson_path_true_cost(
+      vertex_count, weight_matrix, potentials, sample_path,
+      sizeof(sample_path) / sizeof(sample_path[0]));
+
+  return (int)((checksum ^ (uint64_t)path_true_cost) & 0x7fu);
 }

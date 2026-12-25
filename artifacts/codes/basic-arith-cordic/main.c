@@ -1,4 +1,4 @@
-// @esw loop signed array char struct bits
+// @esw loop switch signed array char struct bits
 #include <stddef.h>
 #include <stdint.h>
 
@@ -341,6 +341,79 @@ int32_t rotate_vectors_with_cordic_batch(const Vec2Q16 *points, size_t count,
 }
 
 /*
+ * Removes a frequency offset from count I/Q samples, where sample i is turned
+ * back by a phase of start_phase_q16 + i * step_phase_q16. Writes the corrected
+ * samples to output_samples and returns a checksum of them. The phase is
+ * wrapped to [-pi, pi] in Q32 and reduced by quadrant, so CORDIC only sees
+ * angles within its convergence range.
+ */
+uint32_t derotate_iq_samples_with_frequency_ramp(const Vec2Q16 *input_samples,
+                                                 Vec2Q16 *output_samples,
+                                                 size_t count,
+                                                 int32_t start_phase_q16,
+                                                 int32_t step_phase_q16) {
+  const int64_t full_turn_q32 = 26986075409;
+  const int64_t half_turn_q32 = full_turn_q32 / 2;
+  const int64_t quarter_turn_q32 = full_turn_q32 / 4;
+  const int64_t eighth_turn_q32 = full_turn_q32 / 8;
+  const int64_t gain_inverse_q16 = 39797;
+  int64_t phase_q32 = (int64_t)start_phase_q16 * 65536;
+  uint32_t checksum = 0u;
+
+  for (size_t i = 0u; i < count; ++i) {
+    int64_t wrapped_phase = phase_q32 % full_turn_q32;
+
+    if (wrapped_phase > half_turn_q32) {
+      wrapped_phase -= full_turn_q32;
+    } else if (wrapped_phase < -half_turn_q32) {
+      wrapped_phase += full_turn_q32;
+    }
+
+    int64_t angle_q32 = -wrapped_phase;
+    int64_t quadrant =
+        angle_q32 >= 0 ? (angle_q32 + eighth_turn_q32) / quarter_turn_q32
+                       : -((-angle_q32 + eighth_turn_q32) / quarter_turn_q32);
+    int64_t residual_q32 = angle_q32 - quadrant * quarter_turn_q32;
+    int64_t residual_q16 = residual_q32 / 65536;
+    int32_t x = input_samples[i].x;
+    int32_t y = input_samples[i].y;
+    int32_t quadrant_x = x;
+    int32_t quadrant_y = y;
+
+    switch (quadrant) {
+    case 1:
+      quadrant_x = (int32_t)(0u - (uint32_t)y);
+      quadrant_y = x;
+      break;
+    case -1:
+      quadrant_x = y;
+      quadrant_y = (int32_t)(0u - (uint32_t)x);
+      break;
+    case 2:
+    case -2:
+      quadrant_x = (int32_t)(0u - (uint32_t)x);
+      quadrant_y = (int32_t)(0u - (uint32_t)y);
+      break;
+    default:
+      break;
+    }
+
+    Vec2Q16 rotated = rotate_vector_with_cordic_branchless(
+        quadrant_x, quadrant_y, (int32_t)residual_q16);
+
+    output_samples[i].x =
+        (int32_t)(((int64_t)rotated.x * gain_inverse_q16) / 65536);
+    output_samples[i].y =
+        (int32_t)(((int64_t)rotated.y * gain_inverse_q16) / 65536);
+    checksum = checksum * 31u + (uint32_t)output_samples[i].x +
+               (uint32_t)output_samples[i].y;
+    phase_q32 = wrapped_phase + (int64_t)step_phase_q16 * 65536;
+  }
+
+  return checksum;
+}
+
+/*
  * Runs each CORDIC routine on generated inputs.
  * Returns an exit code derived from the mixed results.
  */
@@ -382,5 +455,10 @@ int main(int argc, char **argv) {
                  linear_mul_result ^ linear_div_result ^ double_iter_result.x ^
                  double_iter_result.y ^ batch_result);
 
-  return (int)(mixed_value & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  Vec2Q16 derotated_samples[POINT_COUNT];
+  uint32_t derotated_checksum = derotate_iq_samples_with_frequency_ramp(
+      points, derotated_samples, POINT_COUNT, angle, angle >> 2);
+
+  return (int)((mixed_value ^ derotated_checksum) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

@@ -452,6 +452,44 @@ static uint32_t lca_binary_lift_query(const uint32_t *ancestor_table,
 }
 
 /*
+ * Writes the tree path from first_vertex up to the lowest common ancestor and
+ * down to second_vertex. Returns the number of vertices written, or 0 if
+ * route_path cannot hold the whole path.
+ */
+uint32_t lca_route_path_between(const uint32_t *parent, const uint32_t *depth,
+                                uint32_t first_vertex, uint32_t second_vertex,
+                                uint32_t *route_path, uint32_t route_capacity) {
+  uint32_t lowest_common_ancestor =
+      lca_parent_walk(parent, depth, first_vertex, second_vertex);
+  uint32_t hop_count = depth[first_vertex] + depth[second_vertex] -
+                       2u * depth[lowest_common_ancestor];
+  uint32_t path_length = hop_count + 1u;
+  uint32_t front_index = 0u;
+  uint32_t back_index = path_length;
+  uint32_t current_vertex = first_vertex;
+
+  if (path_length > route_capacity) {
+    return 0u;
+  }
+
+  while (current_vertex != lowest_common_ancestor) {
+    route_path[front_index++] = current_vertex;
+    current_vertex = parent[current_vertex];
+  }
+
+  route_path[front_index] = lowest_common_ancestor;
+
+  current_vertex = second_vertex;
+
+  while (current_vertex != lowest_common_ancestor) {
+    route_path[--back_index] = current_vertex;
+    current_vertex = parent[current_vertex];
+  }
+
+  return path_length;
+}
+
+/*
  * Runs every LCA variant on the same generated tree and queries.
  * Returns an exit code derived from the weighted sum of the answers.
  */
@@ -584,5 +622,10 @@ int main(int argc, char **argv) {
       queries[0].first_vertex, queries[0].second_vertex);
   weighted_sum += (first_char == 0u) ? 1u : 0u;
 
-  return (int)(weighted_sum & 0x7fu);
+  uint32_t route_path[VERTEX_COUNT];
+  uint32_t route_path_length = lca_route_path_between(
+      parent, depth, queries[0].first_vertex, queries[0].second_vertex,
+      route_path, VERTEX_COUNT);
+
+  return (int)((weighted_sum ^ route_path_length) & 0x7fu);
 }

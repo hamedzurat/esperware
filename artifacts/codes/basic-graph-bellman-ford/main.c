@@ -623,6 +623,37 @@ static uint32_t bellman_ford_compressed_sparse_row_spfa_detect_negative_cycle(
   return 0u;
 }
 
+/*
+ * Merges a neighbor's advertised distance vector into this node's routing
+ * table. A route changes only when going through the neighbor is strictly
+ * shorter. Returns the number of routes that changed.
+ */
+uint32_t bellman_ford_merge_distance_vector(int64_t *table_distances,
+                                            uint32_t *table_next_hops,
+                                            const int64_t *advertised_distances,
+                                            size_t destination_count,
+                                            uint32_t neighbor_node,
+                                            int64_t link_cost) {
+  const int64_t infinite_distance = INT64_MAX / 4;
+  uint32_t changed_route_count = 0u;
+
+  for (size_t destination = 0; destination < destination_count; ++destination) {
+    if (advertised_distances[destination] >= infinite_distance) {
+      continue;
+    }
+
+    int64_t candidate_distance = advertised_distances[destination] + link_cost;
+
+    if (candidate_distance < table_distances[destination]) {
+      table_distances[destination] = candidate_distance;
+      table_next_hops[destination] = neighbor_node;
+      ++changed_route_count;
+    }
+  }
+
+  return changed_route_count;
+}
+
 int main(int argc, char **argv) {
   const size_t node_count = NODE_COUNT;
   uint32_t seed = (uint32_t)argc + ((argc > 0 && argv[0] != NULL)
@@ -689,5 +720,21 @@ int main(int argc, char **argv) {
   accumulator ^=
       (uint64_t)((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1 : 0);
 
-  return (int)(accumulator & 0x7fu);
+  int64_t routing_distances[NODE_COUNT];
+  uint32_t routing_next_hops[NODE_COUNT];
+  int64_t neighbor_distances[NODE_COUNT];
+
+  for (size_t destination = 0; destination < node_count; ++destination) {
+    routing_distances[destination] = INT64_MAX / 4;
+    routing_next_hops[destination] = 0u;
+    neighbor_distances[destination] =
+        (int64_t)destination * 3 + (int64_t)(seed % 5u);
+  }
+
+  routing_distances[0] = 0;
+  uint32_t merged_route_count =
+      bellman_ford_merge_distance_vector(routing_distances, routing_next_hops,
+                                         neighbor_distances, node_count, 1u, 2);
+
+  return (int)((accumulator ^ merged_route_count) & 0x7fu);
 }

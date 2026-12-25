@@ -401,6 +401,20 @@ uint32_t divide_nonrestoring_batch_array(const uint32_t *numerators,
 }
 
 /*
+ * Converts a carrier frequency in hertz to the 24-bit LoRa frequency register
+ * word for a 32 MHz crystal, rounding to the nearest step of 32 MHz / 2^19.
+ * Returns the register word.
+ */
+uint32_t compute_frequency_register_word(uint32_t frequency_hertz) {
+  const uint64_t crystal_hertz = 32000000u;
+  uint64_t scaled_frequency = (uint64_t)frequency_hertz << 19u;
+  uint64_t rounded_word =
+      (scaled_frequency + crystal_hertz / 2u) / crystal_hertz;
+
+  return (uint32_t)(rounded_word & 0xffffffu);
+}
+
+/*
  * Runs every division variant on the same generated inputs and combines the
  * results. Returns an exit code derived from the combined value and the first
  * byte of argv[0].
@@ -439,6 +453,8 @@ int main(int argc, char **argv) {
       (int32_t)(dividend | 0x80000000u), (int32_t)divisor);
   uint32_t batch_result =
       divide_nonrestoring_batch_array(numerators, denominators, VALUE_COUNT);
+  uint32_t frequency_register_word =
+      compute_frequency_register_word(868000000u + input_seed);
 
   uint32_t checksum =
       (branch_result.quotient + branch_result.remainder) ^
@@ -451,5 +467,6 @@ int main(int argc, char **argv) {
       (uint32_t)(wide_result ^ (wide_result >> 32u)) ^ (uint32_t)signed_result ^
       batch_result;
 
-  return (int)(checksum & 0x7fu) + (argv[0][0] == 0);
+  return (int)((checksum ^ frequency_register_word) & 0x7fu) +
+         (argv[0][0] == 0);
 }

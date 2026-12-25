@@ -286,6 +286,36 @@ int64_t kalman_1d_smooth_rts(int64_t filtered_estimate,
 }
 
 /*
+ * Runs one one-dimensional Kalman step, but ignores the measurement when its
+ * innovation magnitude exceeds innovation_gate. Returns the updated state, or
+ * the predicted state alone when the measurement is rejected.
+ */
+KalmanState1D kalman_1d_step_with_innovation_gate(
+    KalmanState1D state, int64_t measurement, int64_t transition,
+    int64_t observation_model, int64_t process_noise, int64_t measurement_noise,
+    int64_t innovation_gate) {
+  int64_t predicted_estimate =
+      kalman_1d_predict_state(state.estimate, transition, 0, 0);
+  int64_t predicted_covariance =
+      kalman_1d_predict_covariance(state.covariance, transition, process_noise);
+  int64_t innovation =
+      kalman_1d_innovation(measurement, observation_model, predicted_estimate);
+  int64_t absolute_innovation = (innovation < 0) ? -innovation : innovation;
+  KalmanState1D gated_state;
+
+  if (absolute_innovation > innovation_gate) {
+    gated_state.estimate = predicted_estimate;
+    gated_state.covariance = predicted_covariance;
+
+    return gated_state;
+  }
+
+  return kalman_1d_step_standard(state, measurement, transition,
+                                 observation_model, process_noise,
+                                 measurement_noise);
+}
+
+/*
  * Runs every Kalman variant on generated measurements and folds the results
  * into an exit code. Returns the low bits of the combined checksum, plus 1 when
  * argv[0] starts with a NUL character.
@@ -330,6 +360,11 @@ int main(int argc, char **argv) {
   checksum += kalman_1d_smooth_rts(
       standard_state.estimate, standard_state.covariance,
       measurements[MEASUREMENT_COUNT - 1u], FIXED_POINT_SCALE, PROCESS_NOISE);
+  checksum += kalman_1d_step_with_innovation_gate(
+                  standard_state, measurements[MEASUREMENT_COUNT - 1u],
+                  FIXED_POINT_SCALE, FIXED_POINT_SCALE, PROCESS_NOISE,
+                  MEASUREMENT_NOISE, FIXED_POINT_SCALE * (1 + seed))
+                  .estimate;
 
   uint64_t combined_checksum = (uint64_t)checksum ^ (uint64_t)(argv[0][0] == 0);
 

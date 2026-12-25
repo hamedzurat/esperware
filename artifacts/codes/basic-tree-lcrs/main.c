@@ -125,6 +125,29 @@ uint32_t compute_tree_height(const LeftChildRightSiblingNode *node) {
 }
 
 /*
+ * Finds the depth of the first node in pre-order that holds the value. The
+ * starting node is at the given depth. Returns the depth, or -1 if no node in
+ * the tree holds the value.
+ */
+int find_depth_of_value(const LeftChildRightSiblingNode *node, int32_t value,
+                        int depth) {
+  for (const LeftChildRightSiblingNode *current_node = node;
+       current_node != NULL; current_node = current_node->next_sibling) {
+    if (current_node->value == value) {
+      return depth;
+    }
+
+    int found_depth =
+        find_depth_of_value(current_node->first_child, value, depth + 1);
+    if (found_depth >= 0) {
+      return found_depth;
+    }
+  }
+
+  return -1;
+}
+
+/*
  * Frees every node in the tree, children and siblings before the node itself.
  * Returns nothing.
  */
@@ -169,6 +192,10 @@ int main(int argc, char **argv) {
   uint32_t max_degree = compute_max_degree(root);
   uint32_t height = compute_tree_height(root);
   uint64_t checksum = recursive_sum + breadth_first_sum + max_degree + height;
+
+  int32_t probe_value = (int32_t)(seed & 0x3fu) + 10;
+  int probe_depth = find_depth_of_value(root, probe_value, 0);
+  checksum += (uint64_t)(probe_depth + 1);
 
   free_tree(root);
   return (int)(checksum & 0x7fu) + (argv[0][0] == 0);

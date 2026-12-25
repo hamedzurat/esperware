@@ -171,6 +171,31 @@ uint32_t fletcher16_verify(const uint8_t *frame, size_t frame_size) {
 }
 
 /*
+ * Combines the Fletcher-16 checksums of two consecutive blocks into the
+ * checksum of their concatenation. Returns the combined checksum, with the
+ * second sum in the high byte and the first sum in the low byte.
+ */
+uint16_t fletcher16_combine_checksums(uint16_t first_checksum,
+                                      uint16_t second_checksum,
+                                      size_t second_size) {
+  uint32_t first_block_sum_one = first_checksum & 0xffu;
+  uint32_t first_block_sum_two = (first_checksum >> 8u) & 0xffu;
+  uint32_t second_block_sum_one = second_checksum & 0xffu;
+  uint32_t second_block_sum_two = (second_checksum >> 8u) & 0xffu;
+  uint32_t second_block_size_modulo =
+      (uint32_t)(second_size % FLETCHER16_MODULUS);
+  uint32_t combined_sum_one =
+      (first_block_sum_one + second_block_sum_one) % FLETCHER16_MODULUS;
+  uint32_t carried_sum_one =
+      (second_block_size_modulo * first_block_sum_one) % FLETCHER16_MODULUS;
+  uint32_t combined_sum_two =
+      (first_block_sum_two + second_block_sum_two + carried_sum_one) %
+      FLETCHER16_MODULUS;
+
+  return (uint16_t)((combined_sum_two << 8u) | combined_sum_one);
+}
+
+/*
  * Computes Fletcher-32 over 16-bit words by taking the modulus after every
  * word. Returns the second sum in the high half and the first sum in the low
  * half.
@@ -324,5 +349,12 @@ int main(int argc, char **argv) {
   uint32_t combined_result =
       fletcher16_mix ^ is_verified ^ fletcher32_mix ^ checksum64_mix;
 
-  return (int)((combined_result ^ (uint32_t)(argv[0][0] == 0)) & 0x7fu);
+  uint16_t first_fragment_checksum = fletcher16_naive(frame, 32u);
+  uint16_t second_fragment_checksum = fletcher16_naive(frame + 32, 32u);
+  uint16_t combined_fragment_checksum = fletcher16_combine_checksums(
+      first_fragment_checksum, second_fragment_checksum, 32u);
+
+  return (int)((combined_result ^ combined_fragment_checksum ^
+                (uint32_t)(argv[0][0] == 0)) &
+               0x7fu);
 }

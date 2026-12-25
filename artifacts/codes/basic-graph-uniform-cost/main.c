@@ -722,6 +722,61 @@ static uint32_t uniform_cost_search_compressed_sparse_row_bottleneck(
   return INFINITE_DISTANCE;
 }
 
+/*
+ * Finds the shortest distance to destination_node using at most max_hops edges,
+ * by relaxing every edge once per hop (Bellman-Ford). Returns the distance, or
+ * INFINITE_DISTANCE if no path fits within max_hops.
+ */
+uint32_t shortest_distance_within_hop_limit(
+    const struct CompressedSparseRowGraph *graph, uint32_t source_node,
+    uint32_t destination_node, uint32_t max_hops) {
+  uint32_t distances[MAX_NODE_COUNT];
+  uint32_t next_distances[MAX_NODE_COUNT];
+
+  for (uint32_t i = 0u; i < graph->node_count; ++i) {
+    distances[i] = INFINITE_DISTANCE;
+  }
+
+  distances[source_node] = 0u;
+
+  for (uint32_t hop_index = 0u; hop_index < max_hops; ++hop_index) {
+    bool has_changed = false;
+
+    for (uint32_t i = 0u; i < graph->node_count; ++i) {
+      next_distances[i] = distances[i];
+    }
+
+    for (uint32_t current_node = 0u; current_node < graph->node_count;
+         ++current_node) {
+      if (distances[current_node] == INFINITE_DISTANCE) {
+        continue;
+      }
+
+      for (uint32_t edge_index = graph->offsets[current_node];
+           edge_index < graph->offsets[current_node + 1u]; ++edge_index) {
+        uint32_t neighbor_node = graph->edges[edge_index];
+        uint32_t candidate_distance =
+            distances[current_node] + graph->weights[edge_index];
+
+        if (candidate_distance < next_distances[neighbor_node]) {
+          next_distances[neighbor_node] = candidate_distance;
+          has_changed = true;
+        }
+      }
+    }
+
+    for (uint32_t i = 0u; i < graph->node_count; ++i) {
+      distances[i] = next_distances[i];
+    }
+
+    if (!has_changed) {
+      break;
+    }
+  }
+
+  return distances[destination_node];
+}
+
 int main(int argc, char **argv) {
   bool is_argv0_valid = argc > 0 && argv != NULL && argv[0] != NULL;
   uint32_t seed = (uint32_t)argc ^
@@ -796,6 +851,9 @@ int main(int argc, char **argv) {
   combined_result ^= uniform_cost_search_compressed_sparse_row_bottleneck(
       &graph, source_node, destination_node);
   combined_result ^= (is_argv0_valid && argv[0][0] == 0) ? 1u : 0u;
+
+  combined_result ^= shortest_distance_within_hop_limit(
+      &graph, source_node, destination_node, 2u + (seed & 0x3u));
 
   return (int)(combined_result & 0x7fu);
 }

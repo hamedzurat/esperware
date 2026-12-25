@@ -8,6 +8,7 @@
 #define TEXT_STEP 7u
 #define SECOND_INDEX_OFFSET 19u
 #define EXIT_CODE_MASK 0x7fu
+#define PAYLOAD_BUFFER_SIZE 16u
 
 typedef struct RopeNode {
   uint32_t weight;
@@ -147,6 +148,53 @@ uint32_t compute_rope_checksum(const RopeNode *node) {
 }
 
 /*
+ * Copies up to buffer_size characters, starting at start_index, from the rope
+ * rooted at node into buffer. Returns the number of characters copied.
+ */
+uint32_t copy_rope_range_to_buffer(const RopeNode *node, uint32_t start_index,
+                                   char *buffer, uint32_t buffer_size) {
+  if (node == NULL || buffer_size == 0u) {
+    return 0u;
+  }
+
+  if (node->left == NULL && node->right == NULL) {
+    if (start_index >= node->data_length) {
+      return 0u;
+    }
+
+    uint32_t copy_count = node->data_length - start_index;
+
+    if (copy_count > buffer_size) {
+      copy_count = buffer_size;
+    }
+
+    for (uint32_t i = 0u; i < copy_count; ++i) {
+      buffer[i] = node->data[start_index + i];
+    }
+
+    return copy_count;
+  }
+
+  uint32_t copied_count = 0u;
+
+  if (start_index < node->weight) {
+    copied_count =
+        copy_rope_range_to_buffer(node->left, start_index, buffer, buffer_size);
+    start_index = 0u;
+  } else {
+    start_index -= node->weight;
+  }
+
+  if (copied_count < buffer_size) {
+    copied_count += copy_rope_range_to_buffer(node->right, start_index,
+                                              buffer + copied_count,
+                                              buffer_size - copied_count);
+  }
+
+  return copied_count;
+}
+
+/*
  * Frees every node in the rope rooted at node.
  */
 void free_rope(RopeNode *node) {
@@ -186,7 +234,10 @@ int main(int argc, char **argv) {
       root, (seed + SECOND_INDEX_OFFSET) % TEXT_LENGTH);
   uint32_t checksum = compute_rope_checksum(root);
   uint32_t result = first_char + second_char + checksum;
+  char payload_buffer[PAYLOAD_BUFFER_SIZE];
+  uint32_t copied_count = copy_rope_range_to_buffer(
+      root, seed % TEXT_LENGTH, payload_buffer, PAYLOAD_BUFFER_SIZE);
 
   free_rope(root);
-  return (int)(result & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  return (int)((result + copied_count) & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

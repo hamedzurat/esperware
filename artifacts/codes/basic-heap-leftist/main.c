@@ -144,6 +144,41 @@ void free_leftist_heap(LeftistNode *node) {
 }
 
 /*
+ * Removes the first node holding the key in pre-order, merging its children in
+ * its place. Sets is_removed to 1 when a node is removed. Returns the root of
+ * the resulting heap.
+ */
+LeftistNode *remove_first_matching_leftist_key(LeftistNode *node, int32_t key,
+                                               int *is_removed) {
+  if (node == NULL || node->key > key || *is_removed) {
+    return node;
+  }
+
+  if (node->key == key) {
+    LeftistNode *merged_root = merge_leftist_heaps(node->left, node->right);
+
+    free(node);
+    *is_removed = 1;
+
+    return merged_root;
+  }
+
+  node->left = remove_first_matching_leftist_key(node->left, key, is_removed);
+  node->right = remove_first_matching_leftist_key(node->right, key, is_removed);
+
+  if (get_null_path_length(node->left) < get_null_path_length(node->right)) {
+    LeftistNode *swapped_child = node->left;
+
+    node->left = node->right;
+    node->right = swapped_child;
+  }
+
+  node->null_path_length = get_null_path_length(node->right) + 1u;
+
+  return node;
+}
+
+/*
  * Builds two heaps from generated keys, merges and pops some keys, and returns
  * an exit code.
  */
@@ -182,5 +217,21 @@ int main(int argc, char **argv) {
 
   free_leftist_heap(merged_root);
 
-  return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  LeftistNode *scheduled_heap = NULL;
+  int32_t cancelled_key = (int32_t)(seed % VALUE_MODULUS);
+  int is_key_removed = 0;
+
+  scheduled_heap = insert_leftist_key(scheduled_heap, cancelled_key);
+  scheduled_heap = insert_leftist_key(scheduled_heap, cancelled_key + 5);
+  scheduled_heap = insert_leftist_key(scheduled_heap, cancelled_key - 5);
+
+  LeftistNode *remaining_heap = remove_first_matching_leftist_key(
+      scheduled_heap, cancelled_key, &is_key_removed);
+  uint32_t removed_mix =
+      (uint32_t)is_key_removed ^
+      (remaining_heap != NULL ? (uint32_t)remaining_heap->key : 0u);
+
+  free_leftist_heap(remaining_heap);
+
+  return (int)((checksum ^ removed_mix) & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

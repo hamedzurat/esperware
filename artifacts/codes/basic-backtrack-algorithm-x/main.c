@@ -464,6 +464,36 @@ uint32_t count_exact_covers_bitmask(const uint32_t *row_masks,
 }
 
 /*
+ * Checks that the chosen rows cover every column exactly once, without
+ * searching. Returns 1 if the chosen rows form an exact cover, otherwise 0.
+ */
+uint32_t verify_exact_cover_solution(const uint32_t *row_masks,
+                                     size_t row_count, size_t column_count,
+                                     uint32_t chosen_rows) {
+  if (row_count > 32u || column_count > 32u) {
+    return 0u;
+  }
+
+  for (size_t column_index = 0; column_index < column_count; ++column_index) {
+    uint32_t column_bit = 1u << column_index;
+    uint32_t hit_count = 0u;
+
+    for (size_t row_index = 0; row_index < row_count; ++row_index) {
+      if ((chosen_rows & (1u << row_index)) != 0u &&
+          (row_masks[row_index] & column_bit) != 0u) {
+        ++hit_count;
+      }
+    }
+
+    if (hit_count != 1u) {
+      return 0u;
+    }
+  }
+
+  return 1u;
+}
+
+/*
  * Runs every exact cover variant on the same generated matrix.
  * Returns an exit code derived from the results of all variants.
  */
@@ -561,5 +591,9 @@ int main(int argc, char **argv) {
 
   accumulator ^= naive_solution + mrv_solution + iterative_solution +
                  naive_found + mrv_found + iterative_found + cover_count;
-  return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
+  uint32_t naive_solution_is_exact_cover = verify_exact_cover_solution(
+      row_masks, row_count, column_count, naive_solution);
+
+  return (int)((accumulator ^ naive_solution_is_exact_cover) & 0x7fu) +
+         (argv[0][0] == 0);
 }

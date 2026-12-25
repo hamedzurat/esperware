@@ -281,6 +281,27 @@ uint32_t find_grid_target(const int32_t *grid, size_t row_count,
 }
 
 /*
+ * Finds the smallest candidate in 0..upper_bound that is absent from values.
+ * Returns that candidate, or upper_bound + 1 if every candidate is present.
+ */
+int64_t find_first_missing_value(const int32_t *values, size_t count,
+                                 int32_t upper_bound) {
+  for (int64_t candidate = 0; candidate <= upper_bound; ++candidate) {
+    size_t index = 0;
+
+    while (index < count && values[index] != candidate) {
+      ++index;
+    }
+
+    if (index == count) {
+      return candidate;
+    }
+  }
+
+  return (int64_t)upper_bound + 1;
+}
+
+/*
  * Runs every search variant on the same generated values.
  * Returns an exit code derived from the search results.
  */
@@ -316,5 +337,10 @@ int main(int argc, char **argv) {
                  31u;
   accumulator ^= find_grid_target(values, 8, 8, target);
 
-  return (int)((accumulator + (uint32_t)(unsigned char)argv[0][0]) & 0x7fu);
+  int64_t first_missing_candidate =
+      find_first_missing_value(values, VALUE_COUNT, 11);
+
+  return (int)(((accumulator ^ (uint32_t)first_missing_candidate) +
+                (uint32_t)(unsigned char)argv[0][0]) &
+               0x7fu);
 }

@@ -255,6 +255,30 @@ int32_t linear_find_in_parallel_arrays(const int32_t *keys,
 }
 
 /*
+ * Finds the longest run of consecutive values equal to the target.
+ * Returns the length of that run, or 0 when no value matches.
+ */
+size_t linear_find_longest_run_length(const int32_t *values, size_t count,
+                                      int32_t target_value) {
+  size_t longest_run_length = 0;
+  size_t current_run_length = 0;
+
+  for (size_t i = 0; i < count; ++i) {
+    if (values[i] == target_value) {
+      ++current_run_length;
+
+      if (current_run_length > longest_run_length) {
+        longest_run_length = current_run_length;
+      }
+    } else {
+      current_run_length = 0;
+    }
+  }
+
+  return longest_run_length;
+}
+
+/*
  * Runs every search variant on generated values.
  * Returns an exit code derived from the summed results.
  */
@@ -305,6 +329,7 @@ int main(int argc, char **argv) {
       (uint32_t)linear_find_in_struct_array(pairs, VALUE_COUNT, kv_target, -1);
   total_work += (uint32_t)linear_find_in_parallel_arrays(
       keys, values, VALUE_COUNT, kv_target, -1);
+  total_work += linear_find_longest_run_length(data, VALUE_COUNT, target_value);
 
   return (int)(total_work & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

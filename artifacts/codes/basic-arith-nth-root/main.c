@@ -347,6 +347,25 @@ uint32_t nth_root_u32_fixed_q16(uint32_t integer_value, unsigned root_index) {
 }
 
 /*
+ * Approximates the IQ magnitude sqrt(in_phase^2 + quadrature^2) with the
+ * alpha-max-plus-beta-min rule, using 1 and 3/8 and no square root.
+ * Returns the magnitude estimate, within about 7 percent of the true value.
+ */
+uint64_t approximate_iq_magnitude_alpha_beta(int32_t in_phase,
+                                             int32_t quadrature) {
+  uint32_t abs_in_phase =
+      in_phase < 0 ? 0u - (uint32_t)in_phase : (uint32_t)in_phase;
+  uint32_t abs_quadrature =
+      quadrature < 0 ? 0u - (uint32_t)quadrature : (uint32_t)quadrature;
+
+  if (abs_in_phase >= abs_quadrature) {
+    return (uint64_t)abs_in_phase + ((uint64_t)abs_quadrature * 3u) / 8u;
+  }
+
+  return (uint64_t)abs_quadrature + ((uint64_t)abs_in_phase * 3u) / 8u;
+}
+
+/*
  * Runs every root variant on the same generated inputs and combines the
  * results. Returns an exit code derived from the combined value and the first
  * byte of argv[0].
@@ -357,6 +376,8 @@ int main(int argc, char **argv) {
   uint64_t value_64 =
       ((uint64_t)value_32 << 16u) | (uint64_t)(input_seed * 997u);
   unsigned root_index = (input_seed % 4u) + 2u;
+  uint64_t iq_magnitude_estimate = approximate_iq_magnitude_alpha_beta(
+      (int32_t)(value_32 >> 16u), (int32_t)(0u - input_seed));
 
   uint64_t checksum =
       nth_root_u64_binary_search(value_64, root_index) ^
@@ -371,5 +392,8 @@ int main(int argc, char **argv) {
       nth_root_u64_exact_flag(value_64, root_index) ^
       (uint64_t)nth_root_u32_fixed_q16((value_32 & 0xfffu) + 2u, 3u);
 
-  return (int)((checksum ^ (checksum >> 32u)) & 0x7fu) + (argv[0][0] == 0);
+  return (int)(((checksum ^ iq_magnitude_estimate) ^
+                ((checksum ^ iq_magnitude_estimate) >> 32u)) &
+               0x7fu) +
+         (argv[0][0] == 0);
 }

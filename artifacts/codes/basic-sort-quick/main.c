@@ -7,6 +7,7 @@
 #define RANGE_STACK_CAPACITY 66
 #define VALUE_STRIDE 37u
 #define VALUE_MODULUS 101u
+#define SAMPLE_STRIDE 53u
 #define VALUE_BIAS 50
 #define DIGEST_MULTIPLIER 31u
 #define EXIT_CODE_MASK 0x7fu
@@ -162,6 +163,50 @@ size_t quicksort_explicit_stack(int32_t *values, size_t value_count) {
 }
 
 /*
+ * Finds the value that sits at rank_index in sorted order, partitioning only
+ * the side that holds it. Reorders values in place and returns the selected
+ * value, or 0 when value_count is zero.
+ */
+int32_t quickselect_value_at_rank(int32_t *values, size_t value_count,
+                                  size_t rank_index) {
+  if (value_count == 0) {
+    return 0;
+  }
+
+  size_t low_index = 0;
+  size_t high_index = value_count - 1;
+  while (low_index < high_index) {
+    size_t pivot_index = low_index + (high_index - low_index) / 2;
+    int32_t pivot = values[pivot_index];
+    values[pivot_index] = values[high_index];
+    values[high_index] = pivot;
+
+    size_t store_index = low_index;
+    for (size_t i = low_index; i < high_index; ++i) {
+      if (values[i] < pivot) {
+        int32_t swapped_value = values[i];
+        values[i] = values[store_index];
+        values[store_index++] = swapped_value;
+      }
+    }
+
+    values[high_index] = values[store_index];
+    values[store_index] = pivot;
+    if (store_index == rank_index) {
+      return pivot;
+    }
+
+    if (rank_index < store_index) {
+      high_index = store_index - 1;
+    } else {
+      low_index = store_index + 1;
+    }
+  }
+
+  return values[rank_index];
+}
+
+/*
  * Runs every quicksort variant on generated values and digests the results.
  * Returns an exit code derived from the work count and the digest.
  */
@@ -192,5 +237,14 @@ int main(int argc, char **argv) {
     }
   }
 
-  return (int)(value_digest & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  int32_t rank_samples[VALUE_COUNT];
+  for (size_t i = 0; i < VALUE_COUNT; ++i) {
+    rank_samples[i] =
+        (int32_t)(((uint32_t)i * SAMPLE_STRIDE + seed) % VALUE_MODULUS);
+  }
+
+  int32_t median_sample =
+      quickselect_value_at_rank(rank_samples, VALUE_COUNT, VALUE_COUNT / 2);
+  return (int)((value_digest + (uint32_t)median_sample) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

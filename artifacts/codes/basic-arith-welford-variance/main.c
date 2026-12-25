@@ -363,6 +363,28 @@ uint64_t compute_variance_integer_exact_uint64(const int32_t *values,
 }
 
 /*
+ * Smooths a sample stream with an exponential moving average, weighting each
+ * new sample by smoothing_factor. Returns the final average, or 0.0 for an
+ * empty input.
+ */
+double compute_exponential_moving_average_double(const double *samples,
+                                                 size_t count,
+                                                 double smoothing_factor) {
+  if (count == 0u) {
+    return 0.0;
+  }
+
+  double moving_average = samples[0];
+
+  for (size_t i = 1u; i < count; ++i) {
+    moving_average = smoothing_factor * samples[i] +
+                     (1.0 - smoothing_factor) * moving_average;
+  }
+
+  return moving_average;
+}
+
+/*
  * Runs every variance and covariance variant on values derived from the program
  * arguments. Returns an exit code derived from the bit patterns of the results.
  */
@@ -405,6 +427,11 @@ int main(int argc, char **argv) {
       convert_double_to_bits(compute_sum_cubed_deviations_pebay_online_double(
           x_values, SAMPLE_COUNT)) ^
       compute_variance_integer_exact_uint64(integer_values, SAMPLE_COUNT);
+  double smoothed_sample_average =
+      compute_exponential_moving_average_double(x_values, SAMPLE_COUNT, 0.2);
+  uint64_t mixed_with_ema =
+      mix ^ convert_double_to_bits(smoothed_sample_average);
 
-  return (int)((mix ^ (mix >> 32u)) & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  return (int)((mixed_with_ema ^ (mixed_with_ema >> 32u)) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

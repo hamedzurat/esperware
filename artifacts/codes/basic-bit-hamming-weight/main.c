@@ -209,6 +209,63 @@ uint32_t popcount_array_sum(const uint32_t *values, size_t value_count) {
   return total_count;
 }
 
+/*
+ * Encodes a 4-bit nibble as a Hamming(7,4) codeword, with parity bits at
+ * positions 1, 2 and 4. Returns the 7-bit codeword (bit 0 is position 1).
+ */
+uint8_t hamming_7_4_encode_nibble(uint8_t nibble) {
+  const uint8_t data_positions[4] = {3u, 5u, 6u, 7u};
+  uint8_t codeword = 0u;
+
+  for (uint32_t data_index = 0; data_index < 4u; ++data_index) {
+    if (((nibble >> data_index) & 1u) != 0u) {
+      codeword |= (uint8_t)(1u << (data_positions[data_index] - 1u));
+    }
+  }
+
+  for (uint32_t parity_position = 1u; parity_position <= 4u;
+       parity_position <<= 1u) {
+    uint32_t parity_bit = 0u;
+
+    for (uint32_t position = 1u; position <= 7u; ++position) {
+      if ((position & parity_position) != 0u && position != parity_position) {
+        parity_bit ^= (codeword >> (position - 1u)) & 1u;
+      }
+    }
+
+    codeword |= (uint8_t)(parity_bit << (parity_position - 1u));
+  }
+
+  return codeword;
+}
+
+/*
+ * Decodes a 7-bit Hamming(7,4) codeword, correcting one flipped bit found by
+ * the syndrome. Returns the recovered 4-bit nibble.
+ */
+uint8_t hamming_7_4_decode_codeword(uint8_t codeword) {
+  const uint8_t data_positions[4] = {3u, 5u, 6u, 7u};
+  uint32_t syndrome = 0u;
+  uint8_t nibble = 0u;
+
+  for (uint32_t position = 1u; position <= 7u; ++position) {
+    if (((codeword >> (position - 1u)) & 1u) != 0u) {
+      syndrome ^= position;
+    }
+  }
+
+  if (syndrome != 0u) {
+    codeword ^= (uint8_t)(1u << (syndrome - 1u));
+  }
+
+  for (uint32_t data_index = 0; data_index < 4u; ++data_index) {
+    nibble |= (uint8_t)(((codeword >> (data_positions[data_index] - 1u)) & 1u)
+                        << data_index);
+  }
+
+  return nibble;
+}
+
 int main(int argc, char **argv) {
   uint32_t value = (uint32_t)argc * SEED_MULTIPLIER + (unsigned char)argv[0][0];
   uint32_t mixed_value = value ^ MIXING_CONSTANT;
@@ -231,5 +288,12 @@ int main(int argc, char **argv) {
       popcount_hamming_distance(value, mixed_value) +
       popcount_array_sum(values, 32u);
 
-  return (int)(result_checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint8_t hamming_codeword =
+      hamming_7_4_encode_nibble((uint8_t)(value & 0x0fu));
+  uint8_t hamming_recovered_nibble =
+      hamming_7_4_decode_codeword((uint8_t)(hamming_codeword ^ 0x10u));
+
+  return (int)((result_checksum ^ hamming_codeword ^ hamming_recovered_nibble) &
+               EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

@@ -297,6 +297,48 @@ edge_list_build_row_offsets(const struct EdgeArrayOfStructs *sorted_edges,
 }
 
 /*
+ * Counts the connected components of the undirected graph made by the first
+ * edge_count edges. Returns the number of components, or 0 if vertex_count
+ * exceeds EDGE_LIST_MAX_VERTICES.
+ */
+uint32_t
+edge_list_count_connected_components(const struct EdgeArrayOfStructs *edges,
+                                     uint32_t edge_count,
+                                     uint32_t vertex_count) {
+  uint32_t parents[EDGE_LIST_MAX_VERTICES];
+  uint32_t component_count = vertex_count;
+
+  if (vertex_count > EDGE_LIST_MAX_VERTICES) {
+    return 0u;
+  }
+  for (uint32_t i = 0u; i < vertex_count; ++i) {
+    parents[i] = i;
+  }
+  for (uint32_t i = 0u; i < edge_count; ++i) {
+    uint32_t source_root = edges[i].source;
+    uint32_t destination_root = edges[i].destination;
+
+    if (source_root >= vertex_count || destination_root >= vertex_count) {
+      continue;
+    }
+    // Path halving keeps the trees shallow as roots are merged.
+    while (parents[source_root] != source_root) {
+      parents[source_root] = parents[parents[source_root]];
+      source_root = parents[source_root];
+    }
+    while (parents[destination_root] != destination_root) {
+      parents[destination_root] = parents[parents[destination_root]];
+      destination_root = parents[destination_root];
+    }
+    if (source_root != destination_root) {
+      parents[destination_root] = source_root;
+      --component_count;
+    }
+  }
+  return component_count;
+}
+
+/*
  * Runs every edge list operation on the same generated graph.
  * Returns an exit code derived from the accumulated results.
  */
@@ -371,6 +413,9 @@ int main(int argc, char **argv) {
   accumulator += edge_list_reverse_direction_with_checksum(
       filtered,
       unique_count > 0u ? (unique_count & EDGE_LIST_REVERSE_MASK) : 0u);
+
+  accumulator +=
+      edge_list_count_connected_components(edges, unique_count, vertex_count);
 
   return (int)(accumulator & EDGE_LIST_EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

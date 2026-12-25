@@ -176,6 +176,34 @@ uint16_t lfsr_reverse_16_bits(uint16_t value) {
 }
 
 /*
+ * Computes a CRC-16 with polynomial 0x1021 by shifting one input bit at a time
+ * through a 16-bit shift register, starting from initial_register.
+ * Returns the CRC of the input bytes.
+ */
+uint16_t compute_crc16_ccitt_bit_serial(const uint8_t *input_bytes,
+                                        size_t byte_size,
+                                        uint16_t initial_register) {
+  uint16_t shift_register = initial_register;
+
+  for (size_t byte_index = 0; byte_index < byte_size; ++byte_index) {
+    for (uint32_t bit_index = 0u; bit_index < 8u; ++bit_index) {
+      uint16_t input_bit =
+          (uint16_t)((input_bytes[byte_index] >> (7u - bit_index)) & 0x1u);
+      uint16_t feedback_bit =
+          (uint16_t)(((shift_register >> 15u) ^ input_bit) & 0x1u);
+
+      shift_register = (uint16_t)(shift_register << 1u);
+
+      if (feedback_bit != 0u) {
+        shift_register = (uint16_t)(shift_register ^ 0x1021u);
+      }
+    }
+  }
+
+  return shift_register;
+}
+
+/*
  * Runs every LFSR variant on values derived from the arguments and folds the
  * results into an exit code. Returns the checksum masked to 7 bits.
  */
@@ -230,6 +258,11 @@ int main(int argc, char **argv) {
                       galois_32_bit_state ^ keystream_byte ^ parity_bit ^
                       measured_period ^ gold_code_bits ^ destination_bytes[31] ^
                       (uint32_t)(argv[0][0] == 0);
+
+  uint16_t crc_value =
+      compute_crc16_ccitt_bit_serial(source_bytes, 32u, initial_state);
+
+  checksum ^= crc_value;
 
   return (int)(checksum & 0x7fu);
 }

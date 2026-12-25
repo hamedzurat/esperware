@@ -605,9 +605,59 @@ uint32_t heap_permutation_pointer_swap(const uint32_t *source,
 }
 
 /*
+ * Builds the hop_index-th permutation of 0 to element_count - 1 directly, in
+ * lexicographic order. Writes the order into hop_order and returns 1, or
+ * returns 0 if the inputs are out of range.
+ */
+uint32_t heap_permutation_unrank_channel_hop(uint32_t hop_index,
+                                             uint32_t element_count,
+                                             uint32_t *hop_order) {
+  uint32_t remaining_channels[MAX_ELEMENT_COUNT] = {0};
+  uint32_t factorial_value = 1u;
+
+  if (element_count == 0u || element_count > MAX_ELEMENT_COUNT) {
+    return 0u;
+  }
+
+  for (uint32_t i = 2u; i <= element_count; ++i) {
+    factorial_value *= i;
+  }
+
+  if (hop_index >= factorial_value) {
+    return 0u;
+  }
+
+  for (uint32_t i = 0; i < element_count; ++i) {
+    remaining_channels[i] = i;
+  }
+
+  uint32_t block_size = factorial_value / element_count;
+  uint32_t index_left = hop_index;
+
+  for (uint32_t position = 0; position < element_count; ++position) {
+    uint32_t remaining_count = element_count - position;
+    uint32_t chosen_slot = index_left / block_size;
+
+    index_left %= block_size;
+    hop_order[position] = remaining_channels[chosen_slot];
+
+    for (uint32_t slot = chosen_slot; slot + 1u < remaining_count; ++slot) {
+      remaining_channels[slot] = remaining_channels[slot + 1u];
+    }
+
+    if (remaining_count > 1u) {
+      block_size /= remaining_count - 1u;
+    }
+  }
+
+  return 1u;
+}
+
+/*
  * Runs every heap permutation variant on generated values and weights.
  * Returns an exit code derived from all the results.
  */
+
 int main(int argc, char **argv) {
   uint32_t source[MAX_ELEMENT_COUNT];
   uint32_t weights[MAX_ELEMENT_COUNT];
@@ -639,5 +689,13 @@ int main(int argc, char **argv) {
   combined_result ^= heap_permutation_derangement_count(element_count);
   combined_result += heap_permutation_pointer_swap(source, element_count);
 
-  return (int)((combined_result + (uint32_t)(unsigned char)argv[0][0]) & 0x7fu);
+  uint32_t hop_index = ((uint32_t)(unsigned)argc * 37u + 11u) % 120u;
+  uint32_t hop_order[MAX_ELEMENT_COUNT] = {0};
+  uint32_t hop_unrank_status =
+      heap_permutation_unrank_channel_hop(hop_index, element_count, hop_order);
+  uint32_t hop_order_hash = hash_permutation(hop_order, element_count);
+
+  return (int)(((combined_result ^ hop_order_hash) + hop_unrank_status +
+                (uint32_t)(unsigned char)argv[0][0]) &
+               0x7fu);
 }

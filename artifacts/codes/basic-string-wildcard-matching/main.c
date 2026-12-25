@@ -431,6 +431,68 @@ int wildcard_match_escaped(const uint8_t *text, size_t text_length,
 }
 
 /*
+ * Matches a slash-separated topic against a filter, where "+" matches one level
+ * and a final "#" matches all remaining levels, including none.
+ * Returns 1 if the topic matches the filter, otherwise 0.
+ */
+int match_topic_levels_with_plus_and_hash(const uint8_t *topic,
+                                          size_t topic_length,
+                                          const uint8_t *filter,
+                                          size_t filter_length) {
+  size_t topic_level_start = 0;
+  size_t filter_level_start = 0;
+  int has_topic_level = 1;
+  while (1) {
+    size_t filter_level_end = filter_level_start;
+    while (filter_level_end < filter_length &&
+           filter[filter_level_end] != '/') {
+      ++filter_level_end;
+    }
+
+    size_t filter_level_length = filter_level_end - filter_level_start;
+    if (filter_level_length == 1 && filter[filter_level_start] == '#') {
+      return filter_level_end == filter_length;
+    }
+
+    if (!has_topic_level) {
+      return 0;
+    }
+
+    size_t topic_level_end = topic_level_start;
+    while (topic_level_end < topic_length && topic[topic_level_end] != '/') {
+      ++topic_level_end;
+    }
+
+    size_t topic_level_length = topic_level_end - topic_level_start;
+    int is_single_level_wildcard =
+        filter_level_length == 1 && filter[filter_level_start] == '+';
+    if (!is_single_level_wildcard) {
+      if (filter_level_length != topic_level_length) {
+        return 0;
+      }
+
+      for (size_t offset = 0; offset < filter_level_length; ++offset) {
+        if (filter[filter_level_start + offset] !=
+            topic[topic_level_start + offset]) {
+          return 0;
+        }
+      }
+    }
+
+    if (filter_level_end == filter_length) {
+      return topic_level_end == topic_length;
+    }
+
+    filter_level_start = filter_level_end + 1;
+    if (topic_level_end == topic_length) {
+      has_topic_level = 0;
+    } else {
+      topic_level_start = topic_level_end + 1;
+    }
+  }
+}
+
+/*
  * Runs every wildcard matching variant on generated text and pattern.
  * Returns an exit code derived from the results.
  */
@@ -485,5 +547,24 @@ int main(int argc, char **argv) {
                                                  PATTERN_LENGTH);
   accumulator += wildcard_match_escaped(text, TEXT_LENGTH, escaped_pattern,
                                         ESCAPED_PATTERN_LENGTH);
+
+  uint8_t topic_levels[TEXT_LENGTH];
+  for (size_t i = 0; i < TEXT_LENGTH; ++i) {
+    topic_levels[i] = text[i];
+  }
+
+  topic_levels[8] = '/';
+  topic_levels[16] = '/';
+  uint8_t topic_filter[12];
+  for (size_t i = 0; i < 8; ++i) {
+    topic_filter[i] = text[i];
+  }
+
+  topic_filter[8] = '/';
+  topic_filter[9] = '+';
+  topic_filter[10] = '/';
+  topic_filter[11] = '#';
+  accumulator += match_topic_levels_with_plus_and_hash(
+      topic_levels, TEXT_LENGTH, topic_filter, 12);
   return (int)((unsigned)accumulator & 0x7fu) + (argv[0][0] == 0);
 }

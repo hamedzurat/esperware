@@ -551,6 +551,62 @@ static int64_t floyd_warshall_max_capacity_widest(const int64_t *initial_matrix,
 }
 
 /*
+ * Computes all-pairs distances by squaring the min-plus matrix until paths of
+ * vertex_count edges are covered. Returns the sum of the finite distances.
+ */
+int64_t
+floyd_warshall_min_plus_squaring_distance_sum(const int64_t *initial_matrix,
+                                              size_t vertex_count) {
+  int64_t first_matrix[MATRIX_CELL_CAPACITY];
+  int64_t second_matrix[MATRIX_CELL_CAPACITY];
+  int64_t *source_matrix = first_matrix;
+  int64_t *target_matrix = second_matrix;
+  size_t path_edge_limit = 1;
+  int64_t distance_sum = 0;
+
+  for (size_t cell_index = 0; cell_index < vertex_count * vertex_count;
+       ++cell_index) {
+    source_matrix[cell_index] = initial_matrix[cell_index];
+  }
+
+  while (path_edge_limit < vertex_count) {
+    for (size_t i = 0; i < vertex_count; ++i) {
+      for (size_t j = 0; j < vertex_count; ++j) {
+        int64_t best_distance = source_matrix[i * vertex_count + j];
+
+        for (size_t k = 0; k < vertex_count; ++k) {
+          int64_t distance_i_to_k = source_matrix[i * vertex_count + k];
+          int64_t distance_k_to_j = source_matrix[k * vertex_count + j];
+
+          if (distance_i_to_k < INFINITE_DISTANCE &&
+              distance_k_to_j < INFINITE_DISTANCE &&
+              distance_i_to_k + distance_k_to_j < best_distance) {
+            best_distance = distance_i_to_k + distance_k_to_j;
+          }
+        }
+
+        target_matrix[i * vertex_count + j] = best_distance;
+      }
+    }
+
+    int64_t *swapped_matrix = source_matrix;
+
+    source_matrix = target_matrix;
+    target_matrix = swapped_matrix;
+    path_edge_limit *= 2;
+  }
+
+  for (size_t cell_index = 0; cell_index < vertex_count * vertex_count;
+       ++cell_index) {
+    distance_sum += (source_matrix[cell_index] < INFINITE_DISTANCE)
+                        ? source_matrix[cell_index]
+                        : 0;
+  }
+
+  return distance_sum;
+}
+
+/*
  * Runs every Floyd-Warshall variant on the same generated graph.
  * Returns an exit code derived from the combined results.
  */
@@ -609,5 +665,9 @@ int main(int argc, char **argv) {
   checksum ^=
       (uint64_t)((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1 : 0);
 
-  return (int)(checksum & 0x7fu);
+  int64_t min_plus_squaring_distance_sum =
+      floyd_warshall_min_plus_squaring_distance_sum(adjacency_matrix,
+                                                    vertex_count);
+
+  return (int)((checksum ^ (uint64_t)min_plus_squaring_distance_sum) & 0x7fu);
 }

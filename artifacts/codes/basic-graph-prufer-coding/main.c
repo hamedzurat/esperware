@@ -484,6 +484,48 @@ static uint32_t prufer_edge_hash_check(const uint32_t *edge_from,
 }
 
 /*
+ * Packs the code values into packed_bytes using just enough bits per value to
+ * name a vertex. Returns the number of bytes used, or 0 if packed_capacity is
+ * too small.
+ */
+size_t prufer_pack_code_into_bytes(const uint32_t *code, size_t code_length,
+                                   size_t vertex_count, uint8_t *packed_bytes,
+                                   size_t packed_capacity) {
+  uint32_t bit_width = 0u;
+
+  while (bit_width < 32u && ((uint32_t)1u << bit_width) < vertex_count) {
+    ++bit_width;
+  }
+
+  size_t total_bits = code_length * bit_width;
+  size_t byte_count = (total_bits + 7u) / 8u;
+
+  if (byte_count > packed_capacity) {
+    return 0u;
+  }
+
+  for (size_t byte_index = 0u; byte_index < byte_count; ++byte_index) {
+    packed_bytes[byte_index] = 0u;
+  }
+
+  size_t bit_position = 0u;
+
+  for (size_t value_index = 0u; value_index < code_length; ++value_index) {
+    for (uint32_t bit_index = 0u; bit_index < bit_width; ++bit_index) {
+      uint32_t bit_value = (code[value_index] >> bit_index) & 1u;
+
+      if (bit_value != 0u) {
+        packed_bytes[bit_position / 8u] |= (uint8_t)(1u << (bit_position % 8u));
+      }
+
+      ++bit_position;
+    }
+  }
+
+  return byte_count;
+}
+
+/*
  * Builds a seeded tree, runs every Prufer encode and decode variant on it, and
  * combines the results. Returns an exit code derived from the combined results.
  */
@@ -555,5 +597,10 @@ int main(int argc, char **argv) {
   checksum += prufer_edge_hash_check(out_edge_from, out_edge_to, VERTEX_COUNT);
   checksum += (first_char == 0u) ? 1u : 0u;
 
-  return (int)(checksum & 0x7fu);
+  uint8_t packed_code_bytes[8] = {0};
+  size_t packed_code_length =
+      prufer_pack_code_into_bytes(code, VERTEX_COUNT - 2u, VERTEX_COUNT,
+                                  packed_code_bytes, sizeof(packed_code_bytes));
+
+  return (int)((checksum ^ (uint32_t)packed_code_length) & 0x7fu);
 }

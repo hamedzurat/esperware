@@ -373,6 +373,47 @@ size_t measure_rle_max_run_length(const uint8_t *input, size_t input_length) {
 }
 
 /*
+ * Replaces each byte with its difference from the previous byte, modulo 256.
+ * Returns the number of bytes written, or 0 if the output is too small.
+ */
+size_t encode_byte_deltas(const uint8_t *input, size_t input_length,
+                          uint8_t *output, size_t output_capacity) {
+  if (input_length == 0u || output_capacity < input_length) {
+    return 0u;
+  }
+
+  output[0] = input[0];
+
+  for (size_t i = 1u; i < input_length; ++i) {
+    output[i] = (uint8_t)(input[i] - input[i - 1u]);
+  }
+
+  return input_length;
+}
+
+/*
+ * Rebuilds bytes from the differences written by encode_byte_deltas.
+ * Returns the number of bytes written, or 0 if the output is too small.
+ */
+size_t decode_byte_deltas(const uint8_t *deltas, size_t delta_count,
+                          uint8_t *output, size_t output_capacity) {
+  if (delta_count == 0u || output_capacity < delta_count) {
+    return 0u;
+  }
+
+  uint8_t running_value = deltas[0];
+
+  output[0] = running_value;
+
+  for (size_t i = 1u; i < delta_count; ++i) {
+    running_value = (uint8_t)(running_value + deltas[i]);
+    output[i] = running_value;
+  }
+
+  return delta_count;
+}
+
+/*
  * Runs every run-length encoder and decoder on generated input.
  * Returns an exit code derived from the decoded bytes and the run measurements.
  */
@@ -422,5 +463,15 @@ int main(int argc, char **argv) {
   checksum ^= (uint32_t)count_rle_runs(source, RLE_SOURCE_LENGTH);
   checksum ^= (uint32_t)measure_rle_max_run_length(source, RLE_SOURCE_LENGTH);
 
-  return (int)((checksum ^ (uint32_t)(argv[0][0] == 0)) & 0x7fu);
+  uint8_t delta_bytes[RLE_SOURCE_LENGTH];
+  uint8_t delta_restored[RLE_SOURCE_LENGTH];
+  size_t delta_encoded_length = encode_byte_deltas(
+      source, RLE_SOURCE_LENGTH, delta_bytes, RLE_SOURCE_LENGTH);
+  size_t delta_decoded_length = decode_byte_deltas(
+      delta_bytes, delta_encoded_length, delta_restored, RLE_SOURCE_LENGTH);
+
+  return (int)((checksum ^ (uint32_t)delta_decoded_length ^
+                (uint32_t)(delta_decoded_length > 0u ? delta_restored[0] : 0u) ^
+                (uint32_t)(argv[0][0] == 0)) &
+               0x7fu);
 }

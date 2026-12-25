@@ -171,6 +171,35 @@ struct ListNode *merge_sort_list(struct ListNode *list_head) {
 }
 
 /*
+ * Merges two sorted runs into output, keeping only one copy of each repeated
+ * value. Returns the number of values written.
+ */
+size_t merge_runs_dropping_duplicates(const int32_t *first_run,
+                                      size_t first_count,
+                                      const int32_t *second_run,
+                                      size_t second_count, int32_t *output) {
+  size_t i = 0;
+  size_t j = 0;
+  size_t output_count = 0;
+
+  while (i < first_count || j < second_count) {
+    int32_t next_value;
+    if (j >= second_count ||
+        (i < first_count && first_run[i] <= second_run[j])) {
+      next_value = first_run[i++];
+    } else {
+      next_value = second_run[j++];
+    }
+
+    if (output_count == 0 || output[output_count - 1] != next_value) {
+      output[output_count++] = next_value;
+    }
+  }
+
+  return output_count;
+}
+
+/*
  * Runs every merge sort variant on generated values and digests the results.
  * Returns an exit code derived from the merge counts and the digest.
  */
@@ -218,5 +247,10 @@ int main(int argc, char **argv) {
     value_digest = value_digest * DIGEST_MULTIPLIER + (uint32_t)node->value;
   }
 
-  return (int)(value_digest & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  int32_t unique_values[JOINED_VALUE_COUNT];
+  size_t unique_count = merge_runs_dropping_duplicates(
+      recursive_values, VALUE_COUNT, bottom_up_sorted, VALUE_COUNT,
+      unique_values);
+  return (int)((value_digest + (uint32_t)unique_count) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

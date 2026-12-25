@@ -170,6 +170,24 @@ void xor_swap_slice_blocks(uint32_t *left, uint32_t *right,
   }
 }
 
+/*
+ * XORs each byte with an 8-bit LFSR keystream (x^8 + x^6 + x^5 + x^4 + 1,
+ * seeded with 0xff). Applying it twice restores the original bytes. Returns
+ * nothing.
+ */
+void xor_whiten_payload_lfsr(uint8_t *buffer, size_t length) {
+  uint8_t lfsr_state = 0xffu;
+
+  for (size_t i = 0; i < length; ++i) {
+    buffer[i] ^= lfsr_state;
+
+    uint8_t feedback_bit = (uint8_t)((lfsr_state ^ (lfsr_state >> 2u) ^
+                                      (lfsr_state >> 3u) ^ (lfsr_state >> 4u)) &
+                                     1u);
+    lfsr_state = (uint8_t)((lfsr_state >> 1u) | (feedback_bit << 7u));
+  }
+}
+
 int main(int argc, char **argv) {
   uint32_t first_value =
       (uint32_t)argc * SEED_MULTIPLIER + (unsigned char)argv[0][0];
@@ -204,5 +222,15 @@ int main(int argc, char **argv) {
     result_checksum ^= values[i] + (uint32_t)i;
   }
 
-  return (int)(result_checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint8_t whitening_buffer[4] = {
+      (uint8_t)first_value, (uint8_t)(second_value >> 8u),
+      (uint8_t)(third_value >> 16u), (uint8_t)(values[0] & 0xffu)};
+
+  xor_whiten_payload_lfsr(whitening_buffer, 4u);
+
+  uint32_t whitened_digest = whitening_buffer[0] ^ whitening_buffer[1] ^
+                             whitening_buffer[2] ^ whitening_buffer[3];
+
+  return (int)((result_checksum ^ whitened_digest) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

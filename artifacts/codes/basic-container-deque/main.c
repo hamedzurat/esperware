@@ -231,6 +231,45 @@ uint32_t hash_deque_with_linked_nodes(const uint32_t *values,
 }
 
 /*
+ * Finds the minimum of every sliding window using a deque of indexes in
+ * increasing value order. Returns the sum of the window minimums, or 0 if the
+ * window size is 0 or too large.
+ */
+uint32_t sum_sliding_window_minimums_with_monotonic_deque(
+    const uint32_t *values, size_t value_count, size_t window_size) {
+  size_t window_indexes[DEQUE_CAPACITY];
+  size_t front = 0;
+  size_t back = 0;
+  uint32_t minimum_sum = 0;
+  if (window_size == 0 || window_size > DEQUE_CAPACITY) {
+    return 0;
+  }
+
+  for (size_t i = 0; i < value_count; ++i) {
+    // Expire the front index before pushing, so the deque never holds more than
+    // window_size entries.
+    while (front < back &&
+           window_indexes[front % DEQUE_CAPACITY] + window_size <= i) {
+      ++front;
+    }
+
+    // Drop indexes whose values can no longer be a window minimum.
+    while (back > front &&
+           values[window_indexes[(back - 1) % DEQUE_CAPACITY]] >= values[i]) {
+      --back;
+    }
+
+    window_indexes[back % DEQUE_CAPACITY] = i;
+    ++back;
+    if (i + 1 >= window_size) {
+      minimum_sum += values[window_indexes[front % DEQUE_CAPACITY]];
+    }
+  }
+
+  return minimum_sum;
+}
+
+/*
  * Runs every deque variant on generated values.
  * Returns an exit code derived from the combined hash.
  */
@@ -247,5 +286,7 @@ int main(int argc, char **argv) {
       hash_deque_ring_buffer_with_branch(values + 1, 47) +
       hash_deque_ring_buffer_with_modulo(values + 2, 46, capacity) +
       hash_deque_with_linked_nodes(values + 3, 45);
-  return (int)(result & 0x7fu) + (argv[0][0] == 0);
+  uint32_t window_minimum_sum =
+      sum_sliding_window_minimums_with_monotonic_deque(values, 48, 5);
+  return (int)((result ^ window_minimum_sum) & 0x7fu) + (argv[0][0] == 0);
 }

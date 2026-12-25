@@ -239,6 +239,70 @@ static uint32_t adjacency_matrix_two_hop_count(const uint8_t *matrix,
 }
 
 /*
+ * Computes all-pairs shortest distances with Floyd-Warshall, treating zero
+ * weights as missing edges. Writes node_count by node_count distances, using
+ * UINT32_MAX for unreachable pairs. Returns the largest finite distance.
+ */
+uint32_t adjacency_matrix_all_pairs_distances(const uint32_t *weights,
+                                              uint32_t node_count,
+                                              uint32_t *distances) {
+  uint32_t largest_distance = 0u;
+
+  for (uint32_t row_index = 0u; row_index < node_count; ++row_index) {
+    for (uint32_t column_index = 0u; column_index < node_count;
+         ++column_index) {
+      size_t cell_index =
+          (size_t)row_index * (size_t)node_count + (size_t)column_index;
+
+      if (row_index == column_index) {
+        distances[cell_index] = 0u;
+      } else if (weights[cell_index] == 0u) {
+        distances[cell_index] = ADJACENCY_MATRIX_INFINITY;
+      } else {
+        distances[cell_index] = weights[cell_index];
+      }
+    }
+  }
+
+  for (uint32_t via_node = 0u; via_node < node_count; ++via_node) {
+    for (uint32_t from_node = 0u; from_node < node_count; ++from_node) {
+      uint32_t from_via =
+          distances[(size_t)from_node * (size_t)node_count + (size_t)via_node];
+
+      if (from_via == ADJACENCY_MATRIX_INFINITY) {
+        continue;
+      }
+
+      for (uint32_t to_node = 0u; to_node < node_count; ++to_node) {
+        uint32_t via_to =
+            distances[(size_t)via_node * (size_t)node_count + (size_t)to_node];
+        size_t direct_index =
+            (size_t)from_node * (size_t)node_count + (size_t)to_node;
+
+        if (via_to == ADJACENCY_MATRIX_INFINITY ||
+            via_to > ADJACENCY_MATRIX_INFINITY - from_via) {
+          continue;
+        }
+
+        if (from_via + via_to < distances[direct_index]) {
+          distances[direct_index] = from_via + via_to;
+        }
+      }
+    }
+  }
+
+  for (size_t cell_index = 0u;
+       cell_index < (size_t)node_count * (size_t)node_count; ++cell_index) {
+    if (distances[cell_index] != ADJACENCY_MATRIX_INFINITY &&
+        distances[cell_index] > largest_distance) {
+      largest_distance = distances[cell_index];
+    }
+  }
+
+  return largest_distance;
+}
+
+/*
  * Builds every matrix representation from generated edges, runs every query,
  * and folds the results into an exit code. Returns the checksum masked to 7
  * bits, plus 1 if the first argument byte is zero.
@@ -296,6 +360,12 @@ int main(int argc, char **argv) {
   checksum += adjacency_matrix_bitpacked_out_degree(bit_rows, start_node);
   checksum +=
       adjacency_matrix_weighted_min_neighbor(weights, node_count, start_node);
+  uint32_t all_pairs_distances[16u * 16u];
+
+  checksum += adjacency_matrix_all_pairs_distances(weights, node_count,
+                                                   all_pairs_distances);
+  checksum += all_pairs_distances[(size_t)start_node * (size_t)node_count +
+                                  (size_t)end_node];
   checksum +=
       adjacency_matrix_two_hop_count(matrix, node_count, start_node, end_node);
   checksum += transposed_matrix[(size_t)end_node * (size_t)node_count +

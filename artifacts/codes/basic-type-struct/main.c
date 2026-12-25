@@ -8,6 +8,7 @@
 #define SECOND_VALUE_INCREMENT 1u
 #define SWAPPED_LOW_MULTIPLIER 3u
 #define EXIT_CODE_MASK 0x7fu
+#define PAIR_WIRE_SIZE 8
 
 typedef struct {
   uint32_t low_word;
@@ -76,6 +77,24 @@ uint64_t sum_pair_array(const Pair32 *pairs, size_t pair_count) {
 }
 
 /*
+ * Writes the pair into bytes in big-endian order, high word first.
+ * Returns the number of bytes written.
+ */
+size_t serialize_pair32_big_endian(Pair32 pair, uint8_t *bytes) {
+  uint32_t words[2] = {pair.high_word, pair.low_word};
+  size_t byte_index = 0;
+
+  for (size_t word_index = 0; word_index < 2; ++word_index) {
+    for (int shift = 24; shift >= 0; shift -= 8) {
+      bytes[byte_index] = (uint8_t)(words[word_index] >> shift);
+      ++byte_index;
+    }
+  }
+
+  return byte_index;
+}
+
+/*
  * Builds pairs and quads from the program arguments, then returns an exit code
  * from their sums.
  */
@@ -97,5 +116,10 @@ int main(int argc, char **argv) {
   total += sum_quad_by_value(quad);
   total += sum_quad_by_pointer(&quad);
   total += sum_pair_array(pairs, PAIR_COUNT);
+
+  uint8_t wire_bytes[PAIR_WIRE_SIZE];
+  size_t wire_length = serialize_pair32_big_endian(swapped, wire_bytes);
+
+  total += wire_length + wire_bytes[argument_count % PAIR_WIRE_SIZE];
   return (int)(total & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

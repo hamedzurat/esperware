@@ -137,6 +137,68 @@ uint64_t sum_sorted_array_queue_pops(const uint32_t *values,
 }
 
 /*
+ * Keeps the k smallest values in a bounded max-heap, so the largest kept value
+ * sits at the root. Returns the sum of the k smallest values, or 0 if k is 0 or
+ * larger than VALUE_COUNT.
+ */
+uint64_t sum_k_smallest_values_with_bounded_heap(const uint32_t *values,
+                                                 size_t value_count, size_t k) {
+  uint32_t max_heap[VALUE_COUNT];
+  size_t heap_size = 0;
+  uint64_t sum = 0;
+  if (k == 0 || k > VALUE_COUNT) {
+    return 0;
+  }
+
+  for (size_t i = 0; i < value_count; ++i) {
+    if (heap_size < k) {
+      size_t child = heap_size;
+      max_heap[child] = values[i];
+      ++heap_size;
+      while (child > 0) {
+        size_t parent = (child - 1) / 2;
+        if (max_heap[parent] >= max_heap[child]) {
+          break;
+        }
+
+        uint32_t swapped_value = max_heap[parent];
+        max_heap[parent] = max_heap[child];
+        max_heap[child] = swapped_value;
+        child = parent;
+      }
+    } else if (values[i] < max_heap[0]) {
+      max_heap[0] = values[i];
+      size_t parent = 0;
+      while (1) {
+        size_t child = 2 * parent + 1;
+        if (child >= heap_size) {
+          break;
+        }
+
+        if (child + 1 < heap_size && max_heap[child + 1] > max_heap[child]) {
+          ++child;
+        }
+
+        if (max_heap[parent] >= max_heap[child]) {
+          break;
+        }
+
+        uint32_t swapped_value = max_heap[parent];
+        max_heap[parent] = max_heap[child];
+        max_heap[child] = swapped_value;
+        parent = child;
+      }
+    }
+  }
+
+  for (size_t j = 0; j < heap_size; ++j) {
+    sum += max_heap[j];
+  }
+
+  return sum;
+}
+
+/*
  * Runs every heap and sorted array variant on generated values.
  * Returns an exit code derived from the combined totals.
  */
@@ -161,5 +223,7 @@ int main(int argc, char **argv) {
   total += pop_min_heap_sum(popped_heap, VALUE_COUNT, POP_COUNT);
   total += sum_sorted_array_queue_pops(values, VALUE_COUNT, sorted_values,
                                        POP_COUNT);
-  return (int)(total & 0x7fu) + (argv[0][0] == 0);
+  uint64_t smallest_five_sum =
+      sum_k_smallest_values_with_bounded_heap(values, VALUE_COUNT, 5);
+  return (int)((total ^ smallest_five_sum) & 0x7fu) + (argv[0][0] == 0);
 }

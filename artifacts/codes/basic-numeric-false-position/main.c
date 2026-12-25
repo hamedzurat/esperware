@@ -467,6 +467,46 @@ int64_t false_position_discrete_table(const int64_t *x_values,
 }
 
 /*
+ * Looks up the value at query in a table sorted by x_values, interpolating
+ * linearly between the bracketing entries. Returns the first or last entry's
+ * value when query lies outside the table, or 0 when count is 0.
+ */
+int64_t false_position_interpolate_table_value(const int64_t *x_values,
+                                               const int64_t *y_values,
+                                               size_t count, int64_t query) {
+  if (count == 0u) {
+    return 0;
+  }
+
+  if (query <= x_values[0]) {
+    return y_values[0];
+  }
+
+  if (query >= x_values[count - 1u]) {
+    return y_values[count - 1u];
+  }
+
+  size_t lower_index = 0u;
+  size_t upper_index = count - 1u;
+
+  while (upper_index - lower_index > 1u) {
+    size_t middle_index = lower_index + (upper_index - lower_index) / 2u;
+
+    if (x_values[middle_index] <= query) {
+      lower_index = middle_index;
+    } else {
+      upper_index = middle_index;
+    }
+  }
+
+  int64_t x_span = x_values[upper_index] - x_values[lower_index];
+  int64_t y_span = y_values[upper_index] - y_values[lower_index];
+
+  return y_values[lower_index] +
+         ((query - x_values[lower_index]) * y_span) / x_span;
+}
+
+/*
  * Runs every regula falsi variant on a polynomial derived from argc and folds
  * the results into an exit code. Returns the low bits of the combined checksum,
  * plus 1 when argv[0] starts with a NUL character.
@@ -525,6 +565,8 @@ int main(int argc, char **argv) {
       coefficients, COEFFICIENT_COUNT, lower_bound, lower_function_value,
       upper_bound, upper_function_value, ITERATION_COUNT);
   checksum += false_position_discrete_table(x_values, y_values, SAMPLE_COUNT);
+  checksum += false_position_interpolate_table_value(
+      x_values, y_values, SAMPLE_COUNT, x_values[16] + base_offset);
 
   uint64_t combined_checksum = (uint64_t)checksum ^ (uint64_t)(argv[0][0] == 0);
 

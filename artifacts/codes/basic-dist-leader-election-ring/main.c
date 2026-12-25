@@ -283,6 +283,25 @@ int ring_verify_unique_leader(const uint32_t *node_ids,
 }
 
 /*
+ * Returns the first alive node clockwise from node_index, skipping dead nodes.
+ * Returns node_count if no other node is alive.
+ */
+size_t ring_next_alive_node(size_t node_index, size_t node_count,
+                            const uint8_t *alive_flags) {
+  size_t candidate_index = node_index;
+
+  for (size_t step = 1u; step < node_count; ++step) {
+    candidate_index = ring_next_branch(candidate_index, node_count);
+
+    if (alive_flags[candidate_index] != 0u) {
+      return candidate_index;
+    }
+  }
+
+  return node_count;
+}
+
+/*
  * Runs every ring election variant on a shuffled set of identifiers and returns
  * an exit code.
  */
@@ -326,5 +345,19 @@ int main(int argc, char **argv) {
       (uint32_t)survivor_count + hirschberg_sinclair_message_count +
       (uint32_t)token_collect_index + (uint32_t)is_unique_leader;
 
-  return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
+  uint8_t alive_flags[RING_SIZE];
+  size_t start_node = (size_t)(seed % ring_size);
+
+  for (size_t i = 0; i < ring_size; ++i) {
+    alive_flags[i] = (i == (start_node + 1u) % ring_size ||
+                      i == (start_node + 2u) % ring_size)
+                         ? 0u
+                         : 1u;
+  }
+
+  size_t next_alive_index =
+      ring_next_alive_node(start_node, ring_size, alive_flags);
+
+  return (int)((accumulator ^ (uint32_t)next_alive_index) & 0x7fu) +
+         (argv[0][0] == 0);
 }

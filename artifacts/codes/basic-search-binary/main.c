@@ -334,6 +334,41 @@ size_t search_equal_range_count(const int32_t *values, size_t count,
 }
 
 /*
+ * Binary searches a sorted array for the value closest to target.
+ * Returns the index of that value, preferring the lower index on a tie, or
+ * count if the array is empty.
+ */
+size_t search_nearest_value_index(const int32_t *values, size_t count,
+                                  int32_t target) {
+  size_t low_index = 0;
+  size_t high_index = count;
+
+  if (count == 0) {
+    return count;
+  }
+  while (low_index < high_index) {
+    size_t middle_index = low_index + ((high_index - low_index) >> 1);
+
+    if (values[middle_index] < target) {
+      low_index = middle_index + 1u;
+    } else {
+      high_index = middle_index;
+    }
+  }
+  if (low_index == count) {
+    return count - 1u;
+  }
+  if (low_index == 0) {
+    return 0;
+  }
+
+  int64_t distance_above = (int64_t)values[low_index] - (int64_t)target;
+  int64_t distance_below = (int64_t)target - (int64_t)values[low_index - 1u];
+
+  return distance_below <= distance_above ? low_index - 1u : low_index;
+}
+
+/*
  * Runs every binary search variant on the same generated values.
  * Returns an exit code derived from the accumulated results.
  */
@@ -379,6 +414,9 @@ int main(int argc, char **argv) {
                                       unsigned_target);
   accumulator +=
       search_equal_range_count(ascending_values, VALUE_COUNT, target);
+
+  accumulator += search_nearest_value_index(ascending_values, VALUE_COUNT,
+                                            value_base + (int32_t)argc);
 
   return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
 }

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #define Q16_FRACTION_BITS 16
+#define CRC16_GF2_GENERATOR_LOW_BITS 0x1021u
 #define EXIT_CODE_MASK 0x7fu
 
 /*
@@ -327,6 +328,31 @@ uint32_t power_polynomial_xor_gf2(uint32_t base, uint32_t exponent) {
   return result;
 }
 
+/*
+ * Computes CRC-16-CCITT of the bytes as the remainder of the message polynomial
+ * divided by x^16 + x^12 + x^5 + 1 over GF(2), starting from 0xffff.
+ * Returns the 16-bit remainder.
+ */
+uint16_t compute_crc16_ccitt_polynomial_remainder(const uint8_t *message_bytes,
+                                                  size_t byte_count) {
+  uint16_t remainder = 0xffffu;
+
+  for (size_t byte_index = 0; byte_index < byte_count; ++byte_index) {
+    remainder ^= (uint16_t)((uint16_t)message_bytes[byte_index] << 8u);
+
+    for (unsigned bit_index = 0; bit_index < 8u; ++bit_index) {
+      if ((remainder & 0x8000u) != 0u) {
+        remainder =
+            (uint16_t)((remainder << 1u) ^ CRC16_GF2_GENERATOR_LOW_BITS);
+      } else {
+        remainder = (uint16_t)(remainder << 1u);
+      }
+    }
+  }
+
+  return remainder;
+}
+
 int main(int argc, char **argv) {
   uint64_t base =
       (uint64_t)(unsigned)argc * 3u + (unsigned char)argv[0][0] + 3u;
@@ -347,6 +373,10 @@ int main(int argc, char **argv) {
       power_q16_fixed(base_q16, (uint32_t)(exponent & 7u)) ^
       power_matrix_2x2_u64(matrix, exponent) ^
       power_polynomial_xor_gf2((uint32_t)base, (uint32_t)exponent);
+  uint8_t message_bytes[4] = {(uint8_t)base, (uint8_t)exponent,
+                              (uint8_t)(base >> 8u), (uint8_t)(exponent >> 8u)};
+  uint16_t message_crc =
+      compute_crc16_ccitt_polynomial_remainder(message_bytes, 4u);
 
-  return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  return (int)((checksum ^ message_crc) & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

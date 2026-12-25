@@ -18,6 +18,7 @@
 #define ROUNDTRIP_TEST_LENGTH 4u
 #define DECODE_TEST_CODE 0x7000u
 #define EXIT_CODE_MASK 0x7fu
+#define PRECISION_BITS 16u
 
 typedef struct {
   uint32_t low;
@@ -286,6 +287,29 @@ uint32_t arith_roundtrip_digest(const uint8_t *source, size_t length) {
 }
 
 /*
+ * Picks the fewest leading bits that name a code inside the final interval, and
+ * writes that code left-aligned in PRECISION_BITS bits to code_out. Returns the
+ * number of bits to transmit.
+ */
+uint32_t arith_flush_shortest_code(const ArithState *state,
+                                   uint32_t *code_out) {
+  for (uint32_t bit_count = 1u; bit_count <= PRECISION_BITS; ++bit_count) {
+    uint32_t unused_bit_count = PRECISION_BITS - bit_count;
+    uint64_t unit = (uint64_t)1u << unused_bit_count;
+    uint64_t rounded_up_prefix = ((uint64_t)state->low + unit - 1u) / unit;
+    uint64_t candidate_code = rounded_up_prefix * unit;
+
+    if (candidate_code <= state->high) {
+      *code_out = (uint32_t)candidate_code;
+      return bit_count;
+    }
+  }
+
+  *code_out = state->low;
+  return PRECISION_BITS;
+}
+
+/*
  * Runs every arithmetic coding routine on generated data and folds the results
  * into an exit code. Returns a value from 0 to EXIT_CODE_MASK, plus 1 when
  * argv[0] is empty.
@@ -333,5 +357,11 @@ int main(int argc, char **argv) {
                       adaptive_encoded_hash ^ roundtrip_digest ^
                       decoded_symbol ^ (uint32_t)(argv[0][0] == 0);
 
-  return (int)(checksum & EXIT_CODE_MASK);
+  ArithState flush_state =
+      arith_narrow_mul_div(initial_state, cdf[1], cdf[2], total);
+  uint32_t flush_code = 0;
+  uint32_t flush_bit_count =
+      arith_flush_shortest_code(&flush_state, &flush_code);
+
+  return (int)((checksum ^ flush_bit_count ^ flush_code) & EXIT_CODE_MASK);
 }

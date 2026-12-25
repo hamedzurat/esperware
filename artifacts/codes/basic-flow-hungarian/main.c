@@ -397,6 +397,47 @@ static int64_t hungarian_assignment_cost(const int64_t *cost,
 }
 
 /*
+ * Gives each row, in order, the cheapest column not yet taken, without
+ * revisiting earlier choices. Writes the column of each row to out_column and
+ * returns the total cost, which can be above the minimum. The dimension must
+ * not exceed MAX_DIMENSION.
+ */
+int64_t greedy_minimum_cost_assignment(const int64_t *cost, uint32_t dimension,
+                                       uint32_t *out_column) {
+  if (dimension == 0u || dimension > MAX_DIMENSION) {
+    return 0;
+  }
+
+  uint8_t column_taken[MAX_DIMENSION] = {0};
+  int64_t total_cost = 0;
+
+  for (uint32_t row = 0u; row < dimension; ++row) {
+    size_t row_offset = (size_t)row * dimension;
+    uint32_t best_column = 0u;
+    int64_t best_cost = 0;
+    uint8_t has_candidate = 0u;
+
+    for (uint32_t column = 0u; column < dimension; ++column) {
+      if (column_taken[column] != 0u) {
+        continue;
+      }
+
+      if (has_candidate == 0u || cost[row_offset + column] < best_cost) {
+        best_cost = cost[row_offset + column];
+        best_column = column;
+        has_candidate = 1u;
+      }
+    }
+
+    column_taken[best_column] = 1u;
+    out_column[row] = best_column;
+    total_cost += best_cost;
+  }
+
+  return total_cost;
+}
+
+/*
  * Runs every assignment variant on the same generated matrices.
  * Returns an exit code derived from the combined total cost and argv[0].
  */
@@ -413,6 +454,7 @@ int main(int argc, char **argv) {
   int64_t reduced_cost[MATRIX_SIZE * MATRIX_SIZE];
   int64_t rectangular_cost[RECT_ROW_COUNT * MATRIX_SIZE];
   uint32_t assignment[MATRIX_SIZE];
+  uint32_t greedy_assignment[MATRIX_SIZE];
 
   for (uint32_t row = 0u; row < MATRIX_SIZE; ++row) {
     for (uint32_t column = 0u; column < MATRIX_SIZE; ++column) {
@@ -447,9 +489,13 @@ int main(int argc, char **argv) {
   total_cost += hungarian_min_rectangular_sentinel_padded(
       rectangular_cost, RECT_ROW_COUNT, MATRIX_SIZE, assignment);
 
+  int64_t greedy_total_cost = greedy_minimum_cost_assignment(
+      square_cost, MATRIX_SIZE, greedy_assignment);
+
   uint64_t combined_result =
       (uint64_t)total_cost ^
       ((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u);
 
-  return (int)(combined_result & EXIT_CODE_MASK);
+  return (int)((combined_result ^ (uint64_t)greedy_total_cost) &
+               EXIT_CODE_MASK);
 }

@@ -1,4 +1,4 @@
-// @esw loop signed array struct bits
+// @esw loop signed array float struct bits
 #include <stddef.h>
 #include <stdint.h>
 
@@ -260,6 +260,21 @@ uint32_t count_set_bits(const BitFilter *filter) {
 }
 
 /*
+ * Estimates the false positive rate as the fraction of set bits raised to the
+ * probe count. Returns the estimated rate between 0.0 and 1.0.
+ */
+double estimate_false_positive_rate_from_fill(const BitFilter *filter) {
+  double fill_ratio = (double)count_set_bits(filter) / (double)BIT_COUNT;
+  double estimated_rate = 1.0;
+
+  for (uint32_t i = 0; i < PROBE_COUNT; ++i) {
+    estimated_rate *= fill_ratio;
+  }
+
+  return estimated_rate;
+}
+
+/*
  * Builds every filter variant from generated keys and queries them.
  * Returns an exit code derived from the query results.
  */
@@ -294,6 +309,8 @@ int main(int argc, char **argv) {
   union_filter_words(&masked_filter, &other_filter);
 
   uint32_t result = count_set_bits(&masked_filter);
+  double masked_false_positive_estimate =
+      estimate_false_positive_rate_from_fill(&masked_filter);
 
   for (size_t i = 0; i < KEY_COUNT; ++i) {
     result += query_with_early_exit(&masked_filter, keys[i]);
@@ -304,5 +321,7 @@ int main(int argc, char **argv) {
     result += 13u * query_saturating_counters(&counting_filter, keys[i]);
   }
 
-  return (int)(result & 0x7fu) + (argv[0][0] == 0);
+  return (int)((result ^ (uint32_t)(masked_false_positive_estimate * 1000.0)) &
+               0x7fu) +
+         (argv[0][0] == 0);
 }

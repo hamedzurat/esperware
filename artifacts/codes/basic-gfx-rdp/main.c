@@ -488,6 +488,55 @@ uint32_t rdp_tolerance_sweep(const Point *points, size_t count,
 }
 
 /*
+ * Encodes the kept points as zigzag varint deltas from the previous kept point,
+ * starting at (0, 0), so the track fits in a small LoRa payload. Returns the
+ * number of bytes written, or SIZE_MAX if the buffer is too small.
+ */
+size_t rdp_encode_kept_delta_varints(const Point *points, const uint8_t *keep,
+                                     size_t count, uint8_t *buffer,
+                                     size_t buffer_capacity) {
+  size_t byte_count = 0;
+  int64_t previous_x = 0;
+  int64_t previous_y = 0;
+
+  for (size_t i = 0; i < count; ++i) {
+    if (keep[i] == 0u) {
+      continue;
+    }
+
+    int64_t deltas[2] = {(int64_t)points[i].x - previous_x,
+                         (int64_t)points[i].y - previous_y};
+
+    previous_x = points[i].x;
+    previous_y = points[i].y;
+
+    for (size_t axis = 0; axis < 2; ++axis) {
+      uint64_t zigzag = deltas[axis] < 0
+                            ? ((uint64_t)(-(deltas[axis] + 1)) << 1) | 0x1u
+                            : (uint64_t)deltas[axis] << 1;
+
+      do {
+        uint8_t byte = (uint8_t)(zigzag & 0x7fu);
+
+        zigzag >>= 7;
+
+        if (zigzag != 0) {
+          byte = (uint8_t)(byte | 0x80u);
+        }
+
+        if (byte_count >= buffer_capacity) {
+          return SIZE_MAX;
+        }
+
+        buffer[byte_count++] = byte;
+      } while (zigzag != 0);
+    }
+  }
+
+  return byte_count;
+}
+
+/*
  * Runs every simplification variant on a generated polyline and returns an exit
  * code from the checksum.
  */
@@ -548,5 +597,10 @@ int main(int argc, char **argv) {
   checksum += rdp_tolerance_sweep(points, POINT_COUNT, tolerance_squared_list,
                                   4, keep, stack, POINT_COUNT * 2);
 
-  return (int)(checksum & 0x7fu) + (argv[0][0] == 0);
+  uint8_t encoded_bytes[POINT_COUNT * 4];
+  size_t encoded_byte_count = rdp_encode_kept_delta_varints(
+      points, keep, POINT_COUNT, encoded_bytes, sizeof(encoded_bytes));
+
+  return (int)((checksum ^ (uint32_t)encoded_byte_count) & 0x7fu) +
+         (argv[0][0] == 0);
 }

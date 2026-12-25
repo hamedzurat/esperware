@@ -120,6 +120,34 @@ uint32_t remove_value_by_swapping_last(ArrayList *list, size_t index) {
 }
 
 /*
+ * Searches a list sorted in ascending order by halving the search range on each
+ * step. Returns true and stores the index in found_index if the value is
+ * present, otherwise false.
+ */
+bool find_value_by_binary_search(const ArrayList *list, uint32_t value,
+                                 size_t *found_index) {
+  size_t low_index = 0u;
+  size_t high_index = list->size;
+
+  while (low_index < high_index) {
+    size_t middle_index = low_index + (high_index - low_index) / 2u;
+
+    if (list->data[middle_index] == value) {
+      *found_index = middle_index;
+      return true;
+    }
+
+    if (list->data[middle_index] < value) {
+      low_index = middle_index + 1u;
+    } else {
+      high_index = middle_index;
+    }
+  }
+
+  return false;
+}
+
+/*
  * Exercises every list operation on generated values.
  * Returns an exit code derived from the final contents, or 1 on allocation
  * failure.
@@ -154,5 +182,23 @@ int main(int argc, char **argv) {
 
   free(list.data);
 
-  return (int)(result & 0x7fu) + (argv[0][0] == 0);
+  ArrayList sorted_ids = {NULL, 0, 0};
+
+  for (uint32_t i = 0; i < 8u; ++i) {
+    if (!push_back_value(&sorted_ids, seed + i * 5u)) {
+      free(sorted_ids.data);
+      return 1;
+    }
+  }
+
+  size_t found_index = 0;
+  uint32_t search_target = seed + (seed % 8u) * 5u;
+  bool sorted_hit =
+      find_value_by_binary_search(&sorted_ids, search_target, &found_index);
+
+  free(sorted_ids.data);
+
+  return (int)((result ^ (uint32_t)sorted_hit ^ (uint32_t)found_index) &
+               0x7fu) +
+         (argv[0][0] == 0);
 }

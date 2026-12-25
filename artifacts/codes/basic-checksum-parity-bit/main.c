@@ -184,9 +184,71 @@ uint32_t parity_2d_check(const uint8_t *grid, size_t row_count,
 }
 
 /*
+ * Encodes a 4-bit nibble as an extended Hamming (8,4) codeword, the code used
+ * by LoRa coding rate 4/8. Data sits in bits 0-3, row parity in bits 4-6 and
+ * overall parity in bit 7.
+ */
+uint8_t hamming_8_4_encode_nibble(uint8_t nibble) {
+  uint32_t data_bit_zero = nibble & 0x1u;
+  uint32_t data_bit_one = (nibble >> 1u) & 0x1u;
+  uint32_t data_bit_two = (nibble >> 2u) & 0x1u;
+  uint32_t data_bit_three = (nibble >> 3u) & 0x1u;
+  uint32_t parity_bit_one = data_bit_zero ^ data_bit_one ^ data_bit_three;
+  uint32_t parity_bit_two = data_bit_zero ^ data_bit_two ^ data_bit_three;
+  uint32_t parity_bit_three = data_bit_one ^ data_bit_two ^ data_bit_three;
+  uint32_t codeword = data_bit_zero | (data_bit_one << 1u) |
+                      (data_bit_two << 2u) | (data_bit_three << 3u) |
+                      (parity_bit_one << 4u) | (parity_bit_two << 5u) |
+                      (parity_bit_three << 6u);
+  uint32_t overall_parity = parity_by_xor_fold_32(codeword);
+
+  return (uint8_t)(codeword | (overall_parity << 7u));
+}
+
+/*
+ * Decodes an extended Hamming (8,4) codeword and corrects one flipped bit.
+ * Stores the data nibble in decoded_nibble. Returns 0 if clean, 1 if one bit
+ * was corrected, or 2 if two bits were detected and left uncorrected.
+ */
+uint32_t hamming_8_4_decode_nibble(uint8_t codeword, uint8_t *decoded_nibble) {
+  static const uint8_t syndrome_to_bit_index[8] = {0, 4, 5, 0, 6, 1, 2, 3};
+  uint32_t syndrome_one = ((codeword >> 0u) ^ (codeword >> 1u) ^
+                           (codeword >> 3u) ^ (codeword >> 4u)) &
+                          0x1u;
+  uint32_t syndrome_two = ((codeword >> 0u) ^ (codeword >> 2u) ^
+                           (codeword >> 3u) ^ (codeword >> 5u)) &
+                          0x1u;
+  uint32_t syndrome_three = ((codeword >> 1u) ^ (codeword >> 2u) ^
+                             (codeword >> 3u) ^ (codeword >> 6u)) &
+                            0x1u;
+  uint32_t syndrome =
+      syndrome_one | (syndrome_two << 1u) | (syndrome_three << 2u);
+  uint32_t overall_parity = parity_by_xor_fold_32(codeword);
+  uint8_t corrected_codeword = codeword;
+  uint32_t status = 0u;
+
+  if (overall_parity == 1u) {
+    status = 1u;
+
+    if (syndrome == 0u) {
+      corrected_codeword ^= 0x80u;
+    } else {
+      corrected_codeword ^= (uint8_t)(1u << syndrome_to_bit_index[syndrome]);
+    }
+  } else if (syndrome != 0u) {
+    status = 2u;
+  }
+
+  *decoded_nibble = corrected_codeword & 0xfu;
+
+  return status;
+}
+
+/*
  * Runs every parity variant on generated values and data.
  * Returns an exit code derived from all the results.
  */
+
 int main(int argc, char **argv) {
   uint32_t seed = (uint32_t)argc + (uint32_t)(unsigned char)argv[0][0] * 17u;
   uint64_t wide_value =
@@ -212,5 +274,14 @@ int main(int argc, char **argv) {
   combined_result ^=
       parity_2d_check(payload, GRID_ROW_COUNT, GRID_COLUMN_COUNT);
 
-  return (int)((combined_result ^ (uint32_t)(argv[0][0] == 0)) & 0x7fu);
+  uint8_t hamming_codeword = hamming_8_4_encode_nibble((uint8_t)(seed & 0xfu));
+  uint8_t hamming_noisy_codeword =
+      (uint8_t)(hamming_codeword ^ (1u << (seed % 8u)));
+  uint8_t hamming_decoded_nibble = 0u;
+  uint32_t hamming_decode_status = hamming_8_4_decode_nibble(
+      hamming_noisy_codeword, &hamming_decoded_nibble);
+
+  return (int)((combined_result ^ hamming_decode_status ^
+                hamming_decoded_nibble ^ (uint32_t)(argv[0][0] == 0)) &
+               0x7fu);
 }

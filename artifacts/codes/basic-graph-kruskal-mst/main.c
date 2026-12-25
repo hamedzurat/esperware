@@ -883,6 +883,95 @@ uint32_t kruskal_from_matrix(const uint32_t *weight_matrix,
 }
 
 /*
+ * Builds the spanning forest in Boruvka rounds, where each component takes its
+ * cheapest outgoing edge. Returns the total weight of the chosen edges, or 0 if
+ * the input is too large.
+ */
+uint32_t kruskal_boruvka_weight(const MinimumSpanningTreeEdge *input_edges,
+                                uint32_t edge_count, uint32_t vertex_count) {
+  uint32_t parent[MAX_VERTEX_COUNT];
+
+  if (edge_count > MAX_EDGE_COUNT || vertex_count > MAX_VERTEX_COUNT) {
+    return 0u;
+  }
+
+  for (uint32_t i = 0u; i < vertex_count; ++i) {
+    parent[i] = i;
+  }
+
+  uint32_t total_weight = 0u;
+  uint32_t has_merged = 1u;
+
+  while (has_merged != 0u) {
+    has_merged = 0u;
+
+    uint32_t cheapest_edge_index[MAX_VERTEX_COUNT];
+
+    for (uint32_t i = 0u; i < vertex_count; ++i) {
+      cheapest_edge_index[i] = UINT32_MAX;
+    }
+
+    for (uint32_t edge_index = 0u; edge_index < edge_count; ++edge_index) {
+      uint32_t root_u = input_edges[edge_index].from_vertex;
+      uint32_t root_v = input_edges[edge_index].to_vertex;
+
+      while (parent[root_u] != root_u) {
+        parent[root_u] = parent[parent[root_u]];
+        root_u = parent[root_u];
+      }
+
+      while (parent[root_v] != root_v) {
+        parent[root_v] = parent[parent[root_v]];
+        root_v = parent[root_v];
+      }
+
+      if (root_u == root_v) {
+        continue;
+      }
+
+      uint32_t edge_weight = input_edges[edge_index].weight;
+
+      // Edges are scanned in index order, so a strict comparison keeps the
+      // lowest index on ties.
+      if (cheapest_edge_index[root_u] == UINT32_MAX ||
+          edge_weight < input_edges[cheapest_edge_index[root_u]].weight) {
+        cheapest_edge_index[root_u] = edge_index;
+      }
+
+      if (cheapest_edge_index[root_v] == UINT32_MAX ||
+          edge_weight < input_edges[cheapest_edge_index[root_v]].weight) {
+        cheapest_edge_index[root_v] = edge_index;
+      }
+    }
+
+    for (uint32_t root = 0u; root < vertex_count; ++root) {
+      if (cheapest_edge_index[root] == UINT32_MAX) {
+        continue;
+      }
+
+      uint32_t root_u = input_edges[cheapest_edge_index[root]].from_vertex;
+      uint32_t root_v = input_edges[cheapest_edge_index[root]].to_vertex;
+
+      while (parent[root_u] != root_u) {
+        root_u = parent[root_u];
+      }
+
+      while (parent[root_v] != root_v) {
+        root_v = parent[root_v];
+      }
+
+      if (root_u != root_v) {
+        parent[root_v] = root_u;
+        total_weight += input_edges[cheapest_edge_index[root]].weight;
+        has_merged = 1u;
+      }
+    }
+  }
+
+  return total_weight;
+}
+
+/*
  * Runs every spanning tree variant on the same generated graph and combines
  * their results. Returns an exit code derived from the combined results.
  */
@@ -949,7 +1038,10 @@ int main(int argc, char **argv) {
       kruskal_from_matrix(weight_matrix, vertex_count, &picked_edge_count) *
           31u +
       picked_edge_count;
+  uint32_t boruvka_total_weight =
+      kruskal_boruvka_weight(edges, edge_count, vertex_count);
+
   weighted_total += (uint32_t)(argv[0][0] == 0);
 
-  return (int)(weighted_total & EXIT_CODE_MASK);
+  return (int)((weighted_total ^ boruvka_total_weight) & EXIT_CODE_MASK);
 }

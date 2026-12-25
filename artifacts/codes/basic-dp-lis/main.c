@@ -512,6 +512,35 @@ uint32_t longest_increasing_subsequence_memo_recursive(const int32_t *values,
 }
 
 /*
+ * Finds the longest run of consecutive strictly increasing samples, such as a
+ * steadily rising signal level. Returns the length of the longest contiguous
+ * increasing run.
+ */
+uint32_t longest_increasing_run_length(const int32_t *samples,
+                                       size_t sample_count) {
+  if (sample_count == 0u) {
+    return 0u;
+  }
+
+  uint32_t longest_run = 1u;
+  uint32_t current_run = 1u;
+
+  for (size_t index = 1u; index < sample_count; ++index) {
+    if (samples[index] > samples[index - 1u]) {
+      ++current_run;
+
+      if (current_run > longest_run) {
+        longest_run = current_run;
+      }
+    } else {
+      current_run = 1u;
+    }
+  }
+
+  return longest_run;
+}
+
+/*
  * Generates test values from the program arguments, runs every variant, and
  * sums the results. Returns an exit code derived from the sum of the results.
  */
@@ -551,7 +580,10 @@ int main(int argc, char **argv) {
       values, TEST_VALUE_COUNT);
   accumulated_sum +=
       longest_increasing_subsequence_memo_recursive(values, TEST_VALUE_COUNT);
+  uint32_t longest_rising_run =
+      longest_increasing_run_length(values, TEST_VALUE_COUNT);
 
-  return (int)((accumulated_sum + (uint32_t)(argv[0][0] == 0)) &
+  return (int)(((accumulated_sum ^ longest_rising_run) +
+                (uint32_t)(argv[0][0] == 0)) &
                EXIT_CODE_MASK);
 }

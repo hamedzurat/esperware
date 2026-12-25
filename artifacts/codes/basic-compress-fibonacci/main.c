@@ -289,6 +289,31 @@ size_t fib_decode_zero_based(const uint8_t *input, size_t total_bits,
 }
 
 /*
+ * Scans for the next pair of adjacent set bits at or after from_bit, which ends
+ * a codeword. Returns the bit position just after the pair, or total_bits when
+ * no pair is found.
+ */
+size_t fib_resync_after_terminator(const uint8_t *input, size_t total_bits,
+                                   size_t from_bit) {
+  size_t bit_position = from_bit;
+  uint32_t previous_bit = 0u;
+
+  while (bit_position < total_bits) {
+    uint32_t bit =
+        ((uint32_t)input[bit_position >> 3u] >> (bit_position & 0x7u)) & 1u;
+
+    ++bit_position;
+    if (bit != 0u && previous_bit != 0u) {
+      return bit_position;
+    }
+
+    previous_bit = bit;
+  }
+
+  return total_bits;
+}
+
+/*
  * Runs every Fibonacci codec on generated values.
  * Returns an exit code derived from the encoded lengths and decoded values.
  */
@@ -333,5 +358,10 @@ int main(int argc, char **argv) {
   result_digest ^= (uint32_t)zero_based_bit_count ^
                    (uint32_t)zero_based_decoded_count ^ decoded_values[15];
 
-  return (int)((result_digest ^ (uint32_t)(argv[0][0] == 0)) & EXIT_CODE_MASK);
+  size_t resync_bit_position =
+      fib_resync_after_terminator(buffer, zero_based_bit_count, 5u);
+
+  return (int)((result_digest ^ (uint32_t)resync_bit_position ^
+                (uint32_t)(argv[0][0] == 0)) &
+               EXIT_CODE_MASK);
 }

@@ -7,6 +7,7 @@
 #define STACK_CAPACITY 64u
 #define QUEUE_CAPACITY 256u
 #define HEAP_CAPACITY 256u
+#define DP_CAPACITY_LIMIT 256u
 
 struct KnapsackItem {
   uint32_t weight;
@@ -537,6 +538,42 @@ uint32_t bnb_best_first_scan(const struct KnapsackItem *items,
 }
 
 /*
+ * Solves the 0/1 knapsack exactly with a table indexed by capacity, not by
+ * search. Returns the best total value, or 0 if capacity exceeds
+ * DP_CAPACITY_LIMIT.
+ */
+uint32_t maximum_value_within_capacity_table(const struct KnapsackItem *items,
+                                             size_t item_count,
+                                             uint32_t capacity) {
+  uint32_t best_by_capacity[DP_CAPACITY_LIMIT + 1u];
+
+  if (capacity > DP_CAPACITY_LIMIT) {
+    return 0u;
+  }
+
+  for (uint32_t cap_index = 0; cap_index <= capacity; ++cap_index) {
+    best_by_capacity[cap_index] = 0u;
+  }
+
+  for (size_t item_index = 0; item_index < item_count; ++item_index) {
+    uint32_t item_weight = items[item_index].weight;
+    uint32_t item_value = items[item_index].value;
+
+    // Walk capacities downwards so each item is used at most once.
+    for (uint32_t cap_index = capacity + 1u; cap_index-- > item_weight;) {
+      uint32_t with_item =
+          best_by_capacity[cap_index - item_weight] + item_value;
+
+      if (with_item > best_by_capacity[cap_index]) {
+        best_by_capacity[cap_index] = with_item;
+      }
+    }
+  }
+
+  return best_by_capacity[capacity];
+}
+
+/*
  * Runs every branch and bound variant on the same generated items.
  * Returns an exit code derived from the bounds and the best values found.
  */
@@ -598,5 +635,8 @@ int main(int argc, char **argv) {
                          dfs_fractional_best + iterative_stack_best +
                          queue_best + heap_best + scan_best;
 
-  return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
+  uint32_t table_best_value =
+      maximum_value_within_capacity_table(items_by_ratio, item_count, capacity);
+
+  return (int)((accumulator ^ table_best_value) & 0x7fu) + (argv[0][0] == 0);
 }

@@ -6,6 +6,8 @@
 #define ALPHA_Q16 62943u
 #define BETA_Q16 26072u
 #define EXIT_CODE_MASK 0x7fu
+#define MILLI_TENTH_DB_PER_LOG2_MAGNITUDE 60206u
+#define Q16_TIMES_THOUSAND 65536000u
 
 /*
  * Returns the absolute value of value as an unsigned 32-bit integer, without
@@ -239,6 +241,33 @@ uint32_t estimate_hypot_by_alpha_max_beta_min_batch_struct_of_arrays(
 }
 
 /*
+ * Returns the signal level of the I/Q sample (x, y) in tenths of a decibel
+ * relative to magnitude 1. The magnitude comes from the basic Q16 estimate, and
+ * log2 uses its bit position plus a linear fraction. Returns 0 for a zero
+ * magnitude.
+ */
+uint32_t estimate_iq_signal_level_tenth_db_by_log2(int32_t x, int32_t y) {
+  uint32_t magnitude = estimate_hypot_by_alpha_max_beta_min_basic_q16(x, y);
+  uint32_t integer_log2 = 0u;
+
+  if (magnitude == 0u) {
+    return 0u;
+  }
+
+  while (integer_log2 < 31u && (magnitude >> (integer_log2 + 1u)) != 0u) {
+    integer_log2 += 1u;
+  }
+
+  uint32_t power_of_two = 1u << integer_log2;
+  uint32_t fraction_q16 =
+      (uint32_t)(((uint64_t)(magnitude - power_of_two) << 16u) >> integer_log2);
+  uint64_t log2_q16 = ((uint64_t)integer_log2 << 16u) + fraction_q16;
+
+  return (uint32_t)((log2_q16 * MILLI_TENTH_DB_PER_LOG2_MAGNITUDE) /
+                    Q16_TIMES_THOUSAND);
+}
+
+/*
  * Runs each alpha max plus beta min variant on generated coordinates.
  * Returns an exit code derived from the mixed results.
  */
@@ -270,5 +299,9 @@ int main(int argc, char **argv) {
       estimate_hypot_by_alpha_max_beta_min_batch_struct_of_arrays(
           x_values, y_values, VALUE_COUNT);
 
-  return (int)(mixed_value & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint32_t iq_signal_level_tenth_db =
+      estimate_iq_signal_level_tenth_db_by_log2(x, y);
+
+  return (int)((mixed_value ^ iq_signal_level_tenth_db) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

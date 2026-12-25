@@ -202,6 +202,40 @@ uint32_t delta_encode_frame_of_reference(const uint32_t *input, size_t count,
 }
 
 /*
+ * Sends an update only when a value differs from the last sent value by more
+ * than threshold. The first value is always sent. Writes each update's index
+ * and value, and returns the update count.
+ */
+size_t delta_encode_changes_above_threshold(const uint32_t *input, size_t count,
+                                            uint32_t threshold,
+                                            size_t *update_indexes,
+                                            uint32_t *update_values) {
+  if (count == 0u) {
+    return 0u;
+  }
+
+  size_t update_count = 0u;
+  uint32_t last_sent_value = input[0];
+  update_indexes[update_count] = 0u;
+  update_values[update_count] = last_sent_value;
+  ++update_count;
+
+  for (size_t i = 1u; i < count; ++i) {
+    int64_t change = (int64_t)input[i] - (int64_t)last_sent_value;
+    int64_t magnitude = change < 0 ? -change : change;
+
+    if (magnitude > (int64_t)threshold) {
+      last_sent_value = input[i];
+      update_indexes[update_count] = i;
+      update_values[update_count] = last_sent_value;
+      ++update_count;
+    }
+  }
+
+  return update_count;
+}
+
+/*
  * Runs every delta codec on generated values.
  * Returns an exit code derived from the decoded and encoded values.
  */
@@ -247,5 +281,12 @@ int main(int argc, char **argv) {
       source_values, VALUE_COUNT, encoded_values);
   result_digest ^= reference_value ^ encoded_values[VALUE_COUNT - 1u];
 
-  return (int)((result_digest ^ (uint32_t)(argv[0][0] == 0)) & EXIT_CODE_MASK);
+  size_t update_indexes[VALUE_COUNT];
+  uint32_t update_values[VALUE_COUNT];
+  size_t deadband_update_count = delta_encode_changes_above_threshold(
+      source_values, VALUE_COUNT, 100u, update_indexes, update_values);
+
+  return (int)((result_digest ^ (uint32_t)deadband_update_count ^
+                (uint32_t)(argv[0][0] == 0)) &
+               EXIT_CODE_MASK);
 }

@@ -619,6 +619,47 @@ uint32_t evaluate_reverse_polish_branchless(const struct Token *rpn_tokens,
 }
 
 /*
+ * Checks that an RPN token list never pops an empty stack and ends with exactly
+ * one value, without evaluating it. Returns 1 if the list is balanced, else 0.
+ */
+uint8_t is_reverse_polish_stack_balanced(const struct Token *rpn_tokens,
+                                         size_t token_count) {
+  size_t stack_depth = 0;
+
+  for (size_t i = 0; i < token_count; ++i) {
+    switch (rpn_tokens[i].kind) {
+    case TOKEN_KIND_NUMBER:
+      ++stack_depth;
+      break;
+
+    case TOKEN_KIND_UNARY_MINUS:
+      if (stack_depth < 1u) {
+        return 0;
+      }
+
+      break;
+
+    case TOKEN_KIND_ADD:
+    case TOKEN_KIND_SUBTRACT:
+    case TOKEN_KIND_MULTIPLY:
+    case TOKEN_KIND_DIVIDE:
+    case TOKEN_KIND_POWER:
+      if (stack_depth < 2u) {
+        return 0;
+      }
+
+      --stack_depth;
+      break;
+
+    default:
+      return 0;
+    }
+  }
+
+  return stack_depth == 1u ? 1u : 0u;
+}
+
+/*
  * Runs every shunting-yard variant on the same tokens and builds an exit code
  * from their results. Returns a value from 0 to 128, with 1 added if argv[0] is
  * an empty string.
@@ -686,6 +727,8 @@ int main(int argc, char **argv) {
                    (uint32_t)is_right_associative_with_branch(operator_kind) +
                    (uint32_t)is_right_associative_with_mask(operator_kind);
   }
+
+  accumulator += is_reverse_polish_stack_balanced(unary_rpn, unary_count);
 
   return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
 }

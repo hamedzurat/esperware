@@ -192,6 +192,31 @@ int weight_balanced_is_balanced(const WeightBalancedNode *node) {
 }
 
 /*
+ * Finds the key at the zero-based sorted position in the tree by descending
+ * with subtree counts. Stores the key in key_out and returns 1 if the position
+ * exists, otherwise returns 0.
+ */
+int weight_balanced_select_key_at_position(const WeightBalancedNode *node,
+                                           uint32_t position,
+                                           int32_t *key_out) {
+  while (node != NULL) {
+    uint32_t left_count = weight_balanced_subtree_count(node->left);
+
+    if (position < left_count) {
+      node = node->left;
+    } else if (position == left_count) {
+      *key_out = node->key;
+      return 1;
+    } else {
+      position -= left_count + 1u;
+      node = node->right;
+    }
+  }
+
+  return 0;
+}
+
+/*
  * Frees every node in the tree rooted at node.
  */
 void weight_balanced_free_tree(WeightBalancedNode *node) {
@@ -234,6 +259,11 @@ int main(int argc, char **argv) {
   uint32_t result = weight_balanced_subtree_count(root) + (uint32_t)hit_count +
                     is_tree_balanced;
 
+  int32_t selected_key = 0;
+  int has_selected_key =
+      weight_balanced_select_key_at_position(root, seed & 0x7u, &selected_key);
+
+  result += (uint32_t)selected_key + (uint32_t)has_selected_key;
   weight_balanced_free_tree(root);
   return (int)(result & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

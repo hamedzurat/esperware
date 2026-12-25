@@ -407,6 +407,29 @@ size_t count_kmp_automaton_matches(const uint8_t *text, size_t text_length,
 }
 
 /*
+ * Finds the first bit offset where the 32-bit sync word appears in the stream,
+ * reading each byte most significant bit first. Returns the bit offset of the
+ * match, or stream_bit_count if the word is not found.
+ */
+size_t find_sync_word_at_bit_offset(const uint8_t *stream,
+                                    size_t stream_bit_count,
+                                    uint32_t sync_word) {
+  uint32_t window = 0u;
+
+  for (size_t bit_index = 0; bit_index < stream_bit_count; ++bit_index) {
+    uint8_t current_byte = stream[bit_index / 8u];
+    uint32_t current_bit = (current_byte >> (7u - bit_index % 8u)) & 1u;
+    window = (window << 1u) | current_bit;
+
+    if (bit_index >= 31 && window == sync_word) {
+      return bit_index + 1 - 32;
+    }
+  }
+
+  return stream_bit_count;
+}
+
+/*
  * Runs every KMP variant on the same generated text and pattern, then combines
  * their results. Returns an exit code derived from the combined results.
  */
@@ -466,6 +489,12 @@ int main(int argc, char **argv) {
   total_result += longest_prefix_suffix[PATTERN_LENGTH - 1] +
                   strict_longest_prefix_suffix[PATTERN_LENGTH - 1] +
                   (size_t)(next_index_table[PATTERN_LENGTH - 1] + 1);
+
+  uint32_t sync_word = ((uint32_t)pattern[0] << 24) |
+                       ((uint32_t)pattern[1] << 16) |
+                       ((uint32_t)pattern[2] << 8) | pattern[3];
+  total_result +=
+      find_sync_word_at_bit_offset(text, TEXT_LENGTH * 8u, sync_word);
 
   return (int)(total_result & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

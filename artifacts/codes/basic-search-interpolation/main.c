@@ -1,4 +1,4 @@
-// @esw loop signed array char
+// @esw loop signed array float char
 #include <stddef.h>
 #include <stdint.h>
 
@@ -506,6 +506,49 @@ unsigned interpolation_search_step_count(const int32_t *values, size_t count,
 }
 
 /*
+ * Linearly interpolates the value for key on the piecewise-linear table formed
+ * by keys and values. Returns the interpolated value, or the nearest end value
+ * when key lies outside the keys.
+ */
+int32_t interpolate_value_at_key(const int32_t *keys, const int32_t *values,
+                                 size_t count, int32_t key) {
+  size_t low_index = 0;
+  size_t high_index;
+  double key_span;
+  double fraction;
+  double value_span;
+
+  if (count == 0) {
+    return 0;
+  }
+  if (key <= keys[0]) {
+    return values[0];
+  }
+  if (key >= keys[count - 1u]) {
+    return values[count - 1u];
+  }
+
+  high_index = count - 1u;
+  // Keeps keys[low_index] <= key < keys[high_index] until the bounds are
+  // adjacent.
+  while (high_index - low_index > 1u) {
+    size_t middle_index = low_index + (high_index - low_index) / 2u;
+
+    if (keys[middle_index] <= key) {
+      low_index = middle_index;
+    } else {
+      high_index = middle_index;
+    }
+  }
+
+  key_span = (double)keys[high_index] - (double)keys[low_index];
+  fraction = ((double)key - (double)keys[low_index]) / key_span;
+  value_span = (double)values[high_index] - (double)values[low_index];
+
+  return (int32_t)((double)values[low_index] + fraction * value_span);
+}
+
+/*
  * Runs every interpolation search variant on the same generated values.
  * Returns an exit code derived from the accumulated results.
  */
@@ -555,6 +598,14 @@ int main(int argc, char **argv) {
                                                         VALUE_COUNT, target);
   accumulator +=
       interpolation_search_step_count(sorted_values, VALUE_COUNT, target);
+
+  int32_t reversed_values[VALUE_COUNT];
+
+  for (size_t i = 0; i < VALUE_COUNT; ++i) {
+    reversed_values[i] = sorted_values[VALUE_COUNT - 1u - i];
+  }
+  accumulator += (uint64_t)(uint32_t)interpolate_value_at_key(
+      sorted_values, reversed_values, VALUE_COUNT, missing_target);
 
   return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
 }

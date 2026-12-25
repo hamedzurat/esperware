@@ -499,6 +499,42 @@ uint32_t circle_midpoint_checksum(int32_t center_x, int32_t center_y,
 }
 
 /*
+ * Fills the pixels of a circular sector between two edge vectors, going
+ * counterclockwise from the start edge to the end edge. The edges must span
+ * less than a half turn, and their components and the radius must stay below
+ * 2^30. Returns the number of pixels that were set.
+ */
+uint32_t circle_sector_coverage_by_cross_products(
+    uint8_t *grid, size_t width, size_t height, int32_t center_x,
+    int32_t center_y, int32_t radius, int32_t start_edge_x,
+    int32_t start_edge_y, int32_t end_edge_x, int32_t end_edge_y,
+    uint8_t value) {
+  uint32_t count = 0;
+  int64_t radius_squared = (int64_t)radius * radius;
+
+  for (int32_t dy = -radius; dy <= radius; ++dy) {
+    for (int32_t dx = -radius; dx <= radius; ++dx) {
+      int64_t distance_squared = (int64_t)dx * dx + (int64_t)dy * dy;
+
+      if (distance_squared > radius_squared) {
+        continue;
+      }
+
+      int64_t start_cross =
+          (int64_t)start_edge_x * dy - (int64_t)start_edge_y * dx;
+      int64_t end_cross = (int64_t)dx * end_edge_y - (int64_t)dy * end_edge_x;
+
+      if (start_cross >= 0 && end_cross >= 0) {
+        count += plot_clipped_pixel(grid, width, height, center_x + dx,
+                                    center_y + dy, value);
+      }
+    }
+  }
+
+  return count;
+}
+
+/*
  * Runs every circle variant on a generated grid and returns an exit code from
  * the checksum.
  */
@@ -559,5 +595,9 @@ int main(int argc, char **argv) {
     checksum += grid[index];
   }
 
-  return (int)(checksum & 0x7fu) + (argv[0][0] == 0);
+  uint32_t sector_pixel_count = circle_sector_coverage_by_cross_products(
+      grid, GRID_WIDTH, GRID_HEIGHT, center_x, center_y, radius, 1, 0, 0, 1,
+      10u);
+
+  return (int)((checksum ^ sector_pixel_count) & 0x7fu) + (argv[0][0] == 0);
 }

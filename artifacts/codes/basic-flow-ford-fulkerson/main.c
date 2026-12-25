@@ -877,6 +877,55 @@ static int64_t ford_fulkerson_csr_flow(const int64_t *capacity,
 }
 
 /*
+ * Checks that a flow stays within every capacity and that each node other than
+ * the source and sink receives as much flow as it sends. Returns 1 if the flow
+ * is feasible, otherwise 0.
+ */
+uint32_t ford_fulkerson_flow_is_feasible(const int64_t *capacity,
+                                         const int64_t *flow, size_t node_count,
+                                         size_t source_node, size_t sink_node) {
+  for (size_t from_node = 0u; from_node < node_count; from_node++) {
+    for (size_t to_node = 0u; to_node < node_count; to_node++) {
+      int64_t edge_flow = flow[from_node * node_count + to_node];
+
+      if (edge_flow < 0 ||
+          edge_flow > capacity[from_node * node_count + to_node]) {
+        return 0u;
+      }
+    }
+  }
+
+  for (size_t node = 0u; node < node_count; node++) {
+    if (node == source_node || node == sink_node) {
+      continue;
+    }
+
+    int64_t inflow = 0;
+    int64_t outflow = 0;
+
+    for (size_t other_node = 0u; other_node < node_count; other_node++) {
+      int64_t incoming_flow = flow[other_node * node_count + node];
+      int64_t outgoing_flow = flow[node * node_count + other_node];
+
+      // Sums that would overflow cannot be a valid routing plan.
+      if (incoming_flow > INT64_MAX - inflow ||
+          outgoing_flow > INT64_MAX - outflow) {
+        return 0u;
+      }
+
+      inflow += incoming_flow;
+      outflow += outgoing_flow;
+    }
+
+    if (inflow != outflow) {
+      return 0u;
+    }
+  }
+
+  return 1u;
+}
+
+/*
  * Runs every max-flow variant on a fixed graph and returns a checksum-based
  * exit code.
  */
@@ -941,10 +990,20 @@ int main(int argc, char **argv) {
       accumulator * ACCUMULATOR_MULTIPLIER +
       ford_fulkerson_csr_flow(capacity, node_count, source_node, sink_node);
 
+  // A single path 0 -> 1 -> ... -> n-1 carrying one unit on each hop.
+  int64_t routed_flow[MAIN_NODE_COUNT * MAIN_NODE_COUNT] = {0};
+
+  for (size_t hop_node = 0u; hop_node + 1u < node_count; hop_node++) {
+    routed_flow[hop_node * node_count + hop_node + 1u] = 1;
+  }
+
+  uint32_t routed_flow_is_feasible = ford_fulkerson_flow_is_feasible(
+      capacity, routed_flow, node_count, source_node, sink_node);
+
   bool is_first_argument_empty =
       argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0;
   uint64_t output_value =
       (uint64_t)accumulator ^ (is_first_argument_empty ? 1u : 0u);
 
-  return (int)(output_value & EXIT_CODE_MASK);
+  return (int)((output_value ^ routed_flow_is_feasible) & EXIT_CODE_MASK);
 }

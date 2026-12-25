@@ -877,6 +877,53 @@ static uint32_t run_dijkstra_csr_with_bidirectional_meet(
 }
 
 /*
+ * Runs Bellman-Ford over the CSR graph by sweeping every edge in rounds until
+ * no distance changes. Returns the sum of the reachable distances.
+ */
+uint32_t run_bellman_ford_csr_with_relaxation_rounds(const CsrGraph *graph,
+                                                     size_t source_node,
+                                                     uint32_t *distances) {
+  for (size_t i = 0; i < graph->node_count; ++i) {
+    distances[i] = UINT32_MAX;
+  }
+
+  distances[source_node] = 0u;
+  int is_distance_changed = 1;
+
+  for (size_t sweep_count = 0;
+       sweep_count + 1 < graph->node_count && is_distance_changed;
+       ++sweep_count) {
+    is_distance_changed = 0;
+
+    for (size_t from_node = 0; from_node < graph->node_count; ++from_node) {
+      if (distances[from_node] == UINT32_MAX) {
+        continue;
+      }
+
+      for (size_t edge_index = graph->row_ptr[from_node];
+           edge_index < graph->row_ptr[from_node + 1]; ++edge_index) {
+        uint32_t to_node = graph->column_indices[edge_index];
+        uint32_t edge_weight = graph->weights[edge_index];
+
+        if (distances[from_node] <= UINT32_MAX - edge_weight &&
+            distances[from_node] + edge_weight < distances[to_node]) {
+          distances[to_node] = distances[from_node] + edge_weight;
+          is_distance_changed = 1;
+        }
+      }
+    }
+  }
+
+  uint32_t distance_sum = 0u;
+
+  for (size_t i = 0; i < graph->node_count; ++i) {
+    distance_sum += (distances[i] == UINT32_MAX) ? 0u : distances[i];
+  }
+
+  return distance_sum;
+}
+
+/*
  * Builds a sample graph, runs every Dijkstra variant on it, and combines their
  * results. Returns an exit code derived from the combined results.
  */
@@ -963,6 +1010,9 @@ int main(int argc, char **argv) {
   checksum ^= count_dijkstra_csr_shortest_paths(&forward_graph, 0, TARGET_NODE);
   checksum ^= run_dijkstra_csr_with_bidirectional_meet(
       &forward_graph, &reverse_graph, 0, TARGET_NODE);
+  uint32_t distances_four[NODE_COUNT];
+  checksum ^= run_bellman_ford_csr_with_relaxation_rounds(
+      &forward_graph, (size_t)(seed % node_count), distances_four);
   checksum ^=
       (uint32_t)((argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1 : 0);
   return (int)(checksum & EXIT_CODE_MASK);

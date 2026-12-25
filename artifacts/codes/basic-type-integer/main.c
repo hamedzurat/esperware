@@ -79,6 +79,26 @@ int64_t sum_sign_extended_fields(const uint32_t *raw_values, size_t count,
 }
 
 /*
+ * Returns the reflected Gray code of value, where adjacent integers differ by
+ * one bit.
+ */
+uint32_t convert_to_gray_code(uint32_t value) { return value ^ (value >> 1); }
+
+/*
+ * Returns the integer whose reflected Gray code is value, by folding the
+ * higher bits back into the lower bits.
+ */
+uint32_t convert_from_gray_code(uint32_t gray_code_value) {
+  uint32_t result = gray_code_value;
+
+  for (uint32_t shift = gray_code_value >> 1; shift != 0; shift >>= 1) {
+    result ^= shift;
+  }
+
+  return result;
+}
+
+/*
  * Runs every sum over generated arrays. Returns an exit code derived from the
  * combined sums.
  */
@@ -109,6 +129,9 @@ int main(int argc, char **argv) {
                          (uint64_t)zero_extended_sum +
                          (uint64_t)signed_quotient_sum + unsigned_quotient_sum +
                          (uint64_t)sign_extended_field_sum;
+
+  mixed_value += convert_to_gray_code(unsigned_words[0]) +
+                 convert_from_gray_code(unsigned_words[1]);
 
   return (int)(mixed_value & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

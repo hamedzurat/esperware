@@ -123,6 +123,20 @@ uint8_t decode_hamming74(uint8_t codeword) {
 }
 
 /*
+ * Encodes a 4-bit nibble with one even parity bit above it, a detect-only 5-bit
+ * code. Returns the 5-bit codeword, with the parity bit in bit 4.
+ */
+uint8_t encode_nibble_with_even_parity_bit(uint8_t data_nibble) {
+  uint8_t even_parity = 0u;
+
+  for (uint32_t bit_index = 0u; bit_index < 4u; ++bit_index) {
+    even_parity ^= (uint8_t)((data_nibble >> bit_index) & 1u);
+  }
+
+  return (uint8_t)((data_nibble & 0xfu) | ((even_parity & 1u) << 4u));
+}
+
+/*
  * Encodes a 4-bit nibble as a SECDED Hamming(8,4) codeword with an overall
  * parity bit. Returns the 8-bit codeword.
  */
@@ -234,9 +248,11 @@ uint16_t correct_hamming1511(uint16_t codeword) {
 int main(int argc, char **argv) {
   uint32_t seed = (uint32_t)argc ^ (uint32_t)(unsigned char)argv[0][0];
   uint32_t total = 0u;
+  uint32_t even_parity_total = 0u;
 
   for (uint32_t i = 0; i < NIBBLE_COUNT; ++i) {
     uint8_t nibble = (uint8_t)((seed + i) & 0xfu);
+    even_parity_total ^= (uint32_t)encode_nibble_with_even_parity_bit(nibble);
     uint8_t codeword_shift = encode_hamming74_with_shift_operations(nibble);
     uint8_t codeword_matrix = encode_hamming74_with_generator_matrix(nibble);
     uint8_t codeword_lookup = encode_hamming74_with_lookup_table(nibble);
@@ -266,5 +282,6 @@ int main(int argc, char **argv) {
     total ^= secded_status ^ (uint32_t)corrected_1511;
   }
 
-  return (int)((total ^ (uint32_t)(argv[0][0] == 0)) & 0x7fu);
+  return (int)((total ^ even_parity_total ^ (uint32_t)(argv[0][0] == 0)) &
+               0x7fu);
 }

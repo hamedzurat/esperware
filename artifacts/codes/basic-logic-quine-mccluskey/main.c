@@ -418,6 +418,20 @@ size_t qm_greedy_cover(const uint32_t *prime_coverage, size_t prime_count,
 }
 
 /*
+ * Counts the bits that differ between two 32-bit codewords with bit-parallel
+ * sums. Returns the Hamming distance, from 0 to 32.
+ */
+uint32_t compute_hamming_distance_parallel(uint32_t first, uint32_t second) {
+  uint32_t difference = first ^ second;
+
+  difference = difference - ((difference >> 1u) & 0x55555555u);
+  difference = (difference & 0x33333333u) + ((difference >> 2u) & 0x33333333u);
+  difference = (difference + (difference >> 4u)) & 0x0f0f0f0fu;
+
+  return (difference * 0x01010101u) >> 24u;
+}
+
+/*
  * Runs every minimization pass on a minterm set derived from the seed and
  * combines the results. Returns an exit code derived from the combined
  * checksum.
@@ -482,6 +496,7 @@ int main(int argc, char **argv) {
   checksum ^= row_alive_mask;
   checksum += column_kept_mask;
   checksum ^= greedy_selected_mask;
+  checksum += compute_hamming_distance_parallel(seed, minterm_mask);
 
   for (size_t p = 0; p < prime_count; ++p) {
     checksum += (uint32_t)(primes[p].bits ^ (primes[p].dash << 4u));

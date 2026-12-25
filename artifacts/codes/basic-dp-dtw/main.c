@@ -615,6 +615,68 @@ uint32_t compute_keogh_lower_bound(const int32_t *query,
 }
 
 /*
+ * Computes the L1 cost one row at a time and stops once every cell in a row
+ * exceeds the threshold, since no alignment can finish under it then. Returns
+ * the cost, or UINT32_MAX if the search was abandoned.
+ */
+uint32_t compute_dtw_l1_cost_with_early_abandon(const int32_t *first_series,
+                                                size_t first_length,
+                                                const int32_t *second_series,
+                                                size_t second_length,
+                                                uint32_t abandon_threshold,
+                                                uint32_t *row) {
+  if (first_length == 0 || second_length == 0) {
+    return 0u;
+  }
+
+  for (size_t i = 0; i < first_length; ++i) {
+    uint32_t row_minimum = UINT32_MAX;
+    uint32_t diagonal_cost = 0u;
+
+    for (size_t j = 0; j < second_length; ++j) {
+      int64_t difference = (int64_t)first_series[i] - (int64_t)second_series[j];
+      uint32_t absolute_difference =
+          (uint32_t)(difference < 0 ? -difference : difference);
+      uint32_t up_cost = row[j];
+      uint32_t cell_cost;
+
+      if (i == 0 && j == 0) {
+        cell_cost = absolute_difference;
+      } else if (i == 0) {
+        cell_cost = row[j - 1] + absolute_difference;
+      } else if (j == 0) {
+        cell_cost = up_cost + absolute_difference;
+      } else {
+        uint32_t best_cost = up_cost;
+
+        if (row[j - 1] < best_cost) {
+          best_cost = row[j - 1];
+        }
+
+        if (diagonal_cost < best_cost) {
+          best_cost = diagonal_cost;
+        }
+
+        cell_cost = best_cost + absolute_difference;
+      }
+
+      diagonal_cost = up_cost;
+      row[j] = cell_cost;
+
+      if (cell_cost < row_minimum) {
+        row_minimum = cell_cost;
+      }
+    }
+
+    if (row_minimum > abandon_threshold) {
+      return UINT32_MAX;
+    }
+  }
+
+  return row[second_length - 1];
+}
+
+/*
  * Runs every DTW variant on the same generated series.
  * Returns an exit code derived from the costs and the traceback path.
  */
@@ -667,7 +729,12 @@ int main(int argc, char **argv) {
   checksum += traceback_path.cost ^ (uint32_t)traceback_path.path_length;
   checksum += compute_keogh_lower_bound(first_series, second_series,
                                         SERIES_LENGTH, LB_KEOGH_WINDOW);
+  uint32_t abandon_threshold = 40u;
+  uint32_t early_abandon_cost = compute_dtw_l1_cost_with_early_abandon(
+      first_series, SERIES_LENGTH, second_series, SERIES_LENGTH,
+      abandon_threshold, scratch_buffer_zero);
 
-  return (int)((checksum + (uint32_t)(unsigned char)argv[0][0]) &
+  return (int)(((checksum ^ early_abandon_cost) +
+                (uint32_t)(unsigned char)argv[0][0]) &
                EXIT_CODE_MASK);
 }

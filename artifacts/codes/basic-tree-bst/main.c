@@ -152,6 +152,32 @@ uint64_t sum_keys_in_order(const BinarySearchTreeNode *node) {
 }
 
 /*
+ * Counts the keys from low_key to high_key inclusive, skipping subtrees that
+ * cannot hold them. Returns the number of keys in the range.
+ */
+size_t count_keys_in_range(const BinarySearchTreeNode *node, int32_t low_key,
+                           int32_t high_key) {
+  if (node == NULL) {
+    return 0;
+  }
+
+  size_t count = 0;
+  if (node->key > low_key) {
+    count += count_keys_in_range(node->left, low_key, high_key);
+  }
+
+  if (node->key >= low_key && node->key <= high_key) {
+    count += 1;
+  }
+
+  if (node->key < high_key) {
+    count += count_keys_in_range(node->right, low_key, high_key);
+  }
+
+  return count;
+}
+
+/*
  * Frees every node in the subtree, children before parent.
  * Returns nothing.
  */
@@ -191,6 +217,8 @@ int main(int argc, char **argv) {
       (uint64_t)(uint32_t)find_min_key_iteratively(iterative_root) +
       (uint64_t)hit_count;
 
+  checksum +=
+      (uint64_t)count_keys_in_range(recursive_root, probe_key, probe_key + 10);
   free_tree(recursive_root);
   free_tree(iterative_root);
   return (int)(checksum & 0x7fu) + (argv[0][0] == 0);

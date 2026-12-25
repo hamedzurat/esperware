@@ -1,4 +1,4 @@
-// @esw loop signed array char struct
+// @esw loop signed array float char struct
 #include <stddef.h>
 #include <stdint.h>
 
@@ -340,6 +340,34 @@ size_t segments_intersect_count_with_pruning(const Segment2i *segments,
 }
 
 /*
+ * Computes the squared distance from a point to the nearest point on a segment.
+ * Returns the squared distance, approximated in double precision.
+ */
+double segments_point_squared_distance(Point2i point, Segment2i segment) {
+  double segment_x = (double)segment.b.x - (double)segment.a.x;
+  double segment_y = (double)segment.b.y - (double)segment.a.y;
+  double offset_x = (double)point.x - (double)segment.a.x;
+  double offset_y = (double)point.y - (double)segment.a.y;
+  double length_squared = segment_x * segment_x + segment_y * segment_y;
+  double projection = segment_x * offset_x + segment_y * offset_y;
+
+  if (length_squared == 0.0 || projection <= 0.0) {
+    return offset_x * offset_x + offset_y * offset_y;
+  }
+
+  if (projection >= length_squared) {
+    double end_offset_x = (double)point.x - (double)segment.b.x;
+    double end_offset_y = (double)point.y - (double)segment.b.y;
+
+    return end_offset_x * end_offset_x + end_offset_y * end_offset_y;
+  }
+
+  double cross = segment_x * offset_y - segment_y * offset_x;
+
+  return cross * cross / length_squared;
+}
+
+/*
  * Generates segments from the arguments, runs every intersection function, and
  * folds the results. Returns an exit code derived from the accumulated results.
  */
@@ -396,5 +424,10 @@ int main(int argc, char **argv) {
   accumulator +=
       (uint32_t)segments_intersect_count_with_pruning(segments, SEGMENT_COUNT);
 
-  return (int)(accumulator & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  double node_to_wall_squared_distance =
+      segments_point_squared_distance(segments[0].a, segments[1]);
+
+  return (int)((accumulator ^ (uint32_t)node_to_wall_squared_distance) &
+               EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

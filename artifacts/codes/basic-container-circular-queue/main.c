@@ -261,6 +261,57 @@ int32_t peek_circular_queue_at_offset(const MirrorIndexQueue *queue,
   return queue->data[(queue->head + offset) & POWER_OF_TWO_MASK];
 }
 
+#define SEQUENCE_WINDOW_SIZE 16u
+
+/*
+ * Counts sequence numbers that left a 16-slot window of recent frames without
+ * arriving. Returns the number of lost sequence numbers, counted when they
+ * leave the window.
+ */
+uint32_t
+count_lost_sequence_numbers_with_window(const uint8_t *sequence_numbers,
+                                        size_t count) {
+  // Slots start as received, so numbers before the first frame are never
+  // counted as lost.
+  uint8_t received[SEQUENCE_WINDOW_SIZE];
+  uint32_t lost_count = 0;
+  if (count == 0) {
+    return 0;
+  }
+
+  for (size_t slot = 0; slot < SEQUENCE_WINDOW_SIZE; ++slot) {
+    received[slot] = 1;
+  }
+
+  uint8_t highest = sequence_numbers[0];
+  received[highest % SEQUENCE_WINDOW_SIZE] = 1;
+  for (size_t i = 1; i < count; ++i) {
+    uint8_t number = sequence_numbers[i];
+    uint8_t ahead = (uint8_t)(number - highest);
+    uint8_t behind = (uint8_t)(highest - number);
+    if (ahead != 0 && ahead < 128u) {
+      // Each step moves the window forward one number and evicts the number
+      // that falls out of it.
+      for (uint8_t step = 1; step <= ahead; ++step) {
+        size_t slot = (uint8_t)(highest + step) % SEQUENCE_WINDOW_SIZE;
+        if (received[slot] == 0) {
+          ++lost_count;
+        }
+
+        received[slot] = 0;
+      }
+
+      highest = number;
+      received[highest % SEQUENCE_WINDOW_SIZE] = 1;
+    } else if (behind < SEQUENCE_WINDOW_SIZE) {
+      // A late or duplicate frame still inside the window.
+      received[number % SEQUENCE_WINDOW_SIZE] = 1;
+    }
+  }
+
+  return lost_count;
+}
+
 /*
  * Runs every circular queue variant on generated input values.
  * Returns an exit code derived from the accumulated checksum.
@@ -340,5 +391,13 @@ int main(int argc, char **argv) {
   checksum += (uint32_t)peek_circular_queue_at_offset(
       &mirror_index_queue, (uint32_t)(seed + 3) & 0x7u);
 
-  return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint8_t frame_numbers[40];
+  for (size_t i = 0u; i < 40u; ++i) {
+    frame_numbers[i] = (uint8_t)(seed * 3u + i + (i >= 12u ? 1u : 0u));
+  }
+
+  uint32_t lost_frame_count =
+      count_lost_sequence_numbers_with_window(frame_numbers, 40u);
+  return (int)((checksum ^ lost_frame_count) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

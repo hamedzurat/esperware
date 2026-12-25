@@ -7,6 +7,7 @@
 #define POLYGON_HALF_SIZE 64
 #define COORDINATE_MASK 0xff
 #define COORDINATE_BIAS 128
+#define BOUNDARY_COORDINATE_LIMIT 16384
 #define EXIT_CODE_MASK 0x7fu
 
 typedef struct {
@@ -412,6 +413,74 @@ int point_on_polygon_boundary(const Point2i *polygon_points,
 }
 
 /*
+ * Returns the squared distance from the query point to the nearest polygon
+ * edge, rounded down. Returns UINT64_MAX for an empty polygon or coordinates
+ * beyond BOUNDARY_COORDINATE_LIMIT.
+ */
+uint64_t squared_distance_to_polygon_boundary(const Point2i *polygon_points,
+                                              size_t vertex_count,
+                                              Point2i query_point) {
+  if (vertex_count == 0) {
+    return UINT64_MAX;
+  }
+
+  if (query_point.x > BOUNDARY_COORDINATE_LIMIT ||
+      query_point.x < -BOUNDARY_COORDINATE_LIMIT ||
+      query_point.y > BOUNDARY_COORDINATE_LIMIT ||
+      query_point.y < -BOUNDARY_COORDINATE_LIMIT) {
+    return UINT64_MAX;
+  }
+
+  for (size_t i = 0; i < vertex_count; ++i) {
+    if (polygon_points[i].x > BOUNDARY_COORDINATE_LIMIT ||
+        polygon_points[i].x < -BOUNDARY_COORDINATE_LIMIT ||
+        polygon_points[i].y > BOUNDARY_COORDINATE_LIMIT ||
+        polygon_points[i].y < -BOUNDARY_COORDINATE_LIMIT) {
+      return UINT64_MAX;
+    }
+  }
+
+  uint64_t best_squared_distance = UINT64_MAX;
+  size_t previous_index = vertex_count - 1;
+
+  for (size_t i = 0; i < vertex_count; ++i) {
+    Point2i previous_point = polygon_points[previous_index];
+    Point2i current_point = polygon_points[i];
+    int64_t edge_x = (int64_t)current_point.x - previous_point.x;
+    int64_t edge_y = (int64_t)current_point.y - previous_point.y;
+    int64_t offset_x = (int64_t)query_point.x - previous_point.x;
+    int64_t offset_y = (int64_t)query_point.y - previous_point.y;
+    int64_t projection = offset_x * edge_x + offset_y * edge_y;
+    int64_t edge_squared_length = edge_x * edge_x + edge_y * edge_y;
+    uint64_t candidate_squared_distance = 0;
+
+    if (projection <= 0) {
+      candidate_squared_distance =
+          (uint64_t)(offset_x * offset_x + offset_y * offset_y);
+    } else if (projection >= edge_squared_length) {
+      int64_t end_offset_x = (int64_t)query_point.x - current_point.x;
+      int64_t end_offset_y = (int64_t)query_point.y - current_point.y;
+
+      candidate_squared_distance =
+          (uint64_t)(end_offset_x * end_offset_x + end_offset_y * end_offset_y);
+    } else {
+      int64_t cross_product = offset_x * edge_y - offset_y * edge_x;
+
+      candidate_squared_distance = (uint64_t)(cross_product * cross_product) /
+                                   (uint64_t)edge_squared_length;
+    }
+
+    if (candidate_squared_distance < best_squared_distance) {
+      best_squared_distance = candidate_squared_distance;
+    }
+
+    previous_index = i;
+  }
+
+  return best_squared_distance;
+}
+
+/*
  * Returns how many of the query points are inside the polygon, using the
  * crossing-parity ray cast.
  */
@@ -511,5 +580,10 @@ int main(int argc, char **argv) {
   total_result += (uint32_t)count_queries_inside_polygon(polygon, VERTEX_COUNT,
                                                          queries, QUERY_COUNT);
 
-  return (int)(total_result & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  uint64_t probe_boundary_distance =
+      squared_distance_to_polygon_boundary(polygon, VERTEX_COUNT, probe_point);
+
+  return (int)((total_result ^ (uint32_t)probe_boundary_distance) &
+               EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

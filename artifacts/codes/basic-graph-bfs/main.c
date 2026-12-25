@@ -536,6 +536,58 @@ static uint32_t breadth_first_compressed_sparse_row_multi_source(
   return max_distance;
 }
 
+/*
+ * Floods a message from source_node. Each forwarding hop spends one unit of
+ * time-to-live, and a node forwards a message only the first time it receives
+ * it. Returns the number of nodes that received the message, including the
+ * source.
+ */
+uint32_t breadth_first_flood_with_time_to_live(
+    const struct BreadthFirstCompressedSparseRow *graph, uint32_t source_node,
+    uint32_t time_to_live) {
+  uint8_t has_received[BREADTH_FIRST_MAX_NODES];
+  uint32_t queue_nodes[BREADTH_FIRST_MAX_NODES];
+  uint32_t queue_time_to_live[BREADTH_FIRST_MAX_NODES];
+  uint32_t queue_head = 0u;
+  uint32_t queue_tail = 0u;
+  uint32_t received_count = 1u;
+
+  for (uint32_t i = 0u; i < graph->node_count; ++i) {
+    has_received[i] = 0u;
+  }
+
+  has_received[source_node] = 1u;
+  queue_nodes[queue_tail] = source_node;
+  queue_time_to_live[queue_tail] = time_to_live;
+  ++queue_tail;
+
+  while (queue_head < queue_tail) {
+    uint32_t current_node = queue_nodes[queue_head];
+    uint32_t remaining_time_to_live = queue_time_to_live[queue_head];
+
+    ++queue_head;
+
+    if (remaining_time_to_live == 0u) {
+      continue;
+    }
+
+    for (uint32_t edge_index = graph->row_ptr[current_node];
+         edge_index < graph->row_ptr[current_node + 1u]; ++edge_index) {
+      uint32_t target_node = graph->column_indices[edge_index];
+
+      if (has_received[target_node] == 0u) {
+        has_received[target_node] = 1u;
+        ++received_count;
+        queue_nodes[queue_tail] = target_node;
+        queue_time_to_live[queue_tail] = remaining_time_to_live - 1u;
+        ++queue_tail;
+      }
+    }
+  }
+
+  return received_count;
+}
+
 int main(int argc, char **argv) {
   uint32_t seed =
       (uint32_t)argc ^ ((argc > 0 && argv != NULL && argv[0] != NULL)
@@ -632,5 +684,8 @@ int main(int argc, char **argv) {
       (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
                                                                        : 0u;
 
-  return (int)(accumulator & 0x7fu);
+  uint32_t flood_reached_count =
+      breadth_first_flood_with_time_to_live(&compressed_graph, source_node, 2u);
+
+  return (int)((accumulator ^ flood_reached_count) & 0x7fu);
 }

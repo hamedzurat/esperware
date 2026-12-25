@@ -775,6 +775,36 @@ uint32_t prim_sum_parent_edges(const uint32_t *weight_matrix,
 }
 
 /*
+ * Measures the longest chain of parent links from any vertex up to root, which
+ * is the relay depth of the tree. Returns that hop count, or 0 if some vertex
+ * cannot reach root within vertex_count links.
+ */
+uint32_t prim_tree_maximum_hop_depth(const uint32_t *parent_vertices,
+                                     uint32_t vertex_count, uint32_t root) {
+  uint32_t maximum_hops = 0u;
+
+  for (uint32_t vertex = 0u; vertex < vertex_count; ++vertex) {
+    uint32_t current_vertex = vertex;
+    uint32_t hop_count = 0u;
+
+    while (current_vertex != root) {
+      if (hop_count >= vertex_count || current_vertex >= vertex_count) {
+        return 0u;
+      }
+
+      current_vertex = parent_vertices[current_vertex];
+      ++hop_count;
+    }
+
+    if (hop_count > maximum_hops) {
+      maximum_hops = hop_count;
+    }
+  }
+
+  return maximum_hops;
+}
+
+/*
  * Builds a seeded weighted graph, runs every Prim variant on it, and combines
  * their results. Returns an exit code derived from the combined results.
  */
@@ -846,7 +876,10 @@ int main(int argc, char **argv) {
       prim_maximum_spanning_tree_matrix(weight_matrix, vertex_count) * 23u;
   weighted_total += prim_bottleneck_matrix(weight_matrix, vertex_count) * 29u;
   weighted_total += prim_from_root_compressed_sparse_row(&graph, 3u) * 31u;
+  uint32_t tree_hop_depth =
+      prim_tree_maximum_hop_depth(parent_vertices, vertex_count, 0u);
+
   weighted_total += (uint32_t)(argv[0][0] == 0);
 
-  return (int)(weighted_total & EXIT_CODE_MASK);
+  return (int)((weighted_total ^ tree_hop_depth) & EXIT_CODE_MASK);
 }

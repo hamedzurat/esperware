@@ -169,6 +169,28 @@ int32_t geohash_decode_base32_character(char character) {
 }
 
 /*
+ * Parses base32 geohash text into a hash value, five bits per character.
+ * Returns 1 on success, or 0 if any character is not in the alphabet.
+ */
+int geohash_decode_base32_text(const char *text, size_t character_count,
+                               uint32_t *out_hash) {
+  uint32_t hash = 0u;
+
+  for (size_t i = 0; i < character_count; ++i) {
+    int32_t value = geohash_decode_base32_character(text[i]);
+
+    if (value < 0) {
+      return 0;
+    }
+
+    hash = (hash << BASE32_BITS_PER_CHARACTER) | (uint32_t)value;
+  }
+
+  *out_hash = hash;
+  return 1;
+}
+
+/*
  * Rebuilds the coordinate box that a hash of the given number of bits covers.
  * Returns the bounding box.
  */
@@ -282,6 +304,9 @@ int main(int argc, char **argv) {
     size_t character_length =
         geohash_encode_base32(geohash, HASH_BIT_COUNT, base32_text);
     int32_t decoded_character = geohash_decode_base32_character(base32_text[0]);
+    uint32_t parsed_hash = 0u;
+    int is_parsed_successfully =
+        geohash_decode_base32_text(base32_text, character_length, &parsed_hash);
     GeoBox bounds = geohash_decode_bounds(geohash, HASH_BIT_COUNT);
     uint32_t neighbor_code = geohash_neighbor_shift(magic_code, 1, -1);
     uint32_t common_prefix =
@@ -292,6 +317,7 @@ int main(int argc, char **argv) {
                        deinterleave_result ^ (uint32_t)character_length ^
                        (uint32_t)(decoded_character + 1) ^ neighbor_code ^
                        common_prefix ^ is_inside;
+    combined_result ^= parsed_hash ^ (uint32_t)is_parsed_successfully;
   }
 
   combined_result ^= (uint32_t)(argv[0][0] == 0);

@@ -1,4 +1,5 @@
-// @esw loop signed array char enum
+// @esw loop signed array float char enum
+#include <math.h>
 #include <stddef.h>
 #include <stdint.h>
 
@@ -450,6 +451,28 @@ size_t ternary_search_count_probes(const int32_t *values, size_t count,
 }
 
 /*
+ * Narrows a real-valued function that rises then falls toward its maximum over
+ * a fixed iteration count. Returns the midpoint of the final bracket.
+ */
+double ternary_search_real_maximum(double (*objective_function)(double),
+                                   double low_bound, double high_bound,
+                                   unsigned iteration_count) {
+  for (unsigned iteration = 0; iteration < iteration_count; ++iteration) {
+    double third_length = (high_bound - low_bound) / 3.0;
+    double first_mark = low_bound + third_length;
+    double second_mark = high_bound - third_length;
+
+    if (objective_function(first_mark) < objective_function(second_mark)) {
+      low_bound = first_mark;
+    } else {
+      high_bound = second_mark;
+    }
+  }
+
+  return (low_bound + high_bound) / 2.0;
+}
+
+/*
  * Runs every ternary search variant on generated values.
  * Returns an exit code derived from the summed results.
  */
@@ -510,6 +533,12 @@ int main(int argc, char **argv) {
                                               1, matrix_target);
   total_work += ternary_search_count_probes(ascending_values, VALUE_COUNT,
                                             target_value + 2);
+
+  double tuning_bound = 2.0 + (double)(seed & 0x7) * 0.1;
+  double tuning_peak =
+      ternary_search_real_maximum(cos, -tuning_bound, tuning_bound, 60u);
+
+  total_work += (size_t)((tuning_peak + 4.0) * 1000.0);
 
   return (int)(total_work & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

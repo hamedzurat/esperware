@@ -1,4 +1,4 @@
-// @esw loop array struct char enum
+// @esw loop array struct char enum bits
 #include <stddef.h>
 #include <stdint.h>
 
@@ -492,6 +492,41 @@ static uint32_t hopcroft_karp_konig_vertex_cover_size(
 }
 
 /*
+ * Checks Hall's condition: every set of left vertices is adjacent to at least
+ * as many right vertices as its size. Returns 1 if every left vertex can be
+ * matched, otherwise 0. left_count must be below 64.
+ */
+uint32_t hopcroft_karp_hall_condition_holds(const uint64_t *row_bitsets,
+                                            uint32_t left_count) {
+  for (uint64_t subset = 1u; subset < ((uint64_t)1u << left_count); subset++) {
+    uint64_t neighbor_mask = 0u;
+    uint32_t subset_size = 0u;
+
+    for (uint32_t left_node = 0u; left_node < left_count; left_node++) {
+      if (((subset >> left_node) & 1u) != 0u) {
+        neighbor_mask |= row_bitsets[left_node];
+        subset_size++;
+      }
+    }
+
+    uint32_t reachable_count = 0u;
+
+    // Clears the lowest set bit on each pass, so the loop runs once per set
+    // bit.
+    for (uint64_t remaining_mask = neighbor_mask; remaining_mask != 0u;
+         remaining_mask &= remaining_mask - 1u) {
+      reachable_count++;
+    }
+
+    if (reachable_count < subset_size) {
+      return 0u;
+    }
+  }
+
+  return 1u;
+}
+
+/*
  * Builds a sample bipartite graph, runs every matching variant and returns a
  * checksum-based exit code.
  */
@@ -551,8 +586,13 @@ int main(int argc, char **argv) {
                                                    VERTEX_COUNT, right_pair) *
                  13u;
 
+  uint32_t every_left_vertex_matchable =
+      hopcroft_karp_hall_condition_holds(row_bitsets, VERTEX_COUNT);
+
   uint32_t empty_argument_bit =
       (argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
 
-  return (int)((accumulator ^ empty_argument_bit) & EXIT_CODE_MASK);
+  return (
+      int)((accumulator ^ every_left_vertex_matchable ^ empty_argument_bit) &
+           EXIT_CODE_MASK);
 }

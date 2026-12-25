@@ -579,6 +579,97 @@ compute_dfs_csr_topological_order_checksum(const struct CsrGraph *graph) {
 }
 
 /*
+ * Counts the articulation points of an undirected CSR graph with Tarjan's
+ * low-link depth-first search, which are the nodes whose removal splits their
+ * component. Expects every edge to appear in both directions. Returns the
+ * number of articulation points.
+ */
+uint32_t count_dfs_csr_articulation_points(const struct CsrGraph *graph) {
+  uint8_t is_articulation[MAX_NODE_COUNT] = {0};
+  uint32_t discovery_time[MAX_NODE_COUNT] = {0};
+  uint32_t low_time[MAX_NODE_COUNT];
+  uint32_t parent_node[MAX_NODE_COUNT];
+  uint32_t stack_nodes[MAX_NODE_COUNT];
+  uint32_t stack_edges[MAX_NODE_COUNT];
+  uint32_t next_time = 1u;
+  uint32_t articulation_count = 0u;
+
+  for (uint32_t start_node = 0u; start_node < graph->node_count; ++start_node) {
+    if (discovery_time[start_node] != 0u) {
+      continue;
+    }
+
+    uint32_t root_child_count = 0u;
+    uint32_t stack_top = 0u;
+
+    discovery_time[start_node] = next_time;
+    low_time[start_node] = next_time;
+    ++next_time;
+    parent_node[start_node] = NO_INDEX;
+    stack_nodes[stack_top] = start_node;
+    stack_edges[stack_top] = graph->offsets[start_node];
+    ++stack_top;
+
+    while (stack_top > 0u) {
+      uint32_t frame_index = stack_top - 1u;
+      uint32_t node = stack_nodes[frame_index];
+
+      if (stack_edges[frame_index] < graph->offsets[node + 1u]) {
+        uint32_t neighbor = graph->edges[stack_edges[frame_index]];
+
+        ++stack_edges[frame_index];
+
+        if (discovery_time[neighbor] == 0u) {
+          discovery_time[neighbor] = next_time;
+          low_time[neighbor] = next_time;
+          ++next_time;
+          parent_node[neighbor] = node;
+          stack_nodes[stack_top] = neighbor;
+          stack_edges[stack_top] = graph->offsets[neighbor];
+          ++stack_top;
+        } else if (neighbor != parent_node[node] &&
+                   discovery_time[neighbor] < low_time[node]) {
+          // A back edge lets this node reach an earlier-discovered node.
+          low_time[node] = discovery_time[neighbor];
+        }
+      } else {
+        uint32_t parent = parent_node[node];
+
+        --stack_top;
+
+        if (parent == NO_INDEX) {
+          continue;
+        }
+
+        if (low_time[node] < low_time[parent]) {
+          low_time[parent] = low_time[node];
+        }
+
+        if (parent == start_node) {
+          ++root_child_count;
+        } else if (low_time[node] >= discovery_time[parent]) {
+          is_articulation[parent] = 1u;
+        }
+      }
+    }
+
+    // The DFS root is an articulation point only if it has two or more
+    // children.
+    if (root_child_count >= 2u) {
+      is_articulation[start_node] = 1u;
+    }
+  }
+
+  for (uint32_t node = 0u; node < graph->node_count; ++node) {
+    if (is_articulation[node] != 0u) {
+      ++articulation_count;
+    }
+  }
+
+  return articulation_count;
+}
+
+/*
  * Runs every depth-first search variant on a generated graph.
  * Returns an exit code derived from the combined results.
  */
@@ -653,5 +744,37 @@ int main(int argc, char **argv) {
                   ? 1u
                   : 0u;
 
-  return (int)(checksum & EXIT_CODE_MASK);
+  uint8_t mesh_adjacency[SAMPLE_NODE_COUNT * SAMPLE_NODE_COUNT];
+  uint32_t mesh_offsets[SAMPLE_NODE_COUNT + 1u];
+  uint32_t mesh_targets[SAMPLE_NODE_COUNT * SAMPLE_NODE_COUNT];
+  uint32_t mesh_edge_count = 0u;
+
+  for (uint32_t row = 0u; row < node_count; ++row) {
+    for (uint32_t column = 0u; column < node_count; ++column) {
+      mesh_adjacency[(size_t)row * node_count + column] =
+          (adjacency_matrix[(size_t)row * node_count + column] != 0u ||
+           adjacency_matrix[(size_t)column * node_count + row] != 0u)
+              ? 1u
+              : 0u;
+    }
+  }
+
+  for (uint32_t row = 0u; row < node_count; ++row) {
+    mesh_offsets[row] = mesh_edge_count;
+
+    for (uint32_t column = 0u; column < node_count; ++column) {
+      if (mesh_adjacency[(size_t)row * node_count + column] != 0u) {
+        mesh_targets[mesh_edge_count] = column;
+        ++mesh_edge_count;
+      }
+    }
+  }
+
+  mesh_offsets[node_count] = mesh_edge_count;
+
+  struct CsrGraph mesh_graph = {mesh_offsets, mesh_targets, node_count};
+  uint32_t articulation_point_count =
+      count_dfs_csr_articulation_points(&mesh_graph);
+
+  return (int)((checksum ^ articulation_point_count) & EXIT_CODE_MASK);
 }

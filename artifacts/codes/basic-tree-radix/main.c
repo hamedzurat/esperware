@@ -126,6 +126,34 @@ int contains_key_iterative(const RadixNode *node, uint32_t key) {
 }
 
 /*
+ * Returns the number of leading bits that query_key shares with the stored key
+ * that shares the most of them. Returns 0 for an empty tree.
+ */
+uint8_t find_longest_shared_prefix_length(const RadixNode *node,
+                                          uint32_t query_key) {
+  uint8_t best_length = 0u;
+
+  while (node != NULL) {
+    uint8_t common_length =
+        get_common_prefix_length(node->prefix, query_key, node->prefix_length);
+
+    if (common_length < node->prefix_length) {
+      return common_length;
+    }
+
+    best_length = node->prefix_length;
+
+    if (node->prefix_length == KEY_BIT_COUNT) {
+      break;
+    }
+
+    node = node->children[get_key_bit(query_key, node->prefix_length)];
+  }
+
+  return best_length;
+}
+
+/*
  * Returns the number of nodes in the tree rooted at node.
  */
 uint32_t count_radix_nodes(const RadixNode *node) {
@@ -177,7 +205,10 @@ int main(int argc, char **argv) {
 
   uint32_t node_count = count_radix_nodes(root);
   uint32_t result_value = (uint32_t)hit_count + node_count;
+  uint32_t shared_prefix_length =
+      find_longest_shared_prefix_length(root, seed * SEED_MULTIPLIER);
 
   free_radix_tree(root);
-  return (int)(result_value & EXIT_CODE_MASK) + (argv[0][0] == 0);
+  return (int)((result_value + shared_prefix_length) & EXIT_CODE_MASK) +
+         (argv[0][0] == 0);
 }

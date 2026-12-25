@@ -10,6 +10,7 @@
 #define KEY_MODULUS 97u
 #define DIGEST_MULTIPLIER 31u
 #define EXIT_CODE_MASK 0x7fu
+#define RANGE_WIDTH 30
 
 typedef struct TreeNode {
   int32_t key;
@@ -171,6 +172,35 @@ size_t collect_level_order(const TreeNode *root, int32_t *output) {
 }
 
 /*
+ * Writes the keys from low_key to high_key, inclusive, to output in ascending
+ * order, starting at output_index. Skips subtrees that cannot hold such keys.
+ * Returns the index just past the last key written.
+ */
+size_t collect_keys_in_range(const TreeNode *node, int32_t low_key,
+                             int32_t high_key, int32_t *output,
+                             size_t output_index) {
+  if (node == NULL) {
+    return output_index;
+  }
+
+  if (node->key > low_key) {
+    output_index = collect_keys_in_range(node->left, low_key, high_key, output,
+                                         output_index);
+  }
+
+  if (node->key >= low_key && node->key <= high_key) {
+    output[output_index++] = node->key;
+  }
+
+  if (node->key <= high_key) {
+    output_index = collect_keys_in_range(node->right, low_key, high_key, output,
+                                         output_index);
+  }
+
+  return output_index;
+}
+
+/*
  * Returns the height of the subtree rooted at node, where an empty subtree has
  * height 0.
  */
@@ -232,8 +262,15 @@ int main(int argc, char **argv) {
   output_count = collect_level_order(root, output_keys);
   mixed_digest = mixed_digest * 11u + fold_values(output_keys, output_count);
 
+  int32_t low_key = (int32_t)(seed % KEY_MODULUS);
+  int32_t high_key = low_key + RANGE_WIDTH;
+  size_t range_count =
+      collect_keys_in_range(root, low_key, high_key, output_keys, 0);
+  uint32_t range_digest = fold_values(output_keys, range_count);
+
   size_t height = compute_tree_height(root);
 
   free_tree(root);
-  return (int)((mixed_digest + (uint32_t)height + seed) & EXIT_CODE_MASK);
+  return (int)((mixed_digest + (uint32_t)height + seed + range_digest) &
+               EXIT_CODE_MASK);
 }

@@ -561,6 +561,57 @@ uint32_t compute_bounded_knapsack_with_binary_split(const struct Item *items,
 }
 
 /*
+ * Packs items by the highest value per weight first, taking a fraction of the
+ * first item that does not fit. Marks the taken items in is_taken and returns
+ * the packed value rounded down.
+ */
+uint32_t compute_fractional_knapsack_value(const struct Item *items,
+                                           size_t item_count, uint32_t capacity,
+                                           uint8_t *is_taken) {
+  uint64_t packed_value = 0u;
+  uint64_t remaining_capacity = capacity;
+
+  for (size_t i = 0; i < item_count; ++i) {
+    is_taken[i] = 0u;
+  }
+
+  for (size_t round = 0; round < item_count; ++round) {
+    size_t best_index = item_count;
+
+    for (size_t i = 0; i < item_count; ++i) {
+      if (is_taken[i] != 0u) {
+        continue;
+      }
+
+      if (best_index == item_count ||
+          (uint64_t)items[i].value * items[best_index].weight >
+              (uint64_t)items[best_index].value * items[i].weight) {
+        best_index = i;
+      }
+    }
+
+    if (best_index == item_count) {
+      break;
+    }
+
+    is_taken[best_index] = 1u;
+
+    uint64_t item_weight = items[best_index].weight;
+    uint64_t item_value = items[best_index].value;
+
+    if (item_weight <= remaining_capacity) {
+      packed_value += item_value;
+      remaining_capacity -= item_weight;
+    } else {
+      packed_value += item_value * remaining_capacity / item_weight;
+      break;
+    }
+  }
+
+  return (uint32_t)packed_value;
+}
+
+/*
  * Runs every knapsack variant on the same generated items.
  * Returns an exit code derived from the summed best values.
  */
@@ -608,6 +659,10 @@ int main(int argc, char **argv) {
   checksum += compute_unbounded_knapsack_forward(items, ITEM_COUNT, CAPACITY);
   checksum += compute_bounded_knapsack_with_binary_split(items, limits,
                                                          ITEM_COUNT, CAPACITY);
+  uint8_t fractional_taken[ITEM_COUNT];
+  uint32_t fractional_value = compute_fractional_knapsack_value(
+      items, ITEM_COUNT, CAPACITY, fractional_taken);
 
-  return (int)((checksum + (uint32_t)(argv[0][0] == 0)) & EXIT_CODE_MASK);
+  return (int)(((checksum ^ fractional_value) + (uint32_t)(argv[0][0] == 0)) &
+               EXIT_CODE_MASK);
 }

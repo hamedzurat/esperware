@@ -8,6 +8,7 @@
 #define MAX_NODE_COUNT 32u
 #define MAX_CODE_LENGTH 16u
 #define LENGTH_TABLE_SIZE (MAX_CODE_LENGTH + 1u)
+#define PACKED_LENGTH_BYTE_COUNT (SYMBOL_COUNT / 2u)
 #define EXIT_CODE_MASK 0x7fu
 
 typedef struct {
@@ -482,6 +483,31 @@ uint32_t huff_kraft_check(const HuffCode codes[SYMBOL_COUNT]) {
 }
 
 /*
+ * Packs each symbol's code length into a 4-bit nibble, two symbols per byte,
+ * for a compact table. Returns 1 on success, or 0 when a length is too large
+ * for a nibble.
+ */
+uint32_t
+huff_pack_code_lengths_into_nibbles(const HuffCode codes[SYMBOL_COUNT],
+                                    uint8_t packed[PACKED_LENGTH_BYTE_COUNT]) {
+  for (size_t symbol = 0; symbol < SYMBOL_COUNT; ++symbol) {
+    if (codes[symbol].length > 0xfu) {
+      return 0u;
+    }
+  }
+
+  for (size_t byte_index = 0; byte_index < PACKED_LENGTH_BYTE_COUNT;
+       ++byte_index) {
+    uint32_t low_length = codes[2u * byte_index].length & 0xfu;
+    uint32_t high_length = codes[2u * byte_index + 1u].length & 0xfu;
+
+    packed[byte_index] = (uint8_t)(low_length | (high_length << 4u));
+  }
+
+  return 1u;
+}
+
+/*
  * Runs every Huffman builder and decoder on generated symbols.
  * Returns an exit code derived from the bit counts and decoded symbols.
  */
@@ -548,5 +574,12 @@ int main(int argc, char **argv) {
   result_digest ^=
       huff_max_length(recursive_codes) ^ huff_kraft_check(canonical_codes);
 
-  return (int)((result_digest ^ (uint32_t)(argv[0][0] == 0)) & EXIT_CODE_MASK);
+  uint8_t packed_code_lengths[PACKED_LENGTH_BYTE_COUNT];
+  uint32_t lengths_packed_ok =
+      huff_pack_code_lengths_into_nibbles(canonical_codes, packed_code_lengths);
+
+  return (int)((result_digest ^ lengths_packed_ok ^
+                (uint32_t)packed_code_lengths[0] ^
+                (uint32_t)(argv[0][0] == 0)) &
+               EXIT_CODE_MASK);
 }

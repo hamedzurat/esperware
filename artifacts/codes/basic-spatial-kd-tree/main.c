@@ -1,9 +1,13 @@
-// @esw loop switch signed array char enum struct
+// @esw loop switch signed array float char enum struct
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
 
 #define STACK_CAPACITY 64u
+#define PI_VALUE 3.14159265358979323846
+#define SPEED_OF_LIGHT_METERS_PER_SECOND 299792458.0
+#define ISM_868_FREQUENCY_HERTZ 868000000.0
 
 typedef struct {
   int32_t x;
@@ -387,6 +391,23 @@ uint32_t kd_range_count_recursive(const KdNode *pool, int32_t node_index,
 }
 
 /*
+ * Returns the free-space path loss in decibels over a distance in meters and a
+ * frequency in hertz, or 0.0 when the distance is zero.
+ */
+double kd_free_space_path_loss_decibels(uint64_t squared_distance_meters,
+                                        double frequency_hertz) {
+  if (squared_distance_meters == 0u) {
+    return 0.0;
+  }
+
+  double distance_meters = sqrt((double)squared_distance_meters);
+  double wavelength_ratio = 4.0 * PI_VALUE * distance_meters * frequency_hertz /
+                            SPEED_OF_LIGHT_METERS_PER_SECOND;
+
+  return 20.0 * log10(wavelength_ratio);
+}
+
+/*
  * Runs every k-d tree variant on the same generated points and combines their
  * results. Returns an exit code derived from the accumulated results.
  */
@@ -443,6 +464,8 @@ int main(int argc, char **argv) {
   accumulator += kd_nearest_stack_l2(iterative_pool, iterative_root, query);
   accumulator +=
       kd_range_count_recursive(balanced_pool, balanced_root, box_low, box_high);
+  accumulator += (uint64_t)(int64_t)kd_free_space_path_loss_decibels(
+      squared_distance_l2_3d(points[1], query), ISM_868_FREQUENCY_HERTZ);
 
   return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
 }

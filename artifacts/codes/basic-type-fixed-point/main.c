@@ -76,6 +76,20 @@ uint32_t fixed_point_to_int_rounded(uint32_t value) {
 }
 
 /*
+ * Adds two fixed-point values, clamping the sum to UINT32_MAX instead of
+ * wrapping around. Returns the clamped sum.
+ */
+uint32_t fixed_point_saturating_add(uint32_t left, uint32_t right) {
+  uint64_t wide_sum = (uint64_t)left + (uint64_t)right;
+
+  if (wide_sum > UINT32_MAX) {
+    return UINT32_MAX;
+  }
+
+  return (uint32_t)wide_sum;
+}
+
+/*
  * Runs every fixed-point operation over generated values. Returns an exit code
  * derived from the checksum.
  */
@@ -103,6 +117,8 @@ int main(int argc, char **argv) {
     checksum += fixed_point_multiply_by_three_quarters(current_value);
     checksum += fixed_point_to_int_rounded(current_value);
   }
+
+  checksum = fixed_point_saturating_add(checksum, values[0]);
 
   return (int)(checksum & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

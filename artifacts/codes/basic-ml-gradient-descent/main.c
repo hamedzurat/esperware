@@ -1,4 +1,4 @@
-// @esw loop signed array
+// @esw loop signed array float
 #include <stddef.h>
 #include <stdint.h>
 
@@ -387,6 +387,45 @@ void gradient_clip_step(const int64_t *sample, int64_t target, size_t dimension,
 }
 
 /*
+ * Fits y = intercept + slope * x by ordinary least squares, using closed-form
+ * sums instead of iterating. For example, it fits received signal strength
+ * against distance to estimate a path-loss line. Returns 0 on success, or -1
+ * when there are fewer than two samples or the x values have no spread.
+ */
+int fit_line_least_squares_closed_form(const double *x_values,
+                                       const double *y_values,
+                                       size_t sample_count, double *slope,
+                                       double *intercept) {
+  if (sample_count < 2u) {
+    return -1;
+  }
+
+  double sum_x = 0.0;
+  double sum_y = 0.0;
+  double sum_xy = 0.0;
+  double sum_xx = 0.0;
+
+  for (size_t i = 0; i < sample_count; ++i) {
+    sum_x += x_values[i];
+    sum_y += y_values[i];
+    sum_xy += x_values[i] * y_values[i];
+    sum_xx += x_values[i] * x_values[i];
+  }
+
+  double count = (double)sample_count;
+  double denominator = count * sum_xx - sum_x * sum_x;
+
+  if (denominator == 0.0) {
+    return -1;
+  }
+
+  *slope = (count * sum_xy - sum_x * sum_y) / denominator;
+  *intercept = (sum_y - *slope * sum_x) / count;
+
+  return 0;
+}
+
+/*
  * Trains each gradient descent variant on the same generated data and folds the
  * results into an exit code. Returns an exit code from 0 to 127.
  */
@@ -473,6 +512,26 @@ int main(int argc, char **argv) {
   }
 
   uint64_t mix = (uint64_t)total ^ (uint64_t)(argv[0][0] == 0);
+
+  double line_x_values[SAMPLE_COUNT];
+  double line_y_values[SAMPLE_COUNT];
+  double fitted_slope = 0.0;
+  double fitted_intercept = 0.0;
+
+  for (size_t i = 0; i < sample_count; ++i) {
+    line_x_values[i] = (double)features[i * dimension];
+    line_y_values[i] = (double)targets[i];
+  }
+
+  int fit_status = fit_line_least_squares_closed_form(
+      line_x_values, line_y_values, sample_count, &fitted_slope,
+      &fitted_intercept);
+
+  if (fit_status == 0 && fitted_slope > -1.0e6 && fitted_slope < 1.0e6) {
+    mix ^= (uint64_t)(int64_t)(fitted_slope * (double)FIXED_POINT_SCALE);
+  }
+
+  mix += (uint64_t)(fit_status + 2);
 
   return (int)(mix & EXIT_CODE_MASK);
 }

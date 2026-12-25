@@ -232,6 +232,39 @@ int clock_is_valid_causal_order(const uint32_t *send_timestamps,
 }
 
 /*
+ * Compares two vector clocks entry by entry.
+ * Returns -1 if first happens before second, 1 if second happens before first,
+ * 0 if they are equal, or 2 if they are concurrent.
+ */
+int clock_vector_compare(const uint32_t *first_clocks,
+                         const uint32_t *second_clocks, size_t count) {
+  int first_is_behind = 0;
+  int second_is_behind = 0;
+
+  for (size_t i = 0; i < count; ++i) {
+    if (first_clocks[i] < second_clocks[i]) {
+      first_is_behind = 1;
+    } else if (first_clocks[i] > second_clocks[i]) {
+      second_is_behind = 1;
+    }
+  }
+
+  if (first_is_behind && second_is_behind) {
+    return 2;
+  }
+
+  if (first_is_behind) {
+    return -1;
+  }
+
+  if (second_is_behind) {
+    return 1;
+  }
+
+  return 0;
+}
+
+/*
  * Runs every Lamport clock operation on generated inputs and returns an exit
  * code from their results.
  */
@@ -298,5 +331,9 @@ int main(int argc, char **argv) {
       batch_unrolled_clock + (uint32_t)is_valid_order +
       (uint32_t)is_happens_before + events[3].time + events[3].node;
 
-  return (int)(accumulator & 0x7fu) + (argv[0][0] == 0);
+  int vector_clock_relation =
+      clock_vector_compare(send_timestamps, recv_timestamps, NODE_COUNT);
+
+  return (int)((accumulator ^ (uint32_t)vector_clock_relation) & 0x7fu) +
+         (argv[0][0] == 0);
 }

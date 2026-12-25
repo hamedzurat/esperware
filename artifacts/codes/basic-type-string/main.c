@@ -84,6 +84,28 @@ uint32_t count_matching_bytes_branchless(const char *string, char wanted_char) {
 }
 
 /*
+ * Computes a CRC-8 with polynomial 0x07 over the characters before the
+ * terminator. Returns the checksum.
+ */
+uint8_t compute_crc8_of_string(const char *string) {
+  uint8_t crc = 0;
+
+  for (; *string != '\0'; ++string) {
+    crc ^= (uint8_t)*string;
+
+    for (unsigned bit_index = 0; bit_index < 8u; ++bit_index) {
+      if ((crc & 0x80u) != 0) {
+        crc = (uint8_t)((crc << 1) ^ 0x07u);
+      } else {
+        crc = (uint8_t)(crc << 1);
+      }
+    }
+  }
+
+  return crc;
+}
+
+/*
  * Runs every string helper on generated text and returns an exit code derived
  * from the results.
  */
@@ -120,5 +142,6 @@ int main(int argc, char **argv) {
   total += (unsigned)copied_length +
            (unsigned)(unsigned char)small_buffer[SMALL_CHECK_INDEX];
   total += count_matching_bytes_branchless(text_buffer, text_buffer[0]);
+  total += compute_crc8_of_string(text_buffer);
   return (int)(total & EXIT_CODE_MASK) + (argv[0][0] == 0);
 }

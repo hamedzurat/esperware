@@ -473,6 +473,40 @@ bron_kerbosch_verify_clique_mask(const uint32_t *adjacency_masks,
   return count_set_bits_32(node_mask);
 }
 
+/*
+ * Grows a clique from seed_node, adding at each step the candidate with the
+ * most neighbors among the remaining candidates. Returns the number of nodes in
+ * the clique.
+ */
+uint32_t grow_greedy_clique_size(const uint32_t *adjacency_masks,
+                                 uint32_t seed_node) {
+  uint32_t clique_mask = 1u << seed_node;
+  uint32_t candidate_mask = adjacency_masks[seed_node];
+
+  while (candidate_mask != 0u) {
+    uint32_t best_node = lowest_set_bit_index_32(candidate_mask);
+    uint32_t best_degree = 0u;
+    uint32_t scan = candidate_mask;
+
+    while (scan != 0u) {
+      uint32_t candidate_node = lowest_set_bit_index_32(scan);
+      uint32_t degree =
+          count_set_bits_32(adjacency_masks[candidate_node] & candidate_mask);
+
+      if (degree > best_degree) {
+        best_degree = degree;
+        best_node = candidate_node;
+      }
+      scan &= ~(1u << candidate_node);
+    }
+
+    clique_mask |= 1u << best_node;
+    candidate_mask &= adjacency_masks[best_node];
+  }
+
+  return count_set_bits_32(clique_mask);
+}
+
 int main(int argc, char **argv) {
   const size_t node_count = DEMO_NODE_COUNT;
   uint32_t seed = (uint32_t)argc;
@@ -562,5 +596,8 @@ int main(int argc, char **argv) {
       (argc > 0 && argv != NULL && argv[0] != NULL && argv[0][0] == 0) ? 1u
                                                                        : 0u;
 
-  return (int)(accumulator & EXIT_CODE_MASK);
+  uint32_t greedy_clique_size = grow_greedy_clique_size(
+      adjacency_masks_32, (uint32_t)(seed % node_count));
+
+  return (int)((accumulator ^ greedy_clique_size) & EXIT_CODE_MASK);
 }

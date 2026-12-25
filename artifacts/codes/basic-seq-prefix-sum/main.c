@@ -10,6 +10,7 @@
 #define SEED_ARGC_MULTIPLIER 29u
 #define VALUE_MASK 0xffu
 #define EXIT_CODE_MASK 0x7fu
+#define AIRTIME_WINDOW_SIZE 8u
 
 /*
  * Returns a checksum of the inclusive prefix sums mixed with their indices.
@@ -353,6 +354,39 @@ uint64_t prefix_segmented_reset(const uint32_t *values, size_t count) {
 }
 
 /*
+ * Returns the largest sum of window_size consecutive values, using prefix sums.
+ * Returns 0 when window_size is 0, larger than count, or count does not fit the
+ * prefix buffer.
+ */
+uint64_t maximum_fixed_window_sum(const uint32_t *values, size_t count,
+                                  size_t window_size) {
+  uint64_t prefix_sums[PREFIX_CAPACITY];
+
+  if (window_size == 0u || window_size > count || count >= PREFIX_CAPACITY) {
+    return 0u;
+  }
+
+  prefix_sums[0] = 0u;
+
+  for (size_t i = 0; i < count; ++i) {
+    prefix_sums[i + 1u] = prefix_sums[i] + values[i];
+  }
+
+  uint64_t best_window_sum = 0u;
+
+  for (size_t end_index = window_size; end_index <= count; ++end_index) {
+    uint64_t window_sum =
+        prefix_sums[end_index] - prefix_sums[end_index - window_size];
+
+    if (window_sum > best_window_sum) {
+      best_window_sum = window_sum;
+    }
+  }
+
+  return best_window_sum;
+}
+
+/*
  * Runs every prefix sum variant on the same generated values.
  * Returns an exit code derived from the accumulated checksums and the first
  * argument byte.
@@ -381,6 +415,8 @@ int main(int argc, char **argv) {
   accumulator += prefix_range_queries_sum(values, VALUE_COUNT);
   accumulator += prefix_xor_scan(values, VALUE_COUNT);
   accumulator += prefix_segmented_reset(values, VALUE_COUNT);
+  accumulator +=
+      maximum_fixed_window_sum(values, VALUE_COUNT, AIRTIME_WINDOW_SIZE);
 
   return (int)((accumulator + (uint64_t)(argv[0][0] == 0)) & EXIT_CODE_MASK);
 }

@@ -131,6 +131,27 @@ int contains_key_recursively(const AaNode *node, int32_t key) {
 }
 
 /*
+ * Finds the greatest key that is less than or equal to limit_key by walking
+ * down from the root. Stores the key in found_key and returns 1 if one exists,
+ * otherwise 0.
+ */
+int find_greatest_key_at_most(const AaNode *node, int32_t limit_key,
+                              int32_t *found_key) {
+  int has_candidate = 0;
+  while (node != NULL) {
+    if (node->key <= limit_key) {
+      *found_key = node->key;
+      has_candidate = 1;
+      node = node->right;
+    } else {
+      node = node->left;
+    }
+  }
+
+  return has_candidate;
+}
+
+/*
  * Frees every node in the subtree, children before parent.
  * Returns nothing.
  */
@@ -174,6 +195,11 @@ int main(int argc, char **argv) {
   uint32_t root_key = root != NULL ? (uint32_t)root->key : 0u;
   uint32_t checksum = (uint32_t)iterative_hit_count * 3u +
                       (uint32_t)recursive_hit_count + root_level + root_key;
+
+  int32_t floor_key = -1;
+  int has_floor_key =
+      find_greatest_key_at_most(root, (int32_t)(seed % KEY_RANGE), &floor_key);
+  checksum += (uint32_t)has_floor_key + (uint32_t)floor_key;
 
   free_aa_tree_postorder(root);
   return (int)(checksum & 0x7fu) + (argv[0][0] == 0);

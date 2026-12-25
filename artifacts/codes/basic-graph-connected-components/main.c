@@ -630,6 +630,71 @@ uint32_t canonicalize_component_labels(uint32_t *component_labels,
 }
 
 /*
+ * Sums the link costs of a minimum spanning forest, growing one tree per
+ * component with Prim's rule. A link cost of 0 means there is no link. Returns
+ * the total cost, or 0 if the graph has too many vertices.
+ */
+uint32_t sum_minimum_spanning_forest_link_costs(const uint32_t *link_costs,
+                                                uint32_t vertex_count) {
+  uint8_t is_in_tree[MAX_VERTEX_COUNT] = {0};
+  uint32_t cheapest_link_cost[MAX_VERTEX_COUNT];
+  uint32_t unreachable_cost = UINT32_MAX;
+  uint32_t total_cost = 0u;
+
+  if (vertex_count > MAX_VERTEX_COUNT) {
+    return 0u;
+  }
+
+  for (uint32_t i = 0u; i < vertex_count; ++i) {
+    cheapest_link_cost[i] = unreachable_cost;
+  }
+
+  for (uint32_t root_vertex = 0u; root_vertex < vertex_count; ++root_vertex) {
+    if (is_in_tree[root_vertex] != 0u) {
+      continue;
+    }
+
+    // A cost of 0 makes the root the first vertex added to its new tree.
+    cheapest_link_cost[root_vertex] = 0u;
+
+    uint32_t has_added_vertex = 1u;
+
+    while (has_added_vertex != 0u) {
+      uint32_t next_vertex = vertex_count;
+      uint32_t next_cost = unreachable_cost;
+
+      has_added_vertex = 0u;
+
+      for (uint32_t vertex = 0u; vertex < vertex_count; ++vertex) {
+        if (is_in_tree[vertex] == 0u &&
+            cheapest_link_cost[vertex] < next_cost) {
+          next_cost = cheapest_link_cost[vertex];
+          next_vertex = vertex;
+        }
+      }
+
+      if (next_vertex != vertex_count) {
+        is_in_tree[next_vertex] = 1u;
+        total_cost += next_cost;
+        has_added_vertex = 1u;
+
+        for (uint32_t vertex = 0u; vertex < vertex_count; ++vertex) {
+          uint32_t link_cost =
+              link_costs[(size_t)next_vertex * vertex_count + vertex];
+
+          if (is_in_tree[vertex] == 0u && link_cost != 0u &&
+              link_cost < cheapest_link_cost[vertex]) {
+            cheapest_link_cost[vertex] = link_cost;
+          }
+        }
+      }
+    }
+  }
+
+  return total_cost;
+}
+
+/*
  * Runs every connected components variant on a generated graph.
  * Returns an exit code derived from the component counts and labels.
  */
@@ -730,5 +795,27 @@ int main(int argc, char **argv) {
   checksum += find_largest_connected_component_size_csr(&csr_graph) * 41u;
   checksum += (uint32_t)(argv[0][0] == 0);
 
-  return (int)(checksum & EXIT_CODE_MASK);
+  uint32_t link_costs[SAMPLE_VERTEX_COUNT * SAMPLE_VERTEX_COUNT] = {0};
+
+  for (uint32_t source_vertex = 0u; source_vertex < vertex_count;
+       ++source_vertex) {
+    for (uint32_t target_vertex = source_vertex + 1u;
+         target_vertex < vertex_count; ++target_vertex) {
+      if (adjacency_matrix[(size_t)source_vertex * vertex_count +
+                           target_vertex] != 0u) {
+        uint32_t link_cost =
+            1u + (source_vertex * 7u + target_vertex * 3u + seed) % 9u;
+
+        link_costs[(size_t)source_vertex * vertex_count + target_vertex] =
+            link_cost;
+        link_costs[(size_t)target_vertex * vertex_count + source_vertex] =
+            link_cost;
+      }
+    }
+  }
+
+  uint32_t minimum_spanning_forest_cost =
+      sum_minimum_spanning_forest_link_costs(link_costs, vertex_count);
+
+  return (int)((checksum ^ minimum_spanning_forest_cost) & EXIT_CODE_MASK);
 }

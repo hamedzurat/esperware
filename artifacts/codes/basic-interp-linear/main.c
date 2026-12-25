@@ -263,6 +263,53 @@ int64_t lerp_batch_pointer(const int64_t *start_values,
 }
 
 /*
+ * Fills runs of missing samples by linear interpolation between the known
+ * samples around them. Gaps at either end copy the nearest known sample.
+ * Returns the number of samples filled.
+ */
+size_t lerp_fill_missing_samples(int64_t *samples,
+                                 const unsigned char *is_present,
+                                 size_t count) {
+  size_t filled_count = 0u;
+  size_t previous_known = count;
+
+  for (size_t i = 0; i < count; ++i) {
+    if (!is_present[i]) {
+      continue;
+    }
+
+    if (previous_known == count) {
+      for (size_t k = 0; k < i; ++k) {
+        samples[k] = samples[i];
+        ++filled_count;
+      }
+    } else if (i > previous_known + 1u) {
+      size_t gap_length = i - previous_known;
+
+      for (size_t k = previous_known + 1u; k < i; ++k) {
+        int64_t fraction =
+            (int64_t)(k - previous_known) * LERP_SCALE / (int64_t)gap_length;
+
+        samples[k] =
+            lerp_weighted(samples[previous_known], samples[i], fraction);
+        ++filled_count;
+      }
+    }
+
+    previous_known = i;
+  }
+
+  if (previous_known != count) {
+    for (size_t k = previous_known + 1u; k < count; ++k) {
+      samples[k] = samples[previous_known];
+      ++filled_count;
+    }
+  }
+
+  return filled_count;
+}
+
+/*
  * Runs every interpolation variant on generated tables and values.
  * Returns an exit code derived from the accumulated results.
  */
@@ -321,8 +368,19 @@ int main(int argc, char **argv) {
   accumulated_value += lerp_batch_pointer(y_values, end_values, output_values,
                                           TABLE_LENGTH, fraction);
 
+  int64_t gapped_samples[TABLE_LENGTH];
+  unsigned char sample_is_present[TABLE_LENGTH];
+
+  for (size_t i = 0; i < TABLE_LENGTH; ++i) {
+    gapped_samples[i] = y_values[i];
+    sample_is_present[i] = (unsigned char)((i % 4u) != 1u);
+  }
+
+  size_t filled_sample_count = lerp_fill_missing_samples(
+      gapped_samples, sample_is_present, TABLE_LENGTH);
+
   uint64_t mixed_value =
       (uint64_t)accumulated_value ^ (uint64_t)(argv[0][0] == 0);
 
-  return (int)(mixed_value & EXIT_CODE_MASK);
+  return (int)((mixed_value ^ (uint64_t)filled_sample_count) & EXIT_CODE_MASK);
 }

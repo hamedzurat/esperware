@@ -430,6 +430,53 @@ static uint32_t transitive_closure_repeated_squaring(
 }
 
 /*
+ * Computes hop distances from source_vertex by repeated relaxation rounds, as a
+ * distance-vector router does. Writes UINT32_MAX for unreachable vertices and
+ * returns the number of vertices reached.
+ */
+uint32_t transitive_closure_distance_vector_hops(
+    const uint8_t *adjacency_matrix, size_t vertex_count, size_t source_vertex,
+    uint32_t *hop_distances) {
+  for (size_t i = 0u; i < vertex_count; ++i) {
+    hop_distances[i] = UINT32_MAX;
+  }
+
+  hop_distances[source_vertex] = 0u;
+
+  uint32_t any_distance_changed = 1u;
+
+  while (any_distance_changed) {
+    any_distance_changed = 0u;
+
+    for (size_t from_vertex = 0u; from_vertex < vertex_count; ++from_vertex) {
+      if (hop_distances[from_vertex] == UINT32_MAX) {
+        continue;
+      }
+
+      for (size_t to_vertex = 0u; to_vertex < vertex_count; ++to_vertex) {
+        uint32_t candidate_distance = hop_distances[from_vertex] + 1u;
+
+        if (adjacency_matrix[from_vertex * vertex_count + to_vertex] &&
+            candidate_distance < hop_distances[to_vertex]) {
+          hop_distances[to_vertex] = candidate_distance;
+          any_distance_changed = 1u;
+        }
+      }
+    }
+  }
+
+  uint32_t reached_count = 0u;
+
+  for (size_t i = 0u; i < vertex_count; ++i) {
+    if (hop_distances[i] != UINT32_MAX) {
+      reached_count += 1u;
+    }
+  }
+
+  return reached_count;
+}
+
+/*
  * Runs every transitive closure variant on the same generated graph.
  * Returns an exit code derived from the weighted sum of the results.
  */
@@ -495,5 +542,9 @@ int main(int argc, char **argv) {
       adjacency_matrix, closure_matrix, scratch_matrix, VERTEX_COUNT);
   weighted_sum += (first_char == 0u) ? 1u : 0u;
 
-  return (int)(weighted_sum & EXIT_CODE_MASK);
+  uint32_t hop_distances[VERTEX_COUNT];
+  uint32_t reached_from_first_vertex = transitive_closure_distance_vector_hops(
+      adjacency_matrix, VERTEX_COUNT, 0u, hop_distances);
+
+  return (int)((weighted_sum ^ reached_from_first_vertex) & EXIT_CODE_MASK);
 }

@@ -677,6 +677,90 @@ static uint32_t flood_count_components_4(const uint8_t *grid,
 }
 
 /*
+ * Writes the 4-connected hop distance from a gateway cell into
+ * hop_distance_map, growing the region one breadth-first level at a time. Cells
+ * equal to blocked_value are never entered, and cells that are not reached get
+ * 0xff. Returns the largest hop distance reached, or 0 if the gateway cell is
+ * out of range or blocked.
+ */
+uint8_t write_flood_hop_distances_four_way(
+    const uint8_t *grid, uint32_t row_count, uint32_t column_count,
+    uint32_t gateway_row, uint32_t gateway_column, uint8_t blocked_value,
+    uint8_t *hop_distance_map) {
+  uint8_t unreached_hop = 0xffu;
+  uint32_t cell_count = row_count * column_count;
+  uint32_t first_level[MAX_CELL_COUNT];
+  uint32_t second_level[MAX_CELL_COUNT];
+  uint32_t *current_level = first_level;
+  uint32_t *next_level = second_level;
+  uint32_t current_count = 0u;
+  uint8_t level_distance = 0u;
+
+  for (uint32_t i = 0u; i < cell_count; ++i) {
+    hop_distance_map[i] = unreached_hop;
+  }
+
+  if (gateway_row >= row_count || gateway_column >= column_count) {
+    return 0u;
+  }
+
+  uint32_t gateway_index = gateway_row * column_count + gateway_column;
+
+  if (grid[gateway_index] == blocked_value) {
+    return 0u;
+  }
+
+  hop_distance_map[gateway_index] = 0u;
+  current_level[current_count++] = gateway_index;
+
+  while (current_count > 0u) {
+    uint32_t next_count = 0u;
+
+    for (uint32_t f = 0u; f < current_count; ++f) {
+      uint32_t cell = current_level[f];
+      uint32_t row = cell / column_count;
+      uint32_t column = cell % column_count;
+      int32_t row_steps[4] = {-1, 1, 0, 0};
+      int32_t column_steps[4] = {0, 0, -1, 1};
+
+      for (uint32_t k = 0u; k < 4u; ++k) {
+        int32_t neighbor_row = (int32_t)row + row_steps[k];
+        int32_t neighbor_column = (int32_t)column + column_steps[k];
+
+        if (neighbor_row < 0 || neighbor_column < 0 ||
+            neighbor_row >= (int32_t)row_count ||
+            neighbor_column >= (int32_t)column_count) {
+          continue;
+        }
+
+        uint32_t neighbor_index =
+            (uint32_t)neighbor_row * column_count + (uint32_t)neighbor_column;
+
+        if (grid[neighbor_index] == blocked_value ||
+            hop_distance_map[neighbor_index] != unreached_hop) {
+          continue;
+        }
+
+        hop_distance_map[neighbor_index] = (uint8_t)(level_distance + 1u);
+        next_level[next_count++] = neighbor_index;
+      }
+    }
+
+    if (next_count > 0u) {
+      ++level_distance;
+    }
+
+    uint32_t *swapped_level = current_level;
+
+    current_level = next_level;
+    next_level = swapped_level;
+    current_count = next_count;
+  }
+
+  return level_distance;
+}
+
+/*
  * Runs every flood fill variant on a generated grid.
  * Returns an exit code derived from the fill results.
  */
@@ -780,5 +864,11 @@ int main(int argc, char **argv) {
   uint32_t argument_bit =
       (argc > 0 && argv[0] != NULL && argv[0][0] == 0) ? 1u : 0u;
 
-  return (int)((checksum ^ argument_bit) & EXIT_CODE_MASK);
+  uint8_t hop_distance_map[GRID_SIDE * GRID_SIDE];
+  uint8_t coverage_radius_hops = write_flood_hop_distances_four_way(
+      base_grid, GRID_SIDE, GRID_SIDE, GRID_SIDE / 2u, GRID_SIDE / 2u, 1u,
+      hop_distance_map);
+
+  return (int)((checksum ^ coverage_radius_hops ^ argument_bit) &
+               EXIT_CODE_MASK);
 }
