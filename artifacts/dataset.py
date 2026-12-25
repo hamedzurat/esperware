@@ -21,6 +21,7 @@ import time
 import tty
 from pathlib import Path
 
+import build_dataset
 import ui
 
 ART = Path(__file__).resolve().parent
@@ -106,6 +107,7 @@ def save(stage):
 
 
 def pipeline(stage, args):
+    build_dataset.parse_args(args)  # a usage error exits here, before the dataset is loaded
     if {"-h", "--help", "--plan"} & set(args):
         return build(stage, args)  # nothing is written
     load(stage)

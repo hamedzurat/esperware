@@ -161,7 +161,7 @@ Add an `[[addon]]` to `rules.toml`; the keys are described there. Add it only if
 
 ## Output
 
-`build/dataset/<name>/<build>.unstripped.elf` (with DWARF), `<build>.stripped.elf`, and one line per build in `build/dataset/manifest.jsonl`. Build names are `<compiler>-<level>[-<add-on>]`; `-all` is every matched add-on together.
+`build/dataset/<name>/<build>.unstripped.elf` (with DWARF), `<build>.stripped.elf`, and one line per build in `build/dataset/manifest.jsonl`. Unchanged builds are skipped on the next run (`cache.jsonl` next to the manifest holds the keys: compiler version, command line, every file in the program's folder); `--no-cache` rebuilds everything. Build names are `<compiler>-<level>[-<add-on>]`; `-all` is every matched add-on together.
 
 ## Evidence
 

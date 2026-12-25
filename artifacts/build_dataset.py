@@ -6,6 +6,10 @@ codes/<name>/ directory is one program: its .c/.cpp files make one binary per bu
 
 Output: <out>/<name>/<build>.{unstripped,stripped}.elf and <out>/manifest.jsonl.
 A build whose stripped binary is byte-identical to an earlier one is removed.
+
+A build is skipped when nothing it depends on changed since the last run: the
+compiler version, the command line and every file in the program's directory are
+hashed into a key kept in <out>/cache.jsonl.
 """
 
 import argparse
@@ -28,16 +32,17 @@ HERE = Path(__file__).resolve().parent
 CODES = HERE / "codes"
 
 
-def parse_args():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("builds", nargs="*", help="only these (gcc-O2, clang-O2-no-inline, ...), keeping the others")
     ap.add_argument("--all", action="store_true", help="ignore the triggers and add the optional hardening builds")
     ap.add_argument("--plan", action="store_true", help="print each program's triggers and builds, compile nothing")
     ap.add_argument("-p", "--program", default="*", help="only programs whose name matches this glob")
     ap.add_argument("-j", "--jobs", type=int, default=os.cpu_count(), help="compilers running at once (default: all cores)")
+    ap.add_argument("--no-cache", action="store_true", help="build everything again, even if nothing changed")
     ap.add_argument("-v", "--verbose", action="store_true", help="one line per build")
     ap.add_argument("--out", type=Path, default=Path("build/dataset"), help="output directory")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     if args.all and args.builds:
         ap.error("give --all or build names, not both")
     if unknown := sorted(set(args.builds) - plan.known()):
@@ -70,8 +75,19 @@ def pkg_config(option, libraries):
     return result.stdout.split()
 
 
-def compile_one(program, build, out):
-    """Compile and strip one build; the record says what was made, or why not."""
+def cache_key(program, command, version):
+    """Hash of everything a build depends on: compiler, command line, the program's files."""
+    h = hashlib.sha256(json.dumps([version, command]).encode())
+    for f in sorted(p for p in program.rglob("*") if p.is_file()):
+        h.update(f.relative_to(program).as_posix().encode() + b"\0")
+        h.update(f.read_bytes())
+    return h.hexdigest()
+
+
+def compile_one(program, build, out, versions, cache):
+    """Compile and strip one build; the record says what was made, or why not.
+
+    `cache` maps (program, build) to the last run's entry; a matching key reuses it."""
     started = time.monotonic()
     sources = plan.sources(program)
     cpp = any(s.suffix in plan.CPP_EXT for s in sources)
@@ -96,6 +112,14 @@ def compile_one(program, build, out):
             "-o", str(unstripped),
             *libraries,
         ]  # fmt: skip
+        key = cache_key(program, [c if c != str(unstripped) else "OUT" for c in command], versions[build["cc"]])
+        record["key"] = key
+        if (hit := cache.get((program.name, build["name"]))) and hit["key"] == key:
+            # a build removed as a duplicate has no files; the caller checks it still is one
+            if (unstripped.exists() and stripped.exists()) or hit["dropped"]:
+                record = {**hit["record"], "cached": True}
+                record["seconds"] = time.monotonic() - started
+                return record
         env = {**os.environ, "SOURCE_DATE_EPOCH": "0", "LC_ALL": "C"}
         # the debug info records the working directory, so it is the mapped one
         result = subprocess.run(command, capture_output=True, text=True, env=env, cwd=program)
@@ -118,14 +142,14 @@ def compile_one(program, build, out):
     return record
 
 
-def compile_all(jobs, args):
+def compile_all(jobs, versions, cache, args):
     """Records in job order (base builds first), and the hottest CPU reading."""
     ui.heading("Compile")
     started = time.monotonic()
     hottest, broken, total = None, 0, len(jobs)
     pool = ThreadPoolExecutor(args.jobs)
     try:
-        futures = [pool.submit(compile_one, program, build, args.out) for program, build in jobs]
+        futures = [pool.submit(compile_one, program, build, args.out, versions, cache) for program, build in jobs]
         for done, future in enumerate(as_completed(futures), 1):
             r = future.result()
             broken += "error" in r
@@ -147,6 +171,11 @@ def compile_all(jobs, args):
 
 def read_manifest(path):
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def read_cache(path):
+    entries = [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+    return {(e["record"]["program"], e["record"]["profile"]): e for e in entries}
 
 
 def remove(record):
@@ -187,48 +216,65 @@ def main():
 
     # A full plan replaces everything these programs had; named builds only themselves.
     manifest = args.out / "manifest.jsonl"
+    cache_path = args.out / "cache.jsonl"
     building = {(program.name, build["name"]) for program, build in jobs}
     replaced = {program.name for program, _ in jobs}
+    old_cache = read_cache(cache_path)
+    # Builds being redone keep their files until they are rebuilt or found unchanged.
     kept = []
     for r in read_manifest(manifest):
-        stale = (r["program"], r["profile"]) in building or (not args.builds and r["program"] in replaced)
-        if stale:
+        if (r["program"], r["profile"]) in building:
+            continue
+        if not args.builds and r["program"] in replaced:
             remove(r)
         elif (HERE / r["stripped"]).exists():
             kept.append(r)
+    new_cache = {
+        pair: e for pair, e in old_cache.items()
+        if pair not in building and (args.builds or pair[0] not in replaced)
+    }  # fmt: skip
     for program in replaced:
         (args.out / program).mkdir(parents=True, exist_ok=True)
 
     started = time.monotonic()
-    results, hottest = compile_all(jobs, args)
+    results, hottest = compile_all(jobs, versions, {} if args.no_cache else old_cache, args)
 
     seen = {(r["program"], r["sha256"]) for r in kept}
-    new = identical = failed = 0
-    for r in results:
+    new = identical = failed = reused = 0
+    for (program, build), r in zip(jobs, results):
+        if r.get("cached") and not (HERE / r["stripped"]).exists() and (r["program"], r["sha256"]) not in seen:
+            r = compile_one(program, build, args.out, versions, {})  # it was a duplicate last time, not now
         if "error" in r:
             failed += 1
             print(f"\n{ui.paint('FAILED', '31;1')} {r['program']} [{r['profile']}]\n{r['error']}", file=sys.stderr)
             remove({k: f"{args.out}/{r['program']}/{r['profile']}.{k}.elf" for k in ("unstripped", "stripped")})
             continue
         key = (r["program"], r["sha256"])
+        reused += r.pop("cached", False)
+        entry = {"record": {k: v for k, v in r.items() if k != "seconds"}, "key": r["key"], "dropped": False}
+        new_cache[(r["program"], r["profile"])] = entry
         if key in seen and not args.builds:  # builds asked for by name are wanted as they are
             identical += 1
+            entry["dropped"] = True
             remove(r)
             continue
         seen.add(key)
         r["cc_version"] = versions[r["cc"]]
         r["triggers"] = triggers[r["program"]]
         del r["seconds"]  # the manifest stays the same across runs
+        del r["key"]
         kept.append(r)
         new += 1
 
     kept.sort(key=lambda r: (r["program"], r["profile"]))
     args.out.mkdir(parents=True, exist_ok=True)
     manifest.write_text("".join(json.dumps(r) + "\n" for r in kept))
+    cache_path.write_text("".join(json.dumps(e) + "\n" for _, e in sorted(new_cache.items())))
 
     per_program = sorted(Counter(r["program"] for r in kept).values()) or [0]
     ui.heading("Build summary")
     ui.counted("kept", new, len(results), "32")
+    ui.counted("unchanged, skipped", reused, len(results))
     ui.counted("identical to another", identical, len(results))
     ui.counted("failed", failed, len(results), "31;1" if failed else "0")
     ui.row("per program", f"{per_program[0]} min, {per_program[len(per_program) // 2]} median, {per_program[-1]} max")
