@@ -1,3 +1,4 @@
+// @esw switch array libc float enum struct byvalue
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>

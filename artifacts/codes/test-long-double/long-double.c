@@ -1,3 +1,4 @@
+// @esw float
 #include <stdint.h>
 
 #if defined(__clang__)

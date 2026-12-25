@@ -1,3 +1,4 @@
+// @esw array
 #include <stdint.h>
 
 static const uint32_t lookup[] = {3, 5, 8, 13, 21, 34, 55, 89};

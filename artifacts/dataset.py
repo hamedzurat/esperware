@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""`just dataset`: compile, decompile with Ghidra, drop near-copies. Press q to stop.
+"""`just dataset`: build_dataset.py inside the pinned container. Press q to stop.
 
-Everything happens in RAM; build/dataset is replaced once, at the end. Stopping
-(q or ctrl-c) leaves it as it was and keeps the pseudocode already decompiled.
+Everything is built in RAM; build/dataset is updated once, at the end. Stopping
+(q or ctrl-c) leaves it as it was.
 
 Arguments are passed to build_dataset.py.
 """
@@ -25,22 +25,16 @@ import ui
 
 ART = Path(__file__).resolve().parent
 DATASET = ART / "build" / "dataset"
-IMAGE, GHIDRA_IMAGE = "esperware-dataset", "ghidra-mcp:local"
+IMAGE = "esperware-dataset"
+CONTAINER = f"esperware-build-{os.getpid()}"
 
 stop = threading.Event()
-current = None  # (process, container name or None) of the running step
 
 
 def interrupt():
-    """Stop the running step; safe to call more than once."""
+    """Stop the build; safe to call more than once."""
     stop.set()
-    if current is None:
-        return
-    process, container = current
-    if container:
-        subprocess.run(["podman", "kill", container], capture_output=True)
-    else:
-        process.send_signal(signal.SIGINT)  # it stops its own container and saves results
+    subprocess.run(["podman", "kill", CONTAINER], capture_output=True)
 
 
 def watch_keys(finished):
@@ -52,64 +46,55 @@ def watch_keys(finished):
             return
 
 
-def step(command, container=None):
-    """Run one step to its end; returns its exit status."""
-    global current
+def check_stop():
     if stop.is_set():
         raise KeyboardInterrupt
-    process = subprocess.Popen(command, stdin=subprocess.DEVNULL)
-    current = (process, container)
-    status = process.wait()
-    current = None
-    if stop.is_set():
-        raise KeyboardInterrupt
-    return status
 
 
-def in_container(name, stage, pseudo, script, *args):
-    name_ = f"esperware-{name}-{os.getpid()}"
+def build(stage, args):
+    """Run build_dataset.py with `stage` as its build/dataset; returns its exit status."""
+    check_stop()
     terminal = ["-t", "-e", f"COLUMNS={shutil.get_terminal_size().columns}"] if sys.stdout.isatty() else []
     command = [
-        "podman", "run", "--rm", "--network=none", "--name", name_, *terminal, "--tmpfs", "/tmp",
-        "-v", f"{ART}:/work", "-v", f"{stage}:/work/build/dataset", "-v", f"{pseudo}:/pseudocode",
-        "-w", "/work", IMAGE, "python3", "-B", script, *args,
+        "podman", "run", "--rm", "--network=none", "--name", CONTAINER, *terminal, "--tmpfs", "/tmp",
+        "-v", f"{ART}:/work", "-v", f"{stage}:/work/build/dataset",
+        "-w", "/work", IMAGE, "python3", "-B", "build_dataset.py", *args,
     ]  # fmt: skip
-    return step(command, name_)
+    status = subprocess.run(command, stdin=subprocess.DEVNULL).returncode
+    check_stop()
+    return status
 
 
 def files(directory):
     return [f.relative_to(directory) for f in directory.rglob("*") if f.is_file()]
 
 
-def load(stage):
-    """Copy the existing dataset into RAM, so a `-p` run merges with it."""
-    names = files(DATASET) if DATASET.exists() else []
-    if not names:
-        return
-    ui.heading("Load")
-    started = time.monotonic()
+def copy(source, target, names):
+    """Copy the files that differ, with a progress line; returns how many did."""
+    started, written = time.monotonic(), 0
     for done, name in enumerate(names, 1):
-        if stop.is_set():
-            raise KeyboardInterrupt
-        (stage / name).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(DATASET / name, stage / name)
+        check_stop()
+        if not ((target / name).is_file() and filecmp.cmp(source / name, target / name, shallow=False)):
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source / name, target / name)
+            written += 1
         if done % 200 == 0 or done == len(names):
             ui.progress(done, len(names), started)
+    return written
+
+
+def load(stage):
+    """Copy the existing dataset into RAM, so a `-p` run merges with it."""
+    if DATASET.exists() and (names := files(DATASET)):
+        ui.heading("Load")
+        copy(DATASET, stage, names)
 
 
 def save(stage):
     """Make build/dataset equal to the staged one, writing only what differs."""
     ui.heading("Save")
-    started = time.monotonic()
-    names, written = files(stage), 0
-    for done, name in enumerate(names, 1):
-        source, target = stage / name, DATASET / name
-        if not (target.is_file() and filecmp.cmp(source, target, shallow=False)):
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-            written += 1
-        if done % 200 == 0 or done == len(names):
-            ui.progress(done, len(names), started)
+    names = files(stage)
+    written = copy(stage, DATASET, names)
     stale = set(files(DATASET)) - set(names)
     for name in stale:
         (DATASET / name).unlink()
@@ -120,27 +105,19 @@ def save(stage):
     ui.row("dataset", DATASET)
 
 
-def pipeline(stage, pseudo, args):
+def pipeline(stage, args):
+    if {"-h", "--help", "--plan"} & set(args):
+        return build(stage, args)  # nothing is written
     load(stage)
-    failed = in_container("build", stage, pseudo, "build_dataset.py", *args)
-    if "-h" in args or "--help" in args:
-        return failed
-    if failed and not (stage / "manifest.jsonl").exists():
-        return failed
-    decompile = [sys.executable, "-B", str(ART / "ghidra" / "decompile.py"), str(stage), str(pseudo)]
-    status = step([*decompile, "--image", GHIDRA_IMAGE]) or in_container(
-        "select", stage, pseudo, "select_builds.py", "--pseudocode", "/pseudocode"
-    )
-    if status:
-        return status
-    save(stage)
+    failed = build(stage, args)
+    if (stage / "manifest.jsonl").exists():
+        save(stage)
     return failed
 
 
 def main():
-    for image, how in ((IMAGE, "just image"), (GHIDRA_IMAGE, "just image in the repository root")):
-        if subprocess.run(["podman", "image", "exists", image]).returncode:
-            sys.exit(f"no {image} image: run `{how}`")
+    if subprocess.run(["podman", "image", "exists", IMAGE]).returncode:
+        sys.exit(f"no {IMAGE} image: run `just image`")
 
     keys = sys.stdin.isatty()
     finished = threading.Event()
@@ -151,14 +128,11 @@ def main():
             tty.setcbreak(sys.stdin)  # one key at a time, no echo; ctrl-c still works
             threading.Thread(target=watch_keys, args=(finished,), daemon=True).start()
             print(ui.paint("  press q to stop", "2"))
-        with (
-            tempfile.TemporaryDirectory(prefix="esperware.") as stage,
-            tempfile.TemporaryDirectory(prefix="esperware-pseudo.") as pseudo,
-        ):
-            return pipeline(Path(stage), Path(pseudo), sys.argv[1:])
+        with tempfile.TemporaryDirectory(prefix="esperware.") as stage:
+            return pipeline(Path(stage), sys.argv[1:])
     except KeyboardInterrupt:
         interrupt()
-        print(f"\n  stopped. {DATASET.relative_to(ART)}/ is unchanged; finished decompiles are cached.")
+        print(f"\n  stopped. {DATASET.relative_to(ART)}/ is unchanged.")
         return 0
     finally:
         finished.set()

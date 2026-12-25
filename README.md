@@ -7,7 +7,7 @@ Headless Ghidra 12.1.4 MCP server with versioned edits, read-only subagent endpo
 - `justfile`: shortcut commands to run, inspect, and stop binary containers and serve the WebUI.
 - `ghidraMCP/`: headless Java Ghidra server, container build, and JUnit 5 test suite. See [the architecture notes](ghidraMCP/README.md) for internals.
 - `wui/`: SvelteKit static WebUI for version scrubbing, unified diffs, function inspection, symbol and type lookup, code search, and memory dumps.
-- `artifacts/`: C/C++ sources under `codes/` and a `justfile` that builds them with several compiler profiles into stripped and unstripped ELF binaries under `artifacts/build/dataset/`.
+- `artifacts/`: C/C++ sources under `codes/` and a `justfile` that builds them with compiler flags chosen from their source into stripped and unstripped ELF binaries under `artifacts/build/dataset/`.
 
 ## Build test binaries
 
@@ -17,11 +17,30 @@ Put each program's `.c`/`.cpp` files in `artifacts/codes/<name>/`; all files in 
 just artifacts
 ```
 
-Each program is built into `artifacts/build/dataset/<name>/<profile>.unstripped.elf` (with DWARF) and `<profile>.stripped.elf`, and recorded in `build/dataset/manifest.jsonl`. Compiler profiles live in `artifacts/profiles.toml`; `artifacts/dataset.toml` sets which profiles each program gets.
+Each program's builds are chosen from its source. A `switch` adds `-fno-jump-tables` builds, a loop adds vectorisation variants, and so on. The rules are in [`artifacts/rules.toml`](artifacts/rules.toml), and [`artifacts/README.md`](artifacts/README.md) explains how they work and how they were tested. Ghidra is not part of the build.
 
-For focused examples that show how those compiler profiles change machine code and Ghidra pseudocode, see [the compiler exploration guide](artifacts/COMPILER-EXPLORATION.md).
+For features a regex cannot see, add a tag comment to any file of the program:
 
-Inside `artifacts/`, `just dataset --all` builds every profile, `just dataset <profile>...` builds named ones, `-p <glob>` limits the programs, and `just clean` removes `artifacts/build/`.
+```c
+// @esw loop byvalue
+```
+
+The tags are `loop switch signed array libc assert float virtual static_local char enum struct wchar bits byvalue`. [`artifacts/prompt.md`](artifacts/prompt.md) is the prompt for having an agent write the line.
+
+Each build lands in `artifacts/build/dataset/<name>/<build>.unstripped.elf` (with DWARF) and `<build>.stripped.elf`, and is recorded in `build/dataset/manifest.jsonl`. Builds whose stripped binaries are byte-identical are removed.
+
+Inside `artifacts/`:
+
+| Command | Does |
+| --- | --- |
+| `just dataset --plan` | lists each program's triggers and builds, compiles nothing |
+| `just dataset -p '<glob>'` | builds only the matching programs |
+| `just dataset <build>...` | builds the named ones (`gcc-O2`, `clang-O2-no-inline`), keeping the others |
+| `just dataset --all` | ignores the triggers and adds the hardening builds |
+| `just dataset -j 6` | runs at most 6 compilers at once |
+| `just clean` | removes `artifacts/build/` |
+
+`python3 -B test_plan.py` checks the planning rules.
 
 ## Quickstart with containers
 

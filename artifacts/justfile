@@ -4,9 +4,9 @@ image := "esperware-dataset"
 
 default: dataset
 
-# Build codes/<name>/ per dataset.toml inside the pinned container (see Containerfile).
-# `--all` or `<profile>...` override dataset.toml; `-p <glob>` limits programs.
-# Then Ghidra decompiles the binaries and near-copies are dropped (build/dataset only). Press q to stop.
+# Build codes/<name>/ inside the pinned container (see Containerfile). Each program's
+# builds are chosen from its source (rules.toml). `--plan` only lists them;
+# `--all` or `<build>...` override the choice; `-p <glob>` limits programs. Press q to stop.
 dataset *args:
     podman image exists {{image}} || just image
     python3 -B dataset.py {{args}}

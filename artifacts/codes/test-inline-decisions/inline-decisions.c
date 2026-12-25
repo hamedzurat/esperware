@@ -1,3 +1,4 @@
+// @esw
 #include <stdint.h>
 
 static uint32_t scramble(uint32_t x) { return (x ^ (x >> 13)) * 0x45d9f3bu; }

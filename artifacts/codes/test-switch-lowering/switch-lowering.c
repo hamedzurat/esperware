@@ -1,3 +1,4 @@
+// @esw switch signed
 #include <stdint.h>
 
 // Dense cases often become a jump table; sparse cases often become compares.

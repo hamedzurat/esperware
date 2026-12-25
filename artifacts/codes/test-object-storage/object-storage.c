@@ -1,3 +1,4 @@
+// @esw array signed enum static_local
 #include <stdint.h>
 
 enum { TABLE_COUNT = 4, LOCAL_BIAS = 19 };

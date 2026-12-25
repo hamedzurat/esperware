@@ -1,3 +1,4 @@
+// @esw loop signed array libc float
 #include <math.h>
 
 double weighted_sum(const double *values, unsigned count) {

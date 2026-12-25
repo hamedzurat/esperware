@@ -1,3 +1,4 @@
+// @esw loop array
 #include <stdint.h>
 
 __attribute__((noinline)) uint32_t visit(unsigned seed) {

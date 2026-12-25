@@ -1,5 +1,5 @@
 // One program that touches many source-level concepts, so the profiles in
-// profiles.toml can be compared on the same code. All inputs come from argv,
+// rules.toml can be compared on the same code. All inputs come from argv,
 // so the optimizer cannot fold the work away.
 #pragma once
 

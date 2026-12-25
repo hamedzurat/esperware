@@ -1,3 +1,4 @@
+// @esw bits
 #include <stdint.h>
 
 uint32_t rotate_left(uint32_t value, unsigned count) {

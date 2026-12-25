@@ -1,3 +1,4 @@
+// @esw
 #include <stdint.h>
 
 extern uint32_t encode(uint32_t);

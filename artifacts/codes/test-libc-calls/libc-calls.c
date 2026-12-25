@@ -1,3 +1,4 @@
+// @esw array char libc
 #include <stdio.h>
 #include <string.h>
 

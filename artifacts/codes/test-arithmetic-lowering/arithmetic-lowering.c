@@ -1,3 +1,4 @@
+// @esw signed
 #include <stdint.h>
 
 int32_t signed_divide_10(int32_t value) { return value / 10; }

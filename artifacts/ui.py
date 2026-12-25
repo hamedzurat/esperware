@@ -1,4 +1,4 @@
-"""Terminal output shared by build_dataset.py and select_builds.py."""
+"""Terminal output of build_dataset.py and dataset.py."""
 
 import os
 import re

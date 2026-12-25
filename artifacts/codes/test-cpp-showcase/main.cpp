@@ -1,4 +1,5 @@
-// Usage: cpp-showcase [count] [word...]
+// @esw loop switch signed array libc float virtual static_local char enum
+// struct bits byvalue Usage: cpp-showcase [count] [word...]
 //   count  how much data to generate (default 24); also seeds the generator
 //   word   extra inputs: parsed as commands ("add12"), variants and map keys
 #include "cpp-showcase.hpp"
