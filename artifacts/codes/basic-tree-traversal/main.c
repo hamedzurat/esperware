@@ -1,4 +1,4 @@
-// @esw loop array libc char struct
+// @esw loop array libc struct
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>

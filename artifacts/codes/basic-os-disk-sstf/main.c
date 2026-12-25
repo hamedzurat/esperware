@@ -1,4 +1,4 @@
-// @esw loop signed array char bits
+// @esw loop signed array
 #include <stddef.h>
 #include <stdint.h>
 

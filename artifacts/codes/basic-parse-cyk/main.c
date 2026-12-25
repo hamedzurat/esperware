@@ -1,4 +1,4 @@
-// @esw loop switch signed array char struct
+// @esw loop switch array struct switch_const
 #include <stddef.h>
 #include <stdint.h>
 

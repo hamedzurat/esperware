@@ -19,13 +19,13 @@ just artifacts
 
 Each program's builds are chosen from its source. A `switch` adds `-fno-jump-tables` builds, a loop adds vectorisation variants, and so on. The rules are in [`artifacts/rules.toml`](artifacts/rules.toml), and [`artifacts/README.md`](artifacts/README.md) explains how they work and how they were tested. Ghidra is not part of the build.
 
-For features a regex cannot see, add a tag comment to any file of the program:
+For features a regex cannot see, add a tag comment only when the code justifies it:
 
 ```c
-// @esw loop byvalue
+// @esw byvalue
 ```
 
-The tags are `loop switch signed array libc assert float virtual static_local char enum struct wchar bits byvalue`. [`artifacts/prompt.md`](artifacts/prompt.md) is the prompt for having an agent write the line.
+The triggers are `loop switch signed array libc external fortify assert float virtual static_local char enum struct packed_struct wchar bits thread_local exceptions intrinsics floating`, plus the tag-only `byvalue` and `switch_const`. Most programs need no tag line. [`artifacts/prompt.md`](artifacts/prompt.md) is the prompt for having an agent check the line, and [`artifacts/test_plan.py`](artifacts/test_plan.py) checks the planning rules.
 
 Each build lands in `artifacts/build/dataset/<name>/<build>.unstripped.elf` (with DWARF) and `<build>.stripped.elf`, and is recorded in `build/dataset/manifest.jsonl`. Builds whose stripped binaries are byte-identical are removed.
 

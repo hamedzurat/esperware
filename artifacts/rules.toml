@@ -8,12 +8,25 @@
 #
 # [trigger] regexes run over all of a program's sources and headers, with comments
 # the contents of string and character literals removed, and the signature of
-# main dropped (`raw` triggers keep
-# the literals). A comment line `// @esw loop byvalue` in any file switches
-# triggers on by hand, for what a regex cannot see. prompt.md is the prompt for
-# the agent that writes the line.
+# main dropped. Triggers listed in type_stripped also see the type specifiers in
+# unsigned_types removed first. A comment line `// @esw loop byvalue` in any file
+# switches triggers on by hand, for what a regex cannot see (only `byvalue` and
+# `switch_const`: every other tag must be one the regex agrees with, or the tag
+# is wrong). prompt.md is the prompt for the agent that writes the line.
 
 c_standard = "c11"
+
+# Triggers a regex cannot see: only a tag switches them on. Every other tag must be
+# one the regexes agree with; `just dataset --plan` warns about the ones they do not.
+tag_only = ["byvalue", "switch_const"]
+
+# Type specifiers removed before [trigger] regexes run, so an unsigned type is not
+# read as signed and `char` means plain char. Qualifiers may appear in any order.
+unsigned_types = '\b(?:(?:signed|unsigned)\s+char|char\s+(?:signed|unsigned)|(?:const\s+|volatile\s+|restrict\s+|_Atomic\s+|long\s+|short\s+|signed\s+|int\s+)*unsigned\b(?:\s+(?:const|volatile|restrict|_Atomic|long|short|signed|int|char))*)\b'
+
+# Only these triggers need signed/unsigned types removed; the others read the
+# types as written (packed_struct needs their sizes).
+type_stripped = ["signed", "char"]
 
 [base]
 gcc = ["O0", "O2", "O3", "Os", "Og"]
@@ -22,25 +35,96 @@ clang = ["O0", "O2", "O3", "Os", "Oz"]
 [trigger]
 loop = '\b(for|while|do)\b'
 switch = '\bswitch\s*\('
-signed = '\b(int|long|short)\b'
-array = '\w\s*\[|\balloca\b|\bstr(cpy|cat)\b'
-libc = '\b(mem(cpy|set|move|cmp)|str\w+|s?n?printf|puts)\s*\('
+signed = '\b(int|long|short|int(8|16|32|64)_t|ssize_t|ptrdiff_t|intptr_t|intmax_t)\b(?![\s*]*\))(?!\s+(long|int)[\s*]*\))(?!\s+double)'  # not in a cast or sizeof, not long double; unsigned types were removed above
+array = '\b(?!argv\b)\w+\s*\[|\balloca\b|\bstr(cpy|cat)\b'  # argv[i] is not a buffer of the program's own
+libc = '\b(mem(cpy|move|set|cmp|chr)|str(len|nlen|cmp|ncmp|casecmp|ncasecmp|cpy|ncpy|cat|ncat|chr|rchr|str|tok|tok_r|dup|ndup|spn|cspn|pbrk|error|to(l|ul|ll|ull|d|f|ld)|coll|xfrm|sep|lcpy|lcat)|stpcpy|v?[fsd]?n?printf|f?puts|f?putc|putchar|fwrite|perror|malloc|calloc|realloc|free)\s*\('
 assert = '\bassert\s*\('
 float = '\b(float|double)\b|<c?math'
 virtual = '\bvirtual\b'
 static_local = '(?m)^[ \t]+static\b[^(\n]*[=;]'
-char = '\bchar\b'
+char = '\bchar\b|(?<!char\))(?<!char\) )(?<!\()\bargv\s*\[[^\]]*\]\s*\[[^\]]*\](?!\s*(==|!=))'  # plain char only (signed/unsigned char removed above); an argv[i][j] read that is not a cast to unsigned or a ==/!= test
 enum = '\benum\b'
 struct = '\b(struct|class)\b'
-bits = '__builtin_(popcount|clz|ctz)|&=?\s*\(?\w+\s*-\s*1'
+bits = '__builtin_(popcount|clz|ctz)|\b(\w+)\s*&=?\s*\(?\s*\2\s*-\s*1[uUlL]*\b|\b(\w+)\s*&=?\s*-\s*\3\b'  # x & (x - 1), x & -x: the same variable twice
 exceptions = '\b(try|throw)\b'
 intrinsics = '\b_mm\d*_\w+|\b__m(64|128|256|512)'
 thread_local = '\b(thread_local|_Thread_local|__thread)\b'
-floating = '\b(float|double)\b|<c?math|\b\d+\.\d*([eE][+-]?\d+)?[fFlL]?\b' # wider than float: rules out integer-only builds
+floating = '\b(float|double)\b|<c?math|\b\d+\.\d*([eE][+-]?\d+)?[fFlL]?\b|\b\d+[eE][+-]?\d+[fFlL]?\b|(?<![\w.])\.\d+' # wider than float: rules out integer-only builds
 byvalue = '(?!)' # tag only
+switch_const = '(?!)' # tag only: dense switch (or if chain) mapping constants
+wchar = "\\bwchar_t\\b|\\bL(\"\"|'')"  # strings and characters are blanked to "" and ''
+external = '''(?x)
+\b(?:
+    (?:mem(?:cmp|chr)
+    | str(?:len|nlen|cmp|ncmp|casecmp|ncasecmp|cpy|ncpy|cat|ncat|chr|rchr|str|tok|tok_r|dup|ndup|spn|cspn|pbrk|error|to(?:l|ul|ll|ull|d|f|ld)|coll|xfrm|sep|lcpy|lcat)
+    | stpcpy|stpncpy
+    | v?(?:f|sn|s|d|as)?w?printf
+    | f?puts|f?putc|putchar|fwrite|fread|fgets|fflush|fseek|ftell|fopen|fclose|fscanf|feof|ferror|perror
+    | malloc|calloc|realloc|free|aligned_alloc|posix_memalign
+    | atoi|atol|atoll|atof
+    | qsort|bsearch|abort|_Exit|exit|atexit|getenv|setenv|system
+    | rand|srand|time|clock|gettimeofday|clock_gettime|nanosleep|sleep|usleep
+    | abs|labs|llabs
+    | is(?:alpha|alnum|digit|xdigit|space|upper|lower|punct|print|graph|cntrl|blank)
+    | to(?:upper|lower)
+    | cbrt|sqrt|pow|exp|exp2|log|log10|log2|log1p|expm1
+    | sin|cos|tan|asin|acos|atan|atan2|sinh|cosh|tanh|asinh|acosh|atanh
+    | fabs|fmod|remainder|floor|ceil|round|trunc|hypot|fma|ldexp|frexp
+    | erf|erfc|tgamma|lgamma|isnan|isinf|isfinite|signbit|nearbyint|rint|fmax|fmin|modf
+    | open|close|read|write|openat|lseek|stat|fstat|access|unlink|rename|mkdir|rmdir|getcwd|chdir|dup|dup2|pipe
+    | dlsym|dlopen|dlclose|dlerror
+    | pthread_\w+|g_\w+|std::\w+
+    )\s*\(
+  | mem(?:cpy|move|set|pcpy)\s*\(\s*(?!&\s*[\w.]+\s*,)
+)
+'''
+fortify = '''(?x)
+\b(?:
+    v?(?:f|sn|s|d|as)?w?printf
+  | str(?:cpy|cat|ncpy|ncat)
+  | stpcpy|stpncpy
+  | wcpcpy|wcpncpy|wcs(?:cpy|ncpy|cat|ncat|lcpy|lcat)
+  | wmem(?:cpy|move|set|pcpy)
+  | f?gets | fread | read | getcwd | realpath | readlink | syslog
+)\s*\(
+| \bmem(?:cpy|move|set|pcpy)\s*\(\s*(?!&\s*[\w.]+\s*,)
+'''
+packed_struct = '''(?xs)
+# A struct/class with fields of two different alignment classes has padding under
+# the default x86-64 layout that -fpack-struct=1 removes.
+\b(?:struct|class)\b[^{;()=]*\{
+(?=[^}]*\b(?:char|int8_t|uint8_t|bool|_Bool)\b(?!\s*\*))
+(?=[^}]*(?:
+    \b(?:short|int16_t|uint16_t)\b(?!\s*\*)
+  | (?<!long[ ])(?<!long\t)(?<!short[ ])(?<!short\t)\b(?:int|int32_t|uint32_t|float|wchar_t)\b(?!\s*\*)(?!\s*(?:long|char)\b)
+  | \b(?:unsigned|signed)\b(?!\s+(?:char|short|long|int)\b)
+  | \b(?:long|double|int64_t|uint64_t|size_t|ptrdiff_t|intptr_t|uintptr_t|ssize_t)\b(?!\s*\*)(?!\s+double\b)
+  | \*
+))
+[^}]*\}
+|
+\b(?:struct|class)\b[^{;()=]*\{
+(?=[^}]*\b(?:short|int16_t|uint16_t)\b(?!\s*\*))
+(?=[^}]*(?:
+    (?<!long[ ])(?<!long\t)(?<!short[ ])(?<!short\t)\b(?:int|int32_t|uint32_t|float|wchar_t)\b(?!\s*\*)(?!\s*(?:long|char)\b)
+  | \b(?:unsigned|signed)\b(?!\s+(?:char|short|long|int)\b)
+  | \b(?:long|double|int64_t|uint64_t|size_t|ptrdiff_t|intptr_t|uintptr_t|ssize_t)\b(?!\s*\*)(?!\s+double\b)
+  | \*
+))
+[^}]*\}
+|
+\b(?:struct|class)\b[^{;()=]*\{
+(?=[^}]*(?:
+    (?<!long[ ])(?<!long\t)(?<!short[ ])(?<!short\t)\b(?:int|int32_t|uint32_t|float|wchar_t)\b(?!\s*\*)(?!\s*(?:long|char)\b)
+  | \b(?:unsigned|signed)\b(?!\s+(?:char|short|long|int)\b)
+))
+(?=[^}]*(?:
+    \b(?:long|double|int64_t|uint64_t|size_t|ptrdiff_t|intptr_t|uintptr_t|ssize_t)\b(?!\s*\*)(?!\s+double\b)
+  | \*
+))
+[^}]*\}
+'''
 
-[raw]
-wchar = '\bwchar_t\b|\bL"'
 
 # Flags and libraries every build of a matching program needs, or it will not
 # compile. `uses` is matched against the sources without their comments.
@@ -60,7 +144,7 @@ flags = ["-msha"]
 uses = '\b_mm_clmul'
 flags = ["-mpclmul"]
 [[needs]]
-uses = '\b_mm_(crc32|popcnt)'
+uses = '\b_mm_(crc32|popcnt|cmp[ei]str|cmpgt_epi64)'
 flags = ["-msse4.2"]
 [[needs]]
 uses = '\b_mm(256)?_cvt(ph_ps|ps_ph)\b'
@@ -71,6 +155,39 @@ flags = ["-mgfni"]
 [[needs]]
 uses = '\b_mm256_'
 flags = ["-mavx2"]
+[[needs]]
+uses = '\b_mm_(hadd_p|hsub_p|addsub_p|movehdup|moveldup|movedup|lddqu|loaddup)'
+flags = ["-msse3"]
+[[needs]]
+uses = '\b_mm_(shuffle_epi8|abs_ep|hadd_ep|hsub_ep|maddubs_ep|sign_ep|alignr_epi8|mulhrs_ep)'
+flags = ["-mssse3"]
+[[needs]]
+uses = '\b_mm_(blendv?_\w+|(extract|insert)_(epi8|epi32|epi64|ps)|m(ax|in)_(epi8|epi32|epu16|epu32)|mullo_epi32|mul_epi32|cvtep[iu](8|16|32)_\w+|(floor|ceil|round)_[ps][sd]|test(z|c|nzc)_si128|packus_epi32|dp_p[sd]|minpos_epu16|cmpeq_epi64|mpsadbw_epu8|stream_load_si128)'
+flags = ["-msse4.1"]
+[[needs]]
+uses = '\b_mm(256|512)?_fn?m(add|sub)'
+flags = ["-mfma"]
+[[needs]]
+uses = '\b_mm512_|\b__m512'
+flags = ["-mavx512f", "-mavx512bw", "-mavx512vl", "-mavx512dq", "-mavx512cd"]
+[[needs]]
+uses = '\b_popcnt(32|64)\b'
+flags = ["-mpopcnt"]
+[[needs]]
+uses = '\b_+lzcnt_u(32|64)\b'
+flags = ["-mlzcnt"]
+[[needs]]
+uses = '\b_+(tzcnt|blsi|blsr|blsmsk|bextr|andn)_u(32|64)\b'
+flags = ["-mbmi"]
+[[needs]]
+uses = '\b_+(pdep|pext|bzhi|mulx)_u(32|64)\b'
+flags = ["-mbmi2"]
+[[needs]]
+uses = '\b_rdrand(16|32|64)_step\b'
+flags = ["-mrdrnd"]
+[[needs]]
+uses = '\b_rdseed(16|32|64)_step\b'
+flags = ["-mrdseed"]
 
 # ADD-ON KEYS
 #   name      goes into the build name
@@ -97,6 +214,7 @@ flags = ["-static"]
 unless = "glib-2.0" # the image has no static GLib
 [[addon]]
 name = "no-plt"
+when = "external"
 flags = ["-fno-plt"]
 combine = true
 [[addon]]
@@ -186,7 +304,7 @@ alone = false
 [[addon]]
 name = "no-switch-conversion"
 cc = "gcc"
-when = "switch"
+when = "switch_const"
 flags = ["-fno-tree-switch-conversion"]
 
 # Arithmetic
@@ -244,7 +362,7 @@ flags = ["-fno-stack-protector"]
 combine = true
 [[addon]]
 name = "fortify"
-when = "array"
+when = "fortify"
 flags = ["-D_FORTIFY_SOURCE=2"]
 combine = true
 alone = "gcc"
@@ -280,7 +398,7 @@ combine = true
 alone = false
 [[addon]]
 name = "pack-struct"
-when = "struct"
+when = "packed_struct"
 flags = ["-fpack-struct=1"]
 combine = true
 [[addon]]

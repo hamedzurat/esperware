@@ -1,4 +1,4 @@
-// @esw float char struct
+// @esw float struct
 #include <complex.h>
 #include <stdint.h>
 

@@ -46,10 +46,21 @@ Generated from `rules.toml`; a `// @esw <trigger>` tag switches a condition on b
 | `_mm_aes*` | `-maes` |
 | `_mm_sha*` | `-msha` |
 | `_mm_clmul*` | `-mpclmul` |
-| `_mm_crc32*`, `_mm_popcnt*` | `-msse4.2` |
-| `_mm_cvtph_ps`, `_mm_cvtps_ph` | `-mf16c` |
+| `_mm_crc32*`, `_mm_popcnt*`, `_mm_cmpistr*`, `_mm_cmpestr*`, `_mm_cmpgt_epi64` | `-msse4.2` |
+| `_mm_cvtph_ps`, `_mm_cvtps_ph` (also `_mm256_*`) | `-mf16c` |
 | `_mm*_gf2p8*` | `-mgfni` |
 | `_mm256_*` | `-mavx2` |
+| `_mm_hadd_p*`, `_mm_hsub_p*`, `_mm_addsub_p*`, `_mm_moveldup*`, `_mm_movehdup*`, `_mm_movedup*`, `_mm_lddqu*`, `_mm_loaddup*` | `-msse3` |
+| `_mm_shuffle_epi8`, `_mm_abs_epi*`, `_mm_hadd_epi*`, `_mm_hsub_epi*`, `_mm_maddubs_epi16`, `_mm_sign_epi*`, `_mm_alignr_epi8`, `_mm_mulhrs_epi16` | `-mssse3` |
+| `_mm_blend*`, `_mm_extract_*`, `_mm_insert_*`, `_mm_min_*`, `_mm_max_*`, `_mm_mullo_epi32`, `_mm_mul_epi32`, `_mm_cvtep*`, `_mm_floor_*`, `_mm_ceil_*`, `_mm_round_*`, `_mm_test*`, `_mm_packus_epi32`, `_mm_dp_*`, `_mm_minpos_epu16`, `_mm_cmpeq_epi64`, `_mm_mpsadbw_epu8`, `_mm_stream_load_si128` | `-msse4.1` |
+| `_mm*_fmadd*`, `_mm*_fmsub*`, `_mm*_fnmadd*`, `_mm*_fnmsub*` | `-mfma` |
+| `_mm512_*`, `__m512*` | `-mavx512f` `-mavx512bw` `-mavx512vl` `-mavx512dq` `-mavx512cd` |
+| `_popcnt32`, `_popcnt64` | `-mpopcnt` |
+| `_lzcnt_u32`, `_lzcnt_u64` | `-mlzcnt` |
+| `_tzcnt_u*`, `_blsi_u*`, `_blsr_u*`, `_blsmsk_u*`, `_bextr_u*`, `_andn_u*` | `-mbmi` |
+| `_pdep_u*`, `_pext_u*`, `_bzhi_u*`, `_mulx_u*` | `-mbmi2` |
+| `_rdrand*_step` | `-mrdrnd` |
+| `_rdseed*_step` | `-mrdseed` |
 
 ### Add-ons, on top of `-O2`
 
@@ -59,7 +70,7 @@ Generated from `rules.toml`; a `// @esw <trigger>` tag switches a condition on b
 | --- | --- | --- | --- | --- |
 | `-fno-inline` | every program | both | yes | yes |
 | `-static` | every program, unless it uses GLib | both | yes | no |
-| `-fno-plt` | every program | both | yes | yes |
+| `-fno-plt` | calls an external library function | both | yes | yes |
 | `-mcmodel=large` | every program | both | yes | no |
 | `-O1` | every program | both | yes | no |
 | `-flto` | every program | both | gcc only | no |
@@ -76,25 +87,25 @@ Generated from `rules.toml`; a `// @esw <trigger>` tag switches a condition on b
 | `-fno-vectorize` | has a loop | clang | yes | yes |
 | `-fno-jump-tables` | has a `switch` | both | clang only | yes |
 | `-fno-bit-tests` | has a `switch` | gcc | no | yes |
-| `-fno-tree-switch-conversion` | has a `switch` | gcc | yes | no |
-| `-ftrapv` | uses `int`, `long` or `short` | both | yes | yes |
-| `-fwrapv` | uses `int`, `long` or `short` | both | no | no |
-| `-fsanitize=integer` | uses `int`, `long` or `short` | clang | yes | no |
+| `-fno-tree-switch-conversion` | dense switch or comparison chain mapping values to constants (`// @esw switch_const` tag only) | gcc | yes | no |
+| `-ftrapv` | uses `int`, `long`, `short` or a signed fixed-width type, outside casts | both | yes | yes |
+| `-fwrapv` | uses `int`, `long`, `short` or a signed fixed-width type, outside casts | both | no | no |
+| `-fsanitize=integer` | uses `int`, `long`, `short` or a signed fixed-width type, outside casts | clang | yes | no |
 | `-ffast-math` | uses `float`, `double` or `<math.h>` | both | yes | yes |
 | `-mfpmath=387` | uses `float`, `double` or `<math.h>` | gcc | no | no |
-| `-mpopcnt` `-mlzcnt` `-mbmi` `-mbmi2` | bit counting or `x & (x - 1)` | both | yes | no |
+| `-mpopcnt` `-mlzcnt` `-mbmi` `-mbmi2` | `__builtin_popcount`/`clz`/`ctz`, `x & (x - 1)` or `x & -x` | both | yes | no |
 | `-mavx` | uses `float`, `double` or `<math.h>` | both | yes | no |
 | `-mgeneral-regs-only` | every program, unless it uses floating point or uses `_mm*` intrinsics | clang | no | no |
 | `-fPIC` `-ftls-model=global-dynamic` | thread-local variables | both | yes | no |
-| `-fno-stack-protector` | arrays, `alloca`, `strcpy`/`strcat` | both | yes | yes |
-| `-D_FORTIFY_SOURCE=2` | arrays, `alloca`, `strcpy`/`strcat` | both | gcc only | yes |
-| `-fconserve-stack` | arrays, `alloca`, `strcpy`/`strcat` | gcc | no | no |
-| `-fno-builtin` | calls `mem*`, `str*`, `printf`, `puts` | both | yes | yes |
+| `-fno-stack-protector` | arrays it indexes (not `argv`), `alloca`, `strcpy`/`strcat` | both | yes | yes |
+| `-D_FORTIFY_SOURCE=2` | calls a fortifiable `printf`/string/memory function (not a `memcpy`/`memset` bit-cast of `&name`) | gcc | gcc only | yes |
+| `-fconserve-stack` | arrays it indexes (not `argv`), `alloca`, `strcpy`/`strcat` | gcc | no | no |
+| `-fno-builtin` | calls `memcpy`/`memmove`/`memset`/`memcmp`/`memchr`, the listed libc `str*` functions, the `printf` family, `puts`/`fputs`, `putc`/`fputc`, `putchar`, `fwrite`, `perror`, `malloc`, `calloc`, `realloc`, `free` | both | yes | yes |
 | `-DNDEBUG` | calls `assert` | both | yes | yes |
-| `-funsigned-char` | uses `char` | both | no | yes |
+| `-funsigned-char` | uses plain `char` (not `unsigned char`), or reads `argv[i][j]` without a cast or `==`/`!=` test | both | no | yes |
 | `-fshort-enums` | uses `enum` | both | no | yes |
-| `-fpack-struct=1` | has a `struct` or `class` | both | yes | yes |
-| `-fshort-wchar` | uses `wchar_t` or `L"..."` | gcc | no | yes |
+| `-fpack-struct=1` | has a `struct` or `class` mixing fields of different size/alignment classes (including pointers) | both | yes | yes |
+| `-fshort-wchar` | uses `wchar_t`, `L"..."` or `L'.'` | gcc | no | yes |
 | `-fno-devirtualize` | C++, uses `virtual` | gcc | yes | no |
 | `-fno-sized-deallocation` | C++, uses `virtual` | both | yes | yes |
 | `-fno-threadsafe-statics` | C++, `static` variable inside a function | both | yes | yes |
@@ -149,15 +160,15 @@ The full dataset is staged in RAM before it is saved. Expect a few GB, mostly fr
 ## Adding a program
 
 1. Put its `.c`/`.cpp` files in `codes/<name>/`. They are linked into one binary.
-2. Add a tag line for what a regex cannot see (`prompt.md`):
+2. Add a tag line only for what a regex cannot see (`prompt.md`):
    ```c
-   // @esw loop byvalue
+   // @esw byvalue
    ```
 3. Check with `just dataset --plan -p '<name>'`.
 
 ## Adding a flag
 
-Add an `[[addon]]` to `rules.toml`; the keys are described there. Add it only if it changes Ghidra's decompiled C on code that matches its trigger. If it needs something new in the source, add a `[trigger]` regex and a row in `prompt.md`.
+Add an `[[addon]]` to `rules.toml`; the keys are described there. Add it only if it changes Ghidra's decompiled C on code that matches its trigger. If it needs something new in the source, add a `[trigger]` regex, a row in `prompt.md`, an example in `test_plan.py` and mention every new flag in this README. Add an `[[needs]]` rule for any intrinsic or header that needs a compiler flag or library to compile at all.
 
 ## Output
 
@@ -177,7 +188,8 @@ This rests on a handful of small programs. Retest after upgrading a compiler or 
 
 ### Known gaps
 
-- `array`, `char` and `signed` match almost every program with a `main(int argc, char **argv)`. It costs compile time only.
+- The triggers read text, not types. `signed` counts any signed declaration even if the value is only compared; `array` counts any `name[...]`, including a declaration that is never indexed; `char` counts plain `char` declarations and casts; `static_local` can also count an indented class `static` member; `packed_struct` matches mixed field size classes and can include a struct whose fields happen to add up to a multiple of their alignment. These only add a few extra builds.
+- The tag-only triggers (`byvalue`, `switch_const`) are semantic decisions the prompt agent makes from the source: returned-by-value types, and switches or dense comparison chains whose arms map several distinct values to constants so GCC turns them into a lookup table.
 - Profile-guided builds are not included: they need a test run of each program.
 - Two builds that differ in bytes but look alike in Ghidra are both kept.
 

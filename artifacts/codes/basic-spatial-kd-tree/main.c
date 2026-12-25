@@ -1,4 +1,4 @@
-// @esw loop switch signed array float char enum struct
+// @esw loop switch signed array float enum struct
 #include <math.h>
 #include <stdbool.h>
 #include <stddef.h>

@@ -1,4 +1,4 @@
-// @esw loop array char
+// @esw loop array
 #include <stdint.h>
 
 #define FRACTION_BITS 16

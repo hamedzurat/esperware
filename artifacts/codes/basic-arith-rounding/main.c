@@ -1,4 +1,4 @@
-// @esw signed libc float char
+// @esw signed libc float
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>

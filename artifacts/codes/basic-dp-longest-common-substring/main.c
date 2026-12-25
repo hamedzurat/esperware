@@ -1,4 +1,4 @@
-// @esw loop array char
+// @esw loop array
 #include <stddef.h>
 #include <stdint.h>
 

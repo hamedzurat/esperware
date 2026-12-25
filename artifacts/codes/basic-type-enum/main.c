@@ -1,4 +1,4 @@
-// @esw loop switch signed array static_local char enum
+// @esw loop switch signed array static_local enum
 #include <stdint.h>
 
 #define ITERATION_COUNT 16

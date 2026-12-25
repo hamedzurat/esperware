@@ -23,10 +23,27 @@ def sources(program):
     return files(program, C_EXT | CPP_EXT)
 
 
+KNOWN_TRIGGERS = RULES["trigger"].keys() | RULES.get("raw", {}).keys()
+TAG_ONLY = set(RULES.get("tag_only", []))  # triggers only a tag can switch on
+TYPE_STRIP = re.compile(RULES["unsigned_types"]) if RULES.get("unsigned_types") else None
+TYPE_STRIPPED_TRIGGERS = set(RULES.get("type_stripped", []))
+
+
+def tags_of(text):
+    """The words of every @esw line."""
+    return {tag for found in TAG.findall(text) for tag in found.replace("*/", " ").split()}
+
+
+def unconfirmed_tags(text):
+    """Tags the regexes do not agree with: wrong, unless the code hides what they look for."""
+    found, _ = scan(TAG.sub("", text))
+    return {t for t in tags_of(text) if t in KNOWN_TRIGGERS and t not in found and t not in TAG_ONLY}
+
+
 def scan(text):
     """(triggers that match, unknown @esw tags) for one program's source text."""
-    known = RULES["trigger"].keys() | RULES["raw"].keys()
-    tags = {tag for found in TAG.findall(text) for tag in found.replace("*/", " ").split()}
+    known = KNOWN_TRIGGERS
+    tags = tags_of(text)
 
     def blank(match, literals):
         token = match[0]
@@ -34,10 +51,18 @@ def scan(text):
             return " "
         return token if literals else token[0] * 2
 
-    code = MAIN.sub("main()", TOKEN.sub(lambda m: blank(m, False), text))
+    plain = MAIN.sub("main()", TOKEN.sub(lambda m: blank(m, False), text))
+    code = plain
+    if TYPE_STRIP:
+        # Keep a char suffix for a signed/unsigned char cast, so argv's cast check still sees it.
+        code = TYPE_STRIP.sub(lambda m: "unsignedchar" if "char" in m[0] else " ", plain)
     raw = TOKEN.sub(lambda m: blank(m, True), text)
-    hit = {name for name, pattern in RULES["trigger"].items() if re.search(pattern, code)}
-    hit |= {name for name, pattern in RULES["raw"].items() if re.search(pattern, raw)}
+    hit = {
+        name
+        for name, pattern in RULES["trigger"].items()
+        if re.search(pattern, code if name in TYPE_STRIPPED_TRIGGERS else plain)
+    }
+    hit |= {name for name, pattern in RULES.get("raw", {}).items() if re.search(pattern, raw)}
     return hit | (tags & known), tags - known
 
 
@@ -61,7 +86,7 @@ def inspect(program):
             needs["flags"] += need.get("flags", [])
             needs["pkg_config"] += need.get("pkg_config", [])
     cpp = any(s.suffix in CPP_EXT for s in sources(program))
-    return {"cpp": cpp, "triggers": hit, "unknown_tags": unknown, "needs": needs}
+    return {"cpp": cpp, "triggers": hit, "unknown_tags": unknown, "unconfirmed_tags": unconfirmed_tags(text), "needs": needs}
 
 
 def builds(info, every=False):

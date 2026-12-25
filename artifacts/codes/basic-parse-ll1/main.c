@@ -1,4 +1,4 @@
-// @esw loop switch signed array char enum static_local
+// @esw loop switch array enum static_local
 #include <stddef.h>
 #include <stdint.h>
 

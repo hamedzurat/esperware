@@ -1,4 +1,4 @@
-// @esw loop signed array static_local char struct
+// @esw loop array static_local char struct
 #include <stddef.h>
 #include <stdint.h>
 

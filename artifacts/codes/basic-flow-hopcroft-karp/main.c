@@ -1,4 +1,4 @@
-// @esw loop array struct char enum bits
+// @esw loop array struct enum
 #include <stddef.h>
 #include <stdint.h>
 

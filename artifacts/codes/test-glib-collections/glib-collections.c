@@ -1,4 +1,4 @@
-// @esw loop signed array char
+// @esw loop signed
 #include <glib.h>
 
 static gint compare_ints(gconstpointer left, gconstpointer right) {

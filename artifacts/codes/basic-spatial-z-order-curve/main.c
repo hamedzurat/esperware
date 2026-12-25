@@ -1,4 +1,4 @@
-// @esw loop signed array static_local char enum bits
+// @esw loop signed array static_local enum
 #include <stddef.h>
 #include <stdint.h>
 

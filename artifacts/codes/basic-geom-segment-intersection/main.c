@@ -1,4 +1,4 @@
-// @esw loop signed array float char struct
+// @esw loop signed array float struct
 #include <stddef.h>
 #include <stdint.h>
 

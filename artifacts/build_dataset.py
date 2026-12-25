@@ -65,6 +65,9 @@ def planned(programs, args):
         triggers[program.name] = sorted(info["triggers"])
         if unknown := sorted(info["unknown_tags"]):
             print(ui.paint(f"  {program.name}: unknown @esw tags: {' '.join(unknown)}", "33"), file=sys.stderr)
+        if info["unconfirmed_tags"]:
+            tags = " ".join(sorted(info["unconfirmed_tags"]))
+            print(ui.paint(f"  {program.name}: @esw tags the source does not show: {tags}", "33"), file=sys.stderr)
     return jobs, triggers
 
 

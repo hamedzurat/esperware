@@ -1,4 +1,4 @@
-// @esw loop signed array char struct
+// @esw loop signed array struct
 #include <stdint.h>
 
 #define HEAP_CAPACITY 64u

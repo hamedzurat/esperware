@@ -1,4 +1,4 @@
-// @esw loop signed array char libc enum struct
+// @esw loop array libc enum struct
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

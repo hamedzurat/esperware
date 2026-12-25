@@ -1,4 +1,4 @@
-// @esw loop libc float char
+// @esw loop libc float
 #include <math.h>
 #include <stdint.h>
 #include <string.h>

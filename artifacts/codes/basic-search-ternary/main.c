@@ -1,4 +1,4 @@
-// @esw loop signed array float char enum
+// @esw loop signed array float enum
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>

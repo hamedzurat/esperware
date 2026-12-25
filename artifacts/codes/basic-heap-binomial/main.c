@@ -1,4 +1,4 @@
-// @esw loop signed libc char struct
+// @esw loop signed libc struct
 #include <stdint.h>
 #include <stdlib.h>
 

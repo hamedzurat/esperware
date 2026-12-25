@@ -1,4 +1,4 @@
-// @esw loop array bits
+// @esw loop array
 #include <stddef.h>
 #include <stdint.h>
 

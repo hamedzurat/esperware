@@ -1,4 +1,4 @@
-// @esw loop array static_local bits
+// @esw loop array static_local
 #include <stddef.h>
 #include <stdint.h>
 
