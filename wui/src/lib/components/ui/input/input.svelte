@@ -5,7 +5,8 @@
   type InputType = Exclude<HTMLInputTypeAttribute, 'file'>;
 
   type Props = WithElementRef<
-    Omit<HTMLInputAttributes, 'type'> & ({ type: 'file'; files?: FileList } | { type?: InputType; files?: undefined })
+    Omit<HTMLInputAttributes, 'type'> &
+      ({ type: 'file'; files?: FileList | null } | { type?: InputType; files?: undefined })
   > & {
     noShadow?: boolean;
   };
@@ -31,7 +32,7 @@
     data-slot={dataSlot}
     data-color={color}
     class={cn(
-      'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable neoretro-invalid flex h-10 w-full rounded px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm placeholder:text-current/50',
+      'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable aria-invalid:border-red neoretro-invalid flex h-10 w-full rounded px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-bold placeholder:text-current/50',
       color ? 'neoretro-clr' : 'bg-background text-foreground selection:bg-foreground selection:text-background',
       noShadow ? '' : 'neoretro-shadow',
       className,
@@ -47,7 +48,7 @@
     data-slot={dataSlot}
     data-color={color}
     class={cn(
-      'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable neoretro-invalid flex h-10 w-full rounded px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm placeholder:text-current/50',
+      'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable aria-invalid:border-red neoretro-invalid flex h-10 w-full rounded px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-bold placeholder:text-current/50',
       color ? 'neoretro-clr' : 'bg-background text-foreground selection:bg-foreground selection:text-background',
       noShadow ? '' : 'neoretro-shadow',
       className,

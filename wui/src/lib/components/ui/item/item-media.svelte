@@ -11,7 +11,7 @@
     ...restProps
   }: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
     variant?: 'default' | 'icon' | 'image';
-    color: 'black' | 'bright-black' | Color;
+    color?: Color;
   } = $props();
 </script>
 
@@ -23,9 +23,10 @@
   class={cn(
     'flex shrink-0 items-center justify-center gap-2 *:pointer-events-none group-has-data-[slot=item-description]/item:translate-y-0.5 group-has-data-[slot=item-description]/item:self-start',
     variant === 'default' && 'bg-transparent',
-    variant === 'icon' && '*:not([class*="size-"]):size-4 neoretro-border size-8 rounded',
-    variant === 'image' && '*:is(img):size-full *:is(img):object-cover neoretro-border size-10 overflow-hidden rounded',
-    color && 'neoretro-clr',
+    variant === 'icon' && "neoretro-border size-8 rounded [&>svg:not([class*='size-'])]:size-4",
+    variant === 'image' && 'neoretro-border size-10 overflow-hidden rounded [&>img]:size-full [&>img]:object-cover',
+    // The default variant is transparent, so it keeps the item's text colour.
+    color && variant !== 'default' && 'neoretro-clr',
     className,
   )}
   {...restProps}

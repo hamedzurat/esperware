@@ -12,6 +12,7 @@
     sideOffset = 4,
     portalProps,
     noShadow,
+    preventScroll = true,
     children,
     ...restProps
   }: WithoutChild<SelectPrimitive.ContentProps> & {
@@ -26,10 +27,11 @@
   <SelectPrimitive.Content
     bind:ref
     {sideOffset}
+    {preventScroll}
     data-slot="select-content"
     data-color={getColor()}
     class={cn(
-      'neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate relative z-50 max-h-96 w-(--bits-select-anchor-width) overflow-hidden rounded',
+      'neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate relative z-50 max-h-[min(24rem,var(--bits-select-content-available-height))] max-w-(--bits-select-content-available-width) min-w-(--bits-select-anchor-width) origin-(--bits-select-content-transform-origin) overflow-hidden rounded',
       noShadow ? '' : 'neoretro-shadow',
       className,
     )}

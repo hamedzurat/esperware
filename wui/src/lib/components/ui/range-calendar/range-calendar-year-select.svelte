@@ -33,7 +33,6 @@
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const getColors = getContext<() => { color: any; navColor: any; selectedColor: any }>('calendarColors');
-  const colors = $derived(getColors?.());
 </script>
 
 <span class={cn('relative flex', className)}>
@@ -59,21 +58,22 @@
         disabled?: boolean;
       };
     })}
-      {#key value ?? selectedYearItem.value}
+      {#key value ?? selectedYearItem?.value}
         <Select.Root
           type="single"
-          color={colors.navColor}
+          color={getColors().navColor}
           name={props.name}
           disabled={props.disabled}
-          value={String(value ?? selectedYearItem.value)}
+          value={String(value ?? selectedYearItem?.value)}
           onValueChange={(val: string) => {
             handleSelectChange(val, props.onchange);
           }}
         >
-          <Select.Trigger class="flex h-8 items-center gap-1 pr-1 pl-2 font-medium select-none [&>svg]:size-4">
+          <Select.Trigger class="flex h-10 items-center gap-1 pr-1 pl-2 font-medium select-none [&>svg]:size-5">
             {#if yearItems && yearItems.length}
-              {yearItems.find((item) => item.value === (value ?? selectedYearItem.value))?.label ??
-                selectedYearItem.label}
+              {yearItems.find((item) => item.value === (value ?? selectedYearItem?.value))?.label ??
+                selectedYearItem?.label ??
+                value}
             {/if}
           </Select.Trigger>
 

@@ -27,23 +27,26 @@
 
 {#if collapsible === 'none'}
   <div
+    data-slot="sidebar"
     data-color={sidebarColor().color}
-    class={cn('neoretro-border neoretro-clr min-h-svh w-(--sidebar-width) flex-col', className)}
+    class={cn('neoretro-border neoretro-clr flex min-h-svh w-(--sidebar-width) flex-col', className)}
     bind:this={ref}
     {...restProps}
   >
     {@render children?.()}
   </div>
 {:else if sidebar.isMobile}
-  <Sheet.Root bind:open={() => sidebar.openMobile, (v) => sidebar.setOpenMobile(v)} {...restProps}>
+  <Sheet.Root bind:open={() => sidebar.openMobile, (v) => sidebar.setOpenMobile(v)}>
     <Sheet.Content
+      {...restProps as Record<string, unknown>}
+      bind:ref
       data-sidebar="sidebar"
       data-slot="sidebar"
       data-mobile="true"
       color={sidebarColor().color}
       data-color={sidebarColor().color}
-      class={cn('neoretro-clr w-(--sidebar-width) p-0 [&>button]:hidden')}
-      style="--sidebar-width: {SIDEBAR_WIDTH_MOBILE};"
+      class={cn('neoretro-clr w-(--sidebar-width) p-0 [&>button]:hidden', className)}
+      style={`--sidebar-width: ${SIDEBAR_WIDTH_MOBILE}; ${restProps.style ?? ''}`}
       {side}
     >
       <Sheet.Header class="sr-only">
@@ -79,6 +82,7 @@
     ></div>
     <div
       data-slot="sidebar-container"
+      data-side={side}
       class={cn(
         'fixed inset-y-0 z-10 hidden h-svh w-(--sidebar-width) transition-[left,right,width] duration-200 ease-linear md:flex',
         side === 'left'
@@ -87,7 +91,7 @@
         // Adjust the padding for floating and inset variants.
         variant === 'floating' || variant === 'inset'
           ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
-          : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+          : 'border-border group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r-2 group-data-[side=right]:border-l-2',
         className,
       )}
       {...restProps}

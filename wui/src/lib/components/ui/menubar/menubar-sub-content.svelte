@@ -1,20 +1,39 @@
 <script lang="ts">
-  import { cn } from '#lib/utils.ts';
+  import { cn, type WithoutChildrenOrChild } from '#lib/utils.ts';
   import { Menubar as MenubarPrimitive } from 'bits-ui';
-  import { getContext } from 'svelte';
+  import { getContext, type ComponentProps } from 'svelte';
 
-  let { ref = $bindable(null), class: className, ...restProps }: MenubarPrimitive.SubContentProps = $props();
+  import MenubarPortal from './menubar-portal.svelte';
+
+  let {
+    ref = $bindable(null),
+    class: className,
+    noShadow,
+    align = 'start',
+    alignOffset = -3,
+    portalProps,
+    ...restProps
+  }: MenubarPrimitive.SubContentProps & {
+    portalProps?: WithoutChildrenOrChild<ComponentProps<typeof MenubarPortal>>;
+    noShadow?: boolean;
+  } = $props();
 
   const getColor = getContext<() => string>('menubarColor');
+  const getNoShadow = getContext<() => boolean | undefined>('menubarNoShadow');
 </script>
 
-<MenubarPrimitive.SubContent
-  bind:ref
-  data-slot="menubar-sub-content"
-  data-color={getColor()}
-  class={cn(
-    'neoretro-shadow neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate z-50 ml-1 min-w-32 origin-(--bits-menubar-content-transform-origin) overflow-hidden rounded p-1',
-    className,
-  )}
-  {...restProps}
-/>
+<MenubarPortal {...portalProps}>
+  <MenubarPrimitive.SubContent
+    bind:ref
+    data-slot="menubar-sub-content"
+    data-color={getColor()}
+    {align}
+    {alignOffset}
+    class={cn(
+      'neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate z-50 m-1 max-h-(--bits-menu-content-available-height) min-w-32 origin-(--bits-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded p-1 outline-none',
+      (noShadow ?? getNoShadow()) ? '' : 'neoretro-shadow',
+      className,
+    )}
+    {...restProps}
+  />
+</MenubarPortal>

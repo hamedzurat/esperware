@@ -13,7 +13,7 @@
 <span
   bind:this={ref}
   data-slot="menubar-shortcut"
-  class={cn('ml-auto text-xs tracking-widest', className)}
+  class={cn('ms-auto text-xs tracking-widest', className)}
   {...restProps}
 >
   {@render children?.()}

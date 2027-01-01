@@ -64,7 +64,7 @@
     <div class="max-h-[min(65vh,640px)] space-y-2 overflow-y-auto p-1">
       {#if sidebarTab === 'versions'}
         {#each versionsDesc as v (v.version)}
-          {@const isSelected = selectedVersion === v.version}
+          {const isSelected = $derived(selectedVersion === v.version)}
           <Item.Root
             color={isSelected ? 'cyan' : 'white'}
             size="sm"
@@ -104,7 +104,7 @@
         </Alert.Root>
       {:else}
         {#each touchedFunctions as fn (fn.address)}
-          {@const isSelected = sameAddress(activeFnAddr, fn.address)}
+          {const isSelected = $derived(sameAddress(activeFnAddr, fn.address))}
           <Item.Root
             color={isSelected ? 'cyan' : 'white'}
             size="sm"

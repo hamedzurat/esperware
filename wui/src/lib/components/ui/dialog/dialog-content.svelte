@@ -8,13 +8,15 @@
   let {
     ref = $bindable(null),
     class: className,
+    noShadow = false,
     color,
     portalProps,
     children,
     ...restProps
-  }: WithoutChildrenOrChild<DialogPrimitive.ContentProps> & {
-    color: 'black' | 'bright-black' | Color;
+  }: WithoutChildrenOrChild<Omit<DialogPrimitive.ContentProps, 'restoreScrollDelay'>> & {
+    color: Color;
     portalProps?: DialogPrimitive.PortalProps;
+    noShadow?: boolean;
     children: Snippet;
   } = $props();
 </script>
@@ -26,7 +28,8 @@
     data-slot="dialog-content"
     data-color={color}
     class={cn(
-      'neoretro-shadow neoretro-border neoretro-clr neoretro-animate fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-[-50%] gap-4 rounded p-6 duration-200 sm:max-w-lg',
+      'neoretro-border neoretro-clr neoretro-animate fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-[-50%] gap-4 overflow-y-auto rounded p-6 sm:max-w-lg',
+      noShadow ? '' : 'neoretro-shadow',
       className,
     )}
     {...restProps}

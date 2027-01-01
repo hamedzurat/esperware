@@ -23,11 +23,11 @@
   data-highlighted-color={getColor()}
   data-inset={inset}
   class={cn(
-    "neoretro-highlighted data-disabled:neoretro-disable flex items-center gap-2 rounded px-2 py-1.5 text-sm outline-hidden select-none data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-current",
+    "neoretro-highlighted data-disabled:neoretro-disable flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-hidden select-none data-inset:ps-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-current",
     className,
   )}
   {...restProps}
 >
   {@render children?.()}
-  <ChevronRightIcon class="ml-auto text-current" />
+  <ChevronRightIcon class="ms-auto size-4" />
 </ContextMenuPrimitive.SubTrigger>

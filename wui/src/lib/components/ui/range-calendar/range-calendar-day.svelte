@@ -14,21 +14,20 @@
   data-active-color={getColors().selectedColor}
   class={cn(
     // Base
-    'flex size-(--cell-size) w-full cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-current select-none disabled:pointer-events-none disabled:opacity-50',
+    'disabled:neoretro-disable flex size-(--cell-size) w-full cursor-pointer items-center justify-center rounded border-none bg-transparent p-0 text-current select-none',
     // Selected
     'data-selected:bg-clr-active data-selected:text-on-clr-active',
-    // Today
-    '[&[data-today]:not([data-selected])]:bg-clr-active [&[data-today]:not([data-selected])]:text-on-clr-active',
+    // Today: 2px outline, no fill, so it stays distinct from the selected day
+    '[&[data-today]:not([data-selected])]:neoretro-border [&[data-today]:not([data-selected])]:border-solid',
     // Range shape
     'data-range-end:rounded-l-none data-range-end:rounded-r data-range-middle:rounded-none data-range-start:rounded-l data-range-start:rounded-r-none [&[data-range-start][data-range-end]]:rounded',
     // hover
     'data-selected:hover:bg-on-clr-active data-selected:hover:text-clr-active',
-    '[&[data-today]:not([data-selected])]:hover:bg-on-clr-active [&[data-today]:not([data-selected])]:hover:text-clr-active',
-    '[&:not([data-selected]):not([data-today])]:hover:bg-on-clr-hover [&:not([data-selected]):not([data-today])]:hover:text-clr-hover',
+    '[&:not([data-selected])]:hover:bg-on-clr-hover [&:not([data-selected])]:hover:text-clr-hover',
     // focus
     'neoretro-focus',
     // Outside months
-    '[&[data-outside-month]:not([data-selected])]:opacity-60',
+    '[&[data-outside-month]:not([data-selected])]:font-normal [&[data-outside-month]:not([data-selected])]:italic',
     // Disabled
     'data-disabled:neoretro-disable [&[data-today][data-disabled]]:neoretro-disable',
     // Unavailable

@@ -234,7 +234,7 @@
             </defs>
 
             {#each layout.edges as edge (edge.key)}
-              {@const stroke = edgeStrokeColor(edge.status)}
+              {const stroke = $derived(edgeStrokeColor(edge.status))}
               <g>
                 <path
                   d={edge.path}
@@ -272,8 +272,8 @@
             {/each}
 
             {#each layout.nodes as node (node.id)}
-              {@const colors = nodeColors(node.status)}
-              {@const isFocused = focusNodeId === node.id}
+              {const colors = $derived(nodeColors(node.status))}
+              {const isFocused = $derived(focusNodeId === node.id)}
               <g
                 role="button"
                 tabindex="0"

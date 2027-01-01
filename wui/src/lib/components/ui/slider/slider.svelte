@@ -1,6 +1,6 @@
 <script lang="ts">
   import { cn, type Color, type WithoutChildrenOrChild } from '#lib/utils.ts';
-  import { Slider as SliderPrimitive } from 'bits-ui';
+  import { getBitsConfig, Slider as SliderPrimitive } from 'bits-ui';
   import type { Snippet } from 'svelte';
 
   let {
@@ -11,6 +11,7 @@
     noShadow = false,
     color,
     buffered = undefined,
+    bufferColor = 'bright-black',
     max = 100,
     min = 0,
     step = 1,
@@ -30,17 +31,26 @@
     noShadow?: boolean;
     color: Color;
     buffered?: number;
+    bufferColor?: Color;
     max?: number;
     min?: number;
     step?: number;
     children?: Snippet<[number]>;
   } = $props();
 
+  const bitsConfig = getBitsConfig();
+  // Same precedence as bits-ui: the `dir` prop, then BitsConfig
+  const isRtl = $derived((restProps.dir ?? bitsConfig.dir.current) === 'rtl');
+
   let isHovering = $state(false);
   let hoverPercent = $state(0);
-  let hoverValue = $derived(
-    Math.max(min, Math.min(max, min + Math.round(((hoverPercent / 100) * (max - min)) / step) * step)),
-  );
+  let hoverValue = $derived.by(() => {
+    // In rtl, bits-ui puts `min` on the right (horizontal) or at the top (vertical)
+    const percent = isRtl ? 100 - hoverPercent : hoverPercent;
+    const snapped = min + Math.round(((percent / 100) * (max - min)) / step) * step;
+    // toFixed drops float noise such as 0.30000000000000004
+    return Math.max(min, Math.min(max, Number(snapped.toFixed(10))));
+  });
 
   function handlePointerMove(e: PointerEvent) {
     const target = e.currentTarget as HTMLElement;
@@ -86,16 +96,16 @@
     data-orientation={orientation}
     data-slot="slider-track"
     class={cn(
-      'neoretro-border bg-background relative z-10 w-full grow overflow-hidden rounded data-[orientation=horizontal]:h-3 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-3',
+      'neoretro-border in-aria-invalid:border-red bg-background relative z-10 w-full grow overflow-hidden rounded data-[orientation=horizontal]:h-3 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-3',
       noShadow ? '' : 'neoretro-shadow',
     )}
   >
     {#if buffered !== undefined}
       <div
         data-slot="slider-buffered"
-        data-color={color}
+        data-color={bufferColor}
         data-orientation={orientation}
-        class="neoretro-clr absolute bottom-0 left-0 opacity-30 data-[orientation=horizontal]:top-0 data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
+        class="bg-clr absolute bottom-0 left-0 data-[orientation=horizontal]:top-0 data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full"
         style={orientation === 'horizontal'
           ? `width: ${Math.max(0, Math.min(100, buffered))}%`
           : `height: ${Math.max(0, Math.min(100, buffered))}%`}
@@ -125,7 +135,7 @@
           {...props}
           data-slot="slider-thumb"
           data-color={color}
-          class="neoretro-focus neoretro-border neoretro-clr absolute z-20 block size-5 rounded border-2"
+          class="neoretro-focus neoretro-border in-aria-invalid:border-red neoretro-clr absolute z-20 block size-5 rounded"
         ></span>
       {/snippet}
     </SliderPrimitive.Thumb>

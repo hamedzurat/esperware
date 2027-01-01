@@ -92,8 +92,8 @@
 
     <div class="max-h-[min(65vh,640px)] space-y-2 overflow-y-auto p-1">
       {#each functions as fn (fn.address)}
-        {@const isSelected = sameAddress(selectedTarget, fn.address)}
-        {@const isExt = fn.external || isExternalSegmentAddress(fn.address, segments)}
+        {const isSelected = $derived(sameAddress(selectedTarget, fn.address))}
+        {const isExt = $derived(fn.external || isExternalSegmentAddress(fn.address, segments))}
         <Item.Root
           color={isSelected ? 'cyan' : 'white'}
           size="sm"

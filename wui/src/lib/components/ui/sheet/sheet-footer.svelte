@@ -7,17 +7,20 @@
   let {
     ref = $bindable(null),
     class: className,
+    showCloseButton = true,
     closeColor = 'red',
     children,
     ...restProps
   }: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-    closeColor?: Color;
+    showCloseButton?: boolean;
+    /** `null` gives Cancel no color of its own. */
+    closeColor?: Color | null;
   } = $props();
 </script>
 
 <div bind:this={ref} data-slot="sheet-footer" class={cn('mt-auto flex flex-col gap-2 p-4', className)} {...restProps}>
-  {#if closeColor}
-    <Close color={closeColor}>Cancel</Close>
+  {#if showCloseButton}
+    <Close color={closeColor ?? undefined}>Cancel</Close>
   {/if}
   {@render children?.()}
 </div>

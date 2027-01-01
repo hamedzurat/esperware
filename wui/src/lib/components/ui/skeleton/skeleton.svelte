@@ -9,9 +9,11 @@
     noShadow,
     ...restProps
   }: WithoutChildren<WithElementRef<HTMLAttributes<HTMLDivElement>>> & {
-    color: 'black' | 'bright-black' | Color;
+    color: Color;
     noShadow?: boolean;
   } = $props();
+
+  // noShadow uses animate-pulse, which fades with opacity. This is an intentional exception to the no-opacity rule.
 </script>
 
 <div
@@ -20,7 +22,9 @@
   data-color={color}
   class={cn(
     'neoretro-border neoretro-clr rounded p-2',
-    noShadow ? 'animate-pulse' : 'neoretro-shadow neoretro-shadow-bob',
+    noShadow
+      ? 'animate-pulse motion-reduce:animate-none'
+      : 'neoretro-shadow neoretro-shadow-bob motion-reduce:animate-none',
     className,
   )}
   {...restProps}

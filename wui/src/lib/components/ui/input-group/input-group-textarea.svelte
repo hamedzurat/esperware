@@ -15,7 +15,7 @@
   bind:ref
   data-slot="input-group-control"
   noShadow={true}
-  class={cn('flex-1 resize-none border-none bg-transparent py-3 shadow-none', className)}
+  class={cn('flex-1 resize-none border-none bg-transparent py-3 shadow-none focus-visible:outline-none!', className)}
   bind:value
   {...props}
 />

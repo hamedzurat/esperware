@@ -13,13 +13,13 @@
   const getColor = getContext<() => string>('commandColor');
 </script>
 
-<div class="flex h-full items-center gap-2 px-4" data-slot="command-input-wrapper">
-  <SearchIcon class="size-4 shrink-0 opacity-90" />
+<div class="flex h-10 shrink-0 items-center gap-2 px-4" data-slot="command-input-wrapper">
+  <SearchIcon class="size-4 shrink-0" />
   <CommandPrimitive.Input
     data-slot="command-input"
     data-color={getColor()}
     class={cn(
-      'neoretro-clr data-[disabled=true]:neoretro-disable flex size-full rounded border-none outline-none placeholder:opacity-90',
+      'neoretro-clr disabled:neoretro-disable flex size-full rounded border-none outline-none placeholder:text-current/50',
       className,
     )}
     bind:ref

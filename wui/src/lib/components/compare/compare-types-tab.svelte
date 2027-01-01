@@ -45,7 +45,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <Card.Title class="font-mono text-base">types.h Comparison</Card.Title>
         {#each snapshots as snap, idx (snap.id)}
-          {@const lineCount = snap.typesHeader ? snap.typesHeader.split(/\r?\n/).length : 0}
+          {const lineCount = $derived(snap.typesHeader ? snap.typesHeader.split(/\r?\n/).length : 0)}
           <Badge color={getSnapshotPaletteEntry(idx).color}>
             {snap.label}: {lineCount}L
           </Badge>
@@ -76,7 +76,7 @@
   {#if viewMode === 'diff'}
     <div class="space-y-4">
       {#each diffEntries as item (item.snap.id)}
-        {@const palette = getSnapshotPaletteEntry(item.idx)}
+        {const palette = $derived(getSnapshotPaletteEntry(item.idx))}
         {#if item.result.identical}
           <Alert.Root color="green">
             <Alert.Title>{baseSnap.label} → {item.snap.label}</Alert.Title>
@@ -99,7 +99,7 @@
   {:else}
     <div class={sideGridClass}>
       {#each snapshots as snap, idx (snap.id)}
-        {@const palette = getSnapshotPaletteEntry(idx)}
+        {const palette = $derived(getSnapshotPaletteEntry(idx))}
         <Card.Root color="white" class="min-w-0">
           <Card.Content class="pt-4">
             <CodeBlock

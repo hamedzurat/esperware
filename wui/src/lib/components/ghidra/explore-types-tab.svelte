@@ -263,7 +263,7 @@
                 <div>{formatTypeSummary(t)}</div>
               {/if}
               {#if isExpandable(t)}
-                {@const count = t.fields?.length ?? t.values?.length ?? 0}
+                {const count = $derived(t.fields?.length ?? t.values?.length ?? 0)}
                 <div class="mt-1.5">
                   <Button
                     color="cyan"

@@ -95,7 +95,7 @@
       {:else}
         <div class="flex flex-wrap gap-2">
           {#each status.entry_points as ep (ep)}
-            {@const kind = classifyEntryPoint(ep, status.segments)}
+            {const kind = $derived(classifyEntryPoint(ep, status.segments))}
             {#if kind === 'function'}
               <Button color="yellow" size="sm" onclick={() => onInspectFunction(ep)}>
                 @{ep}
@@ -131,7 +131,7 @@
         </Table.Header>
         <Table.Body>
           {#each status.segments as seg (`${seg.name}-${seg.start}`)}
-            {@const readable = isSegmentReadable(seg)}
+            {const readable = $derived(isSegmentReadable(seg))}
             <Table.Row>
               <Table.Cell class="font-mono text-xs font-bold">{seg.name}</Table.Cell>
               <Table.Cell class="font-mono text-xs">{seg.start}</Table.Cell>

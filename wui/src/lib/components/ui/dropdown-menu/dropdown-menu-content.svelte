@@ -21,6 +21,7 @@
   } = $props();
 
   setContext('dropdownMenuColor', () => color);
+  setContext('dropdownMenuNoShadow', () => noShadow);
 </script>
 
 <DropdownMenuPortal {...portalProps}>
@@ -31,7 +32,7 @@
     {sideOffset}
     {preventScroll}
     class={cn(
-      'neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-end-2 data-[side=right]:slide-in-from-start-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-32 origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded p-1 outline-none',
+      'neoretro-border neoretro-clr data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 neoretro-animate z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-32 origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded p-1 outline-none',
       noShadow ? '' : 'neoretro-shadow',
       className,
     )}

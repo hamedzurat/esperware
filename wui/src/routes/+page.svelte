@@ -356,28 +356,32 @@
                   Split ({panes.length})
                 </Button>
                 {#each paneSnapshots as item, idx (item.pane.id)}
-                  {@const isShownFocused = focusedPaneId === item.pane.id}
-                  {@const snap = item.snap}
-                  {@const baseLabel = snap?.binaryName
-                    ? `${snap.binaryName} (${formatServerTag(snap.baseUrl)})`
-                    : snap?.baseUrl
-                      ? formatServerTag(snap.baseUrl)
-                      : `Pane ${idx + 1}`}
-                  {@const suffix =
+                  {const isShownFocused = $derived(focusedPaneId === item.pane.id)}
+                  {const snap = $derived(item.snap)}
+                  {const baseLabel = $derived(
+                    snap?.binaryName
+                      ? `${snap.binaryName} (${formatServerTag(snap.baseUrl)})`
+                      : snap?.baseUrl
+                        ? formatServerTag(snap.baseUrl)
+                        : `Pane ${idx + 1}`,
+                  )}
+                  {const suffix = $derived(
                     snap?.version !== null && snap?.version !== undefined
                       ? ` · v${snap.version}`
                       : snap &&
                           (snap.phase === 'error' || snap.phase === 'recovery_required' || snap.phase === 'analyzing')
                         ? ` · ${snap.statusBadgeText}`
-                        : ''}
-                  {@const pillColor =
+                        : '',
+                  )}
+                  {const pillColor = $derived(
                     snap && (snap.phase === 'error' || snap.phase === 'recovery_required')
                       ? 'red'
                       : isShownFocused
                         ? 'yellow'
                         : item.pane.id === activePaneId
                           ? 'blue'
-                          : 'white'}
+                          : 'white',
+                  )}
                   <Button
                     color={pillColor}
                     size="sm"

@@ -20,7 +20,7 @@
   data-hover-color={getColor()}
   data-highlighted-color={getColor()}
   class={cn(
-    'group group neoretro-focus neoretro-hover neoretro-highlighted disabled:neoretro-disable m-1 inline-flex h-8 w-max items-center justify-center rounded px-2 py-1 text-sm font-medium transition-[color,box-shadow] outline-none',
+    'group neoretro-focus neoretro-hover neoretro-highlighted disabled:neoretro-disable m-0.5 inline-flex h-8 w-max items-center justify-center rounded px-2 py-1 text-sm font-bold transition-[color,box-shadow] outline-none',
     className,
   )}
   {...restProps}

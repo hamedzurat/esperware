@@ -479,7 +479,7 @@
             <div class="space-y-2 pt-2">
               <div class="font-mono text-xs font-bold">Saved servers ({savedServers.length})</div>
               {#each savedServers as srv (srv.baseUrl)}
-                {@const alreadyOpen = activeUrls.includes(srv.baseUrl)}
+                {const alreadyOpen = $derived(activeUrls.includes(srv.baseUrl))}
                 <Item.Root color="white" size="sm" class="mb-0">
                   <Item.Content>
                     <Item.Header>

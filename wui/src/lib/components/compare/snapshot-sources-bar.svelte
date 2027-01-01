@@ -85,8 +85,8 @@
 
   <Card.Content class={gridClass}>
     {#each slots as slot, idx (slot.id)}
-      {@const palette = getSnapshotPaletteEntry(idx)}
-      {@const isBaseline = idx === baselineIndex}
+      {const palette = $derived(getSnapshotPaletteEntry(idx))}
+      {const isBaseline = $derived(idx === baselineIndex)}
       <Card.Root color="bright-black" noShadow class="min-w-0">
         <Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2 pb-1">
           <div class="flex flex-wrap items-center gap-2">

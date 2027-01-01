@@ -9,14 +9,8 @@
     color = 'black',
     ...restProps
   }: SeparatorPrimitive.RootProps & {
-    color?: 'black' | 'bright-black' | Color;
+    color?: Color;
   } = $props();
 </script>
 
-<Separator
-  bind:ref
-  data-slot="select-separator"
-  class={cn('neoretro-border -mx-1 my-1 h-px', className)}
-  {color}
-  {...restProps}
-/>
+<Separator bind:ref data-slot="select-separator" class={cn('-mx-1 my-1', className)} {color} {...restProps} />

@@ -234,8 +234,8 @@
         {#if filteredRows.length > 0}
           <div class="grid grid-cols-1 gap-2 p-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {#each filteredRows as row (row.key)}
-              {@const isSelected = activeRow?.key === row.key}
-              {@const visibleReasons = row.diffReasons.filter((r) => r !== 'missing').slice(0, 2)}
+              {const isSelected = $derived(activeRow?.key === row.key)}
+              {const visibleReasons = $derived(row.diffReasons.filter((r) => r !== 'missing').slice(0, 2))}
               <Item.Root
                 color={isSelected ? 'cyan' : 'white'}
                 size="sm"
@@ -276,10 +276,10 @@
 
   <div class="min-w-0 space-y-4">
     {#if activeRow}
-      {@const baseSnap = snapshots[safeBaselineIndex]}
-      {@const baseFn = activeRow.entries[safeBaselineIndex]}
-      {@const baseCode = resolveFunctionCode(baseSnap, baseFn) ?? ''}
-      {@const headerReasons = activeRow.diffReasons.filter((r) => r !== 'missing')}
+      {const baseSnap = $derived(snapshots[safeBaselineIndex])}
+      {const baseFn = $derived(activeRow.entries[safeBaselineIndex])}
+      {const baseCode = $derived(resolveFunctionCode(baseSnap, baseFn) ?? '')}
+      {const headerReasons = $derived(activeRow.diffReasons.filter((r) => r !== 'missing'))}
 
       <Card.Root color="bright-black" class="min-w-0">
         <Card.Header class="flex flex-row flex-wrap items-center justify-between gap-3">
@@ -322,11 +322,13 @@
       {#if codeViewMode === 'side-by-side'}
         <div class={codeGridClass}>
           {#each snapshots as snap, idx (snap.id)}
-            {@const fn = activeRow.entries[idx]}
-            {@const palette = getSnapshotPaletteEntry(idx)}
-            {@const codeText = resolveFunctionCode(snap, fn)}
-            {@const loadingCode = Boolean(fn?.src_file && lazySourceLoading.has(sourceCacheKey(snap, fn.src_file)))}
-            {@const dwarfLabel = fn ? formatDwarfRange(fn) : null}
+            {const fn = $derived(activeRow.entries[idx])}
+            {const palette = $derived(getSnapshotPaletteEntry(idx))}
+            {const codeText = $derived(resolveFunctionCode(snap, fn))}
+            {const loadingCode = $derived(
+              Boolean(fn?.src_file && lazySourceLoading.has(sourceCacheKey(snap, fn.src_file))),
+            )}
+            {const dwarfLabel = $derived(fn ? formatDwarfRange(fn) : null)}
 
             <Card.Root color="white" class="min-w-0">
               <Card.Header class="space-y-2">
@@ -394,10 +396,10 @@
         <div class="space-y-4">
           {#each snapshots as snap, idx (snap.id)}
             {#if idx !== safeBaselineIndex}
-              {@const fn = activeRow.entries[idx]}
-              {@const palette = getSnapshotPaletteEntry(idx)}
-              {@const targetCode = resolveFunctionCode(snap, fn) ?? ''}
-              {@const diffRes = computeUnifiedDiff(baseSnap.label, snap.label, baseCode, targetCode)}
+              {const fn = $derived(activeRow.entries[idx])}
+              {const palette = $derived(getSnapshotPaletteEntry(idx))}
+              {const targetCode = $derived(resolveFunctionCode(snap, fn) ?? '')}
+              {const diffRes = $derived(computeUnifiedDiff(baseSnap.label, snap.label, baseCode, targetCode))}
 
               {#if diffRes.identical}
                 <Alert.Root color="green">
@@ -478,9 +480,9 @@
     {:else}
       <Alert.Root color="blue">
         <Alert.Title>No function selected</Alert.Title>
-        <Alert.Description
-          >Choose a function from the selector above to compare pseudocode and variables.</Alert.Description
-        >
+        <Alert.Description>
+          Choose a function from the selector above to compare pseudocode and variables.
+        </Alert.Description>
       </Alert.Root>
     {/if}
   </div>

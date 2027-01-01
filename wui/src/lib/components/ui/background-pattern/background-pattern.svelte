@@ -68,6 +68,7 @@
     size = 20,
     strokeWidth = 1,
     rotation = 0,
+    // Intentional exception to the no-opacity rule: the pattern is decoration behind content, so it is faded by default.
     opacity = 0.2,
     mask = 'none',
     absolute = true,
@@ -167,8 +168,8 @@
             stroke-width={strokeWidth}
           />
         {:else if pattern === 'hexagons'}
-          {@const radius = size * 0.4}
-          {@const x = radius * 0.866}
+          {const radius = $derived(size * 0.4)}
+          {const x = $derived(radius * 0.866)}
           <path
             d={`M ${half} ${half - radius} L ${half + x} ${half - radius * 0.5} L ${half + x} ${half + radius * 0.5} L ${half} ${half + radius} L ${half - x} ${half + radius * 0.5} L ${half - x} ${half - radius * 0.5} Z`}
             fill="none"
@@ -176,10 +177,10 @@
             stroke-width={strokeWidth}
           />
         {:else if pattern === 'triangles'}
-          {@const triangleHalfWidth = size * 0.22}
-          {@const triangleHeight = triangleHalfWidth * Math.sqrt(3)}
-          {@const firstRow = size * 0.45}
-          {@const secondRow = size * 1.55}
+          {const triangleHalfWidth = $derived(size * 0.22)}
+          {const triangleHeight = $derived(triangleHalfWidth * Math.sqrt(3))}
+          {const firstRow = $derived(size * 0.45)}
+          {const secondRow = $derived(size * 1.55)}
           <path
             d={`M ${size * 0.75} ${firstRow - triangleHeight} L ${size * 0.75 + triangleHalfWidth} ${firstRow + triangleHeight} L ${size * 0.75 - triangleHalfWidth} ${firstRow + triangleHeight} Z M ${size * 1.75} ${firstRow - triangleHeight} L ${size * 1.75 + triangleHalfWidth} ${firstRow + triangleHeight} L ${size * 1.75 - triangleHalfWidth} ${firstRow + triangleHeight} Z`}
             fill="none"
@@ -200,8 +201,8 @@
             stroke-width={strokeWidth}
           />
         {:else if pattern === 'stars'}
-          {@const outerRadius = size * 0.35}
-          {@const innerRadius = size * 0.12}
+          {const outerRadius = $derived(size * 0.35)}
+          {const innerRadius = $derived(size * 0.12)}
           <path
             d={`M ${half} ${half - outerRadius} L ${half + innerRadius} ${half} L ${half} ${half + outerRadius} L ${half - innerRadius} ${half} Z M ${half - outerRadius} ${half} L ${half} ${half - innerRadius} L ${half + outerRadius} ${half} L ${half} ${half + innerRadius} Z`}
             fill="none"

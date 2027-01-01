@@ -7,6 +7,7 @@
     class: className,
     children,
     align = 'inline-start',
+    onclick,
     ...restProps
   }: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
     align?: 'inline-start' | 'inline-end' | 'block-start' | 'block-end';
@@ -19,7 +20,7 @@
   data-slot="input-group-addon"
   data-align={align}
   class={cn(
-    "*:is(kbd):rounded-[calc(var(--radius)-5px)] *:is(svg):not([class*='size-']):size-4 flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium select-none group-data-[disabled=true]/input-group:opacity-50",
+    "*:is(svg):not([class*='size-']):size-4 group-data-[disabled=true]/input-group:neoretro-disable group-has-[[data-slot=input-group-control]:disabled]/input-group:neoretro-disable flex h-auto cursor-text items-center justify-center gap-2 py-1.5 text-sm font-medium select-none",
     align === 'inline-start' && 'order-first ps-3 has-[>button]:ms-[-0.45rem] has-[>kbd]:ms-[-0.35rem]',
     align === 'inline-end' && 'order-last pe-3 has-[>button]:me-[-0.45rem] has-[>kbd]:me-[-0.35rem]',
     align === 'block-start' &&
@@ -29,10 +30,14 @@
     className,
   )}
   onclick={(e) => {
+    onclick?.(e);
+    if (e.defaultPrevented) {
+      return;
+    }
     if ((e.target as HTMLElement).closest('button')) {
       return;
     }
-    e.currentTarget.parentElement?.querySelector('input')?.focus();
+    e.currentTarget.parentElement?.querySelector<HTMLElement>('input, textarea')?.focus();
   }}
   {...restProps}
 >

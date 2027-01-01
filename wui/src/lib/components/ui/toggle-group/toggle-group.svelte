@@ -12,12 +12,14 @@
     size = 'default',
     orientation = 'horizontal',
     noShadow,
+    spacing = 0,
     ...restProps
   }: ToggleGroupPrimitive.RootProps &
     ToggleVariants & {
       color: Color;
       orientation?: 'horizontal' | 'vertical';
       noShadow?: boolean;
+      spacing?: number;
     } = $props();
 
   setContext('toggleGroup', () => ({
@@ -25,19 +27,27 @@
     noShadow: noShadow ?? false,
     color,
     orientation,
+    spacing,
   }));
 </script>
 
 <ToggleGroupPrimitive.Root
   bind:value={value as never}
   bind:ref
+  {orientation}
   data-slot="toggle-group"
   data-size={size}
+  data-spacing={spacing}
+  style={spacing > 0 ? `gap: ${spacing * 0.25}rem` : undefined}
   class={cn(
     'flex w-fit items-center rounded *:relative *:focus-visible:z-20',
-    orientation === 'horizontal'
-      ? '[&>*:not(:first-child)]:-ml-0.5 [&>*:not(:first-child)]:rounded-s-none [&>*:not(:last-child)]:rounded-e-none'
-      : 'flex-col [&>*:not(:first-child)]:-mt-0.5 [&>*:not(:first-child)]:rounded-t-none [&>*:not(:last-child)]:rounded-b-none',
+    spacing > 0
+      ? orientation === 'vertical'
+        ? 'flex-col'
+        : ''
+      : orientation === 'horizontal'
+        ? '[&>*:not(:first-child)]:-ml-0.5 [&>*:not(:first-child)]:rounded-s-none [&>*:not(:last-child)]:rounded-e-none'
+        : 'flex-col [&>*:not(:first-child)]:-mt-0.5 [&>*:not(:first-child)]:rounded-t-none [&>*:not(:last-child)]:rounded-b-none',
     className,
   )}
   {...restProps}

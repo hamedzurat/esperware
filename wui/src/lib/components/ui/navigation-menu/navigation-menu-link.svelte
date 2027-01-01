@@ -13,7 +13,7 @@
   data-slot="navigation-menu-link"
   data-hover-color={getColor()}
   class={cn(
-    "neoretro-hover focus-visible:neoretro-focus data-[active=true]:neoretro-focus flex flex-col gap-1 rounded p-2 text-sm transition-all outline-none [&_svg:not([class*='size-'])]:size-4",
+    "neoretro-hover focus-visible:neoretro-focus data-active:bg-on-clr-hover data-active:text-clr-hover flex flex-col gap-1 rounded p-2 text-sm transition-all outline-none [&_svg:not([class*='size-'])]:size-4",
     className,
   )}
   {...restProps}

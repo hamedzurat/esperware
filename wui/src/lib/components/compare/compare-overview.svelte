@@ -139,9 +139,9 @@
       : 'grid grid-cols-1 gap-4 md:grid-cols-2'}
   >
     {#each snapshots as snap, idx (snap.id)}
-      {@const palette = getSnapshotPaletteEntry(idx)}
-      {@const stats = snapshotStats[idx]}
-      {@const isBase = idx === safeBaselineIndex}
+      {const palette = $derived(getSnapshotPaletteEntry(idx))}
+      {const stats = $derived(snapshotStats[idx])}
+      {const isBase = $derived(idx === safeBaselineIndex)}
       <Card.Root color="bright-black" class="min-w-0">
         <Card.Header class="flex flex-row flex-wrap items-center justify-between gap-2">
           <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -173,7 +173,7 @@
 
           <div class="grid grid-cols-3 gap-2 font-mono text-xs">
             {#each [['Funcs', stats.functions, baselineStats.functions], ['Decomp', stats.decompiled, baselineStats.decompiled], ['Types', stats.types, baselineStats.types], ['Globals', stats.globals, baselineStats.globals], ['Strings', stats.strings, baselineStats.strings], ['Edges', stats.edges, baselineStats.edges]] as const as [name, val, baseVal] (name)}
-              {@const delta = deltaText(val, baseVal, isBase)}
+              {const delta = $derived(deltaText(val, baseVal, isBase))}
               <div class="neoretro-border rounded px-2 py-1.5" data-color="white">
                 <div class="flex items-center justify-between gap-1">
                   <span>{name}</span>

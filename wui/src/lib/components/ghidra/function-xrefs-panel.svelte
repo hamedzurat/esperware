@@ -185,8 +185,10 @@
                     <span>-</span>
                   {/if}
                 {:else if xr.kind === 'from'}
-                  {@const isFnTarget = Boolean(xr.to_is_function || (xr.ref_type && /CALL|JUMP/i.test(xr.ref_type)))}
-                  {@const fnTarget = xr.to_function_address ?? xr.to_address}
+                  {const isFnTarget = $derived(
+                    Boolean(xr.to_is_function || (xr.ref_type && /CALL|JUMP/i.test(xr.ref_type))),
+                  )}
+                  {const fnTarget = $derived(xr.to_function_address ?? xr.to_address)}
                   {#if isFnTarget && fnTarget && !isExternalSegmentAddress(fnTarget, segments) && !/^Stack\[/i.test(fnTarget)}
                     <Button color="cyan" size="sm" onclick={() => onSelectFunction(fnTarget)}>
                       {xr.to_symbol ?? `@${fnTarget}`}

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { THEMES, type ChartConfig } from './chart-utils.js';
+  import { THEMES, type ChartConfig } from './chart-utils.ts';
 
   let { id, config }: { id: string; config: ChartConfig } = $props();
 
@@ -30,7 +30,7 @@
 
 {#if themeContents}
   {#key id}
-    <svelte:element this={"style"}>
+    <svelte:element this={'style'}>
       {themeContents}
     </svelte:element>
   {/key}

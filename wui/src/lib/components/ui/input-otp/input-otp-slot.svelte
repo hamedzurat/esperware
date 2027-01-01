@@ -15,7 +15,7 @@
   data-slot="input-otp-slot"
   data-color={color}
   class={cn(
-    'border-border neoretro-invalid data-active:outline-ring relative flex size-12 items-center justify-center border-y-2 border-r-2 transition-all outline-none first:rounded-l first:border-l-2 last:rounded-r',
+    'border-border aria-invalid:border-red neoretro-invalid data-active:outline-ring relative flex size-10 items-center justify-center border-y-2 border-r-2 text-sm transition-all outline-none first:rounded-l first:border-l-2 last:rounded-r data-active:z-10 data-active:outline-4 data-active:outline-offset-2 data-active:outline-solid',
     color ? 'neoretro-clr' : 'bg-background text-foreground selection:bg-foreground selection:text-background',
     className,
   )}

@@ -25,7 +25,7 @@
   data-color={color ?? getColor()}
   data-highlighted-color={color ?? getColor()}
   class={cn(
-    "neoretro-clr neoretro-highlighted data-disabled:neoretro-disable relative flex items-center gap-2 rounded px-2 py-1.5 text-sm outline-none select-none data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-current",
+    "neoretro-clr neoretro-highlighted data-disabled:neoretro-disable relative flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-hidden select-none data-disabled:bg-transparent data-inset:ps-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-current",
     className,
   )}
   {...restProps}

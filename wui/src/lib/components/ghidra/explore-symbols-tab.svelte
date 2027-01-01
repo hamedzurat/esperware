@@ -191,14 +191,16 @@
       </Table.Header>
       <Table.Body>
         {#each symbolItems as item, idx (`${item.address ?? item.id ?? idx}-${idx}`)}
-          {@const symSeg = item.address ? findSegmentForAddress(item.address, segments) : null}
-          {@const canInspectFn = Boolean(
-            item.address &&
-            !item.address.startsWith('EXTERNAL:') &&
-            (item.type === 'Function' || (item.type === 'Label' && symSeg?.execute)),
+          {const symSeg = $derived(item.address ? findSegmentForAddress(item.address, segments) : null)}
+          {const canInspectFn = $derived(
+            Boolean(
+              item.address &&
+              !item.address.startsWith('EXTERNAL:') &&
+              (item.type === 'Function' || (item.type === 'Label' && symSeg?.execute)),
+            ),
           )}
-          {@const canReadMem = isReadableAddress(item.address, segments)}
-          {@const byteSize = item.size ?? item.length}
+          {const canReadMem = $derived(isReadableAddress(item.address, segments))}
+          {const byteSize = $derived(item.size ?? item.length)}
           <Table.Row>
             <Table.Cell class="font-mono text-xs">
               {#if item.address}

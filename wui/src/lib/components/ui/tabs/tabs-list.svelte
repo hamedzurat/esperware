@@ -9,7 +9,7 @@
   bind:ref
   data-slot="tabs-list"
   class={cn(
-    'flex h-12 w-full items-stretch rounded pr-1 pb-1 *:relative *:focus-visible:z-20 [&>*:not(:first-child)]:-ml-0.5 [&>*:not(:first-child)]:rounded-s-none [&>*:not(:last-child)]:rounded-e-none',
+    'flex h-11 w-full items-stretch rounded pr-1 pb-1 *:relative *:focus-visible:z-20 [&>*:not(:first-child)]:-ml-0.5 [&>*:not(:first-child)]:rounded-s-none [&>*:not(:last-child)]:rounded-e-none',
     className,
   )}
   {...restProps}

@@ -1,6 +1,6 @@
 <script lang="ts">
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-  import { cn } from '#lib/utils.ts';
+  import { cn, type WithoutChild } from '#lib/utils.ts';
   import { DropdownMenu as DropdownMenuPrimitive } from 'bits-ui';
   import { getContext } from 'svelte';
 
@@ -10,7 +10,7 @@
     inset,
     children,
     ...restProps
-  }: DropdownMenuPrimitive.SubTriggerProps & {
+  }: WithoutChild<DropdownMenuPrimitive.SubTriggerProps> & {
     inset?: boolean;
   } = $props();
 
@@ -23,7 +23,7 @@
   data-inset={inset}
   data-highlighted-color={getColor()}
   class={cn(
-    'neoretro-highlighted data-disabled:neoretro-disable flex items-center gap-2 rounded px-2 py-1.5 text-sm outline-hidden select-none data-inset:ps-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 [&_svg:not([class*="text-"])]:text-current',
+    'neoretro-highlighted data-disabled:neoretro-disable flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm outline-hidden select-none data-inset:ps-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*="size-"])]:size-4 [&_svg:not([class*="text-"])]:text-current',
     className,
   )}
   {...restProps}

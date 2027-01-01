@@ -73,7 +73,7 @@
       {#if savedServers.length > 0}
         <div class="flex flex-wrap items-center gap-2 pt-3">
           {#each savedServers as srv (srv.baseUrl)}
-            {@const isOpen = activeUrls.includes(srv.baseUrl)}
+            {const isOpen = $derived(activeUrls.includes(srv.baseUrl))}
             <ButtonGroup.Root>
               <Button color={isOpen ? 'cyan' : 'white'} size="sm" onclick={() => onConnectInActive(srv.raw)}>
                 {srv.label ? `${srv.label} (${formatServerTag(srv.baseUrl)})` : formatServerTag(srv.baseUrl)}

@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { cn } from '#lib/utils.js';
+  import { cn } from '#lib/utils.ts';
   import { Avatar as AvatarPrimitive } from 'bits-ui';
 
+  // Never add a `size` prop (`sm` / `lg`), including when syncing with upstream shadcn-svelte.
   let {
     ref = $bindable(null),
     loadingStatus = $bindable('loading'),
@@ -14,6 +15,9 @@
   bind:ref
   bind:loadingStatus
   data-slot="avatar"
-  class={cn('relative flex size-8 shrink-0 overflow-hidden rounded', className)}
+  class={cn(
+    'relative flex size-8 shrink-0 overflow-hidden rounded has-data-[slot=avatar-badge]:overflow-visible',
+    className,
+  )}
   {...restProps}
 />

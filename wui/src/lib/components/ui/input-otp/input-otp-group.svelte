@@ -13,6 +13,7 @@
 <div
   bind:this={ref}
   data-slot="input-otp-group"
+  aria-hidden="true"
   class={cn('neoretro-shadow flex items-center rounded', className)}
   {...restProps}
 >

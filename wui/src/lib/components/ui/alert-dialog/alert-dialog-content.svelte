@@ -6,13 +6,16 @@
   import AlertDialogOverlay from './alert-dialog-overlay.svelte';
   import AlertDialogPortal from './alert-dialog-portal.svelte';
 
+  // Never add a `size` prop, including when syncing with upstream shadcn-svelte.
   let {
     ref = $bindable(null),
     class: className,
+    noShadow = false,
     portalProps,
     ...restProps
-  }: WithoutChild<AlertDialogPrimitive.ContentProps> & {
+  }: WithoutChild<Omit<AlertDialogPrimitive.ContentProps, 'restoreScrollDelay'>> & {
     portalProps?: WithoutChildrenOrChild<ComponentProps<typeof AlertDialogPortal>>;
+    noShadow?: boolean;
   } = $props();
 
   const getColor = getContext<() => string>('alertDialogColor');
@@ -25,7 +28,8 @@
     data-slot="alert-dialog-content"
     data-color={getColor()}
     class={cn(
-      'neoretro-shadow neoretro-border neoretro-clr neoretro-animate fixed inset-s-[50%] top-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-[-50%] gap-4 rounded p-6 duration-200 sm:max-w-lg',
+      'neoretro-border neoretro-clr neoretro-animate fixed inset-s-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-[-50%] gap-4 overflow-y-auto rounded p-6 sm:max-w-lg',
+      noShadow ? '' : 'neoretro-shadow',
       className,
     )}
     {...restProps}

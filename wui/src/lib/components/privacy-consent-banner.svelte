@@ -1,5 +1,5 @@
 <script lang="ts">
-  import * as AlertDialog from '#lib/components/ui/alert-dialog/index.js';
+  import * as AlertDialog from '#lib/components/ui/alert-dialog/index.ts';
   import { type Color } from '#lib/utils.ts';
 
   type BaseColors = Color;
@@ -11,8 +11,8 @@
     acceptText = 'Accept',
     declineText = 'Decline',
     color,
-    acceptColor,
-    declineColor,
+    actionColor,
+    cancelColor,
     onAccept,
     onDecline,
   }: {
@@ -22,14 +22,16 @@
     acceptText?: string;
     declineText?: string;
     color: BaseColors;
-    acceptColor: BaseColors;
-    declineColor: BaseColors;
+    actionColor: BaseColors;
+    cancelColor: BaseColors;
     onAccept?: () => void;
     onDecline?: () => void;
   } = $props();
 
   function handleDecline() {
     onDecline?.();
+    // Close first: an in-app back navigation does not unload the page
+    open = false;
 
     if (window.history.length > 2) {
       window.history.back();
@@ -44,8 +46,8 @@
   }
 </script>
 
-<AlertDialog.Root bind:open {color} actionColor={acceptColor} cancelColor={declineColor}>
-  <AlertDialog.Content>
+<AlertDialog.Root bind:open {color} {actionColor} {cancelColor}>
+  <AlertDialog.Content escapeKeydownBehavior="ignore">
     <AlertDialog.Header>
       <AlertDialog.Title>{title}</AlertDialog.Title>
       <AlertDialog.Description>{description}</AlertDialog.Description>

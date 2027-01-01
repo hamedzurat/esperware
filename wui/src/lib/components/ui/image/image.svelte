@@ -5,12 +5,13 @@
   import EyeIcon from '@lucide/svelte/icons/eye';
   import RotateCcwIcon from '@lucide/svelte/icons/rotate-ccw';
   import XIcon from '@lucide/svelte/icons/x';
-  import { Badge } from '#lib/components/ui/badge/index.js';
-  import { Button, buttonVariants, type ButtonProps } from '#lib/components/ui/button/index.js';
-  import * as Dialog from '#lib/components/ui/dialog/index.js';
-  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.js';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button, buttonVariants, type ButtonProps } from '#lib/components/ui/button/index.ts';
+  import * as Dialog from '#lib/components/ui/dialog/index.ts';
+  import * as DropdownMenu from '#lib/components/ui/dropdown-menu/index.ts';
   import { cn, type Color, type WithElementRef } from '#lib/utils.ts';
   import type { Snippet } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import type { HTMLAttributes } from 'svelte/elements';
   import { MediaQuery, SvelteSet } from 'svelte/reactivity';
   import { fly } from 'svelte/transition';
@@ -62,7 +63,7 @@
     images?: ImageMeta[];
     alt?: string;
     class?: string;
-    color: 'black' | 'bright-black' | Color;
+    color: Color;
     cancelColor: ButtonProps['color'];
     resetColor: ButtonProps['color'];
     downloadColor: ButtonProps['color'];
@@ -119,63 +120,64 @@
   let panzoomApi: PanZoomAPI | undefined = $state();
   let currentScale = $state(1);
 
-  function swipe(
-    node: HTMLElement,
-    params: { onSwipeLeft: () => void; onSwipeRight: () => void; isAtDefaultZoom: () => boolean },
-  ) {
-    let startX = 0;
-    let startY = 0;
-    const activePointers = new SvelteSet<number>();
-    let isMultiTouch = false;
+  function swipe(params: {
+    onSwipeLeft: () => void;
+    onSwipeRight: () => void;
+    isAtDefaultZoom: () => boolean;
+  }): Attachment<HTMLElement> {
+    return (node) => {
+      let startX = 0;
+      let startY = 0;
+      const activePointers = new SvelteSet<number>();
+      let isMultiTouch = false;
 
-    function onPointerDown(e: PointerEvent) {
-      if (e.pointerType === 'touch') {
-        activePointers.add(e.pointerId);
-        if (activePointers.size > 1) {
-          isMultiTouch = true;
-        }
-        if (activePointers.size === 1) {
-          startX = e.clientX;
-          startY = e.clientY;
-          isMultiTouch = false;
+      function onPointerDown(e: PointerEvent) {
+        if (e.pointerType === 'touch') {
+          activePointers.add(e.pointerId);
+          if (activePointers.size > 1) {
+            isMultiTouch = true;
+          }
+          if (activePointers.size === 1) {
+            startX = e.clientX;
+            startY = e.clientY;
+            isMultiTouch = false;
+          }
         }
       }
-    }
 
-    function onPointerUp(e: PointerEvent) {
-      if (e.pointerType === 'touch') {
-        activePointers.delete(e.pointerId);
+      function onPointerUp(e: PointerEvent) {
+        if (e.pointerType === 'touch') {
+          activePointers.delete(e.pointerId);
 
-        if (activePointers.size === 0) {
-          if (!isMultiTouch && params.isAtDefaultZoom()) {
-            const endX = e.clientX;
-            const endY = e.clientY;
-            const dx = endX - startX;
-            const dy = endY - startY;
+          if (activePointers.size === 0) {
+            if (!isMultiTouch && params.isAtDefaultZoom()) {
+              const endX = e.clientX;
+              const endY = e.clientY;
+              const dx = endX - startX;
+              const dy = endY - startY;
 
-            if (Math.abs(dx) >= 50 && Math.abs(dy) <= Math.abs(dx) * 0.5) {
-              if (dx > 0) {
-                params.onSwipeRight();
-              } else {
-                params.onSwipeLeft();
+              if (Math.abs(dx) >= 50 && Math.abs(dy) <= Math.abs(dx) * 0.5) {
+                if (dx > 0) {
+                  params.onSwipeRight();
+                } else {
+                  params.onSwipeLeft();
+                }
               }
             }
+            isMultiTouch = false;
           }
-          isMultiTouch = false;
         }
       }
-    }
 
-    node.addEventListener('pointerdown', onPointerDown, { passive: true });
-    node.addEventListener('pointerup', onPointerUp, { passive: true });
-    node.addEventListener('pointercancel', onPointerUp, { passive: true });
+      node.addEventListener('pointerdown', onPointerDown, { passive: true });
+      node.addEventListener('pointerup', onPointerUp, { passive: true });
+      node.addEventListener('pointercancel', onPointerUp, { passive: true });
 
-    return {
-      destroy() {
+      return () => {
         node.removeEventListener('pointerdown', onPointerDown);
         node.removeEventListener('pointerup', onPointerUp);
         node.removeEventListener('pointercancel', onPointerUp);
-      },
+      };
     };
   }
 
@@ -224,14 +226,22 @@
   }
 
   let descriptionParts = $derived(currentImage?.description ? parseDescription(currentImage.description) : []);
+  $effect.pre(() => {
+    if (currentIndex < allImages.length) return;
+    currentIndex = Math.max(0, allImages.length - 1);
+    if (!allImages.length) isOpen = false;
+  });
+
   function bindPanzoom(node: HTMLElement) {
+    // A dialog dismissed by Escape unmounts while zoomed, so the old scale must not carry over.
+    currentScale = 1;
     const api = panzoom(node, {
       onScaleChange: (scale) => {
         currentScale = scale;
       },
     });
     panzoomApi = api;
-    return api;
+    return () => api.destroy();
   }
 
   function prev() {
@@ -267,7 +277,7 @@
   function downloadUrl(url: string, filename: string) {
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = filename + (url.split(/[?#]/, 1)[0].match(/\.[a-z0-9]+$/i)?.[0] ?? '');
     a.click();
   }
 
@@ -364,9 +374,9 @@
 </script>
 
 {#snippet card(img: ImageMeta, index: number)}
-  {@const src = imgSrcFor(img)}
-  {@const th = thumbUrl(img.thumbhash)}
-  {@const isLoaded = loadedImages[img.id]}
+  {const src = $derived(imgSrcFor(img))}
+  {const th = $derived(thumbUrl(img.thumbhash))}
+  {const isLoaded = $derived(loadedImages[img.id])}
   {#if clickable}
     <button
       type="button"
@@ -455,7 +465,7 @@
   <button
     type="button"
     class={cn(
-      'neoretro-clr group relative flex min-h-36 w-full cursor-pointer break-inside-avoid items-center justify-center overflow-hidden p-4 text-center',
+      'neoretro-clr neoretro-focus group relative flex min-h-36 w-full cursor-pointer break-inside-avoid items-center justify-center overflow-hidden p-4 text-center',
       !noBorder && 'neoretro-border',
       !noShadow && 'neoretro-shadow',
       !noRounded && 'rounded',
@@ -529,10 +539,10 @@
     <Dialog.Content
       {color}
       onkeydown={handleDialogKeydown}
-      class="flex! h-dvh w-screen max-w-screen! flex-col! gap-0 overflow-hidden rounded-none p-0! md:h-[95dvh] md:w-[95vw] md:max-w-[95vw]! md:rounded"
+      class="flex! h-dvh max-h-dvh w-screen max-w-screen! flex-col! gap-0 overflow-hidden rounded-none p-0! md:h-[95dvh] md:w-[95vw] md:max-w-[95vw]! md:rounded"
     >
       <div class="bg-clr flex min-h-0 flex-1 flex-col" data-color={color}>
-        <section class="relative flex min-h-0 flex-1 flex-col bg-black">
+        <section class="relative flex min-h-0 flex-1 flex-col bg-black [--ring:var(--color-on-black)]">
           <div class="absolute inset-x-3 top-3 z-10 flex items-center justify-between gap-2">
             {#if allImages.length > 1 || currentScale > 1.01}
               <span
@@ -554,7 +564,7 @@
               {#if currentScale > 1.01}
                 <Button
                   color={resetColor}
-                  size="icon-sm"
+                  size="icon"
                   aria-label="Reset zoom"
                   title="Reset zoom"
                   onclick={() => panzoomApi?.reset()}
@@ -564,7 +574,7 @@
               {/if}
               <DropdownMenu.Root bind:open={downloadOpen}>
                 <DropdownMenu.Trigger
-                  class={cn(buttonVariants({ size: 'icon-sm', noShadow: false }))}
+                  class={cn(buttonVariants({ size: 'icon', noShadow: false }))}
                   data-slot="button"
                   data-color={downloadColor}
                   data-pressable
@@ -588,7 +598,7 @@
                     Original ({formatSize(currentImage.urls.original.size)})
                   </DropdownMenu.Item>
                   {#if currentImage.urls.webp}
-                    {@const w = currentImage.urls.webp}
+                    {const w = $derived(currentImage.urls.webp)}
                     <DropdownMenu.Item
                       onclick={() => {
                         downloadUrl(w.url, currentImage.id);
@@ -599,7 +609,7 @@
                     </DropdownMenu.Item>
                   {/if}
                   {#if currentImage.urls.avif}
-                    {@const a = currentImage.urls.avif}
+                    {const a = $derived(currentImage.urls.avif)}
                     <DropdownMenu.Item
                       onclick={() => {
                         downloadUrl(a.url, currentImage.id);
@@ -611,7 +621,7 @@
                   {/if}
                 </DropdownMenu.Content>
               </DropdownMenu.Root>
-              <Button color={cancelColor} size="icon-sm" aria-label="Close image" title="Close image" onclick={close}>
+              <Button color={cancelColor} size="icon" aria-label="Close image" title="Close image" onclick={close}>
                 <XIcon />
               </Button>
             </div>
@@ -621,12 +631,12 @@
             {#key currentIndex}
               <div
                 class="size-full touch-none"
-                use:bindPanzoom
-                use:swipe={{
+                {@attach bindPanzoom}
+                {@attach swipe({
                   onSwipeLeft: next,
                   onSwipeRight: prev,
                   isAtDefaultZoom: () => currentScale <= 1.01,
-                }}
+                })}
                 in:fly={{ x: 160 * slideDir, duration: 180 }}
                 out:fly={{ x: -160 * slideDir, duration: 180 }}
               >
@@ -644,7 +654,7 @@
             {#if allImages.length > 1}
               <Button
                 color={prevNextColor}
-                class="absolute top-1/2 left-3 hidden md:inline-flex"
+                class="absolute top-[calc(50%-1.25rem)] left-3 hidden md:inline-flex"
                 size="icon"
                 aria-label="Previous image"
                 title="Previous image"
@@ -655,7 +665,7 @@
               </Button>
               <Button
                 color={prevNextColor}
-                class="absolute top-1/2 right-3 hidden md:inline-flex"
+                class="absolute top-[calc(50%-1.25rem)] right-3 hidden md:inline-flex"
                 size="icon"
                 aria-label="Next image"
                 title="Next image"
@@ -668,17 +678,17 @@
           </div>
         </section>
 
-        <aside class="flex max-h-[38dvh] min-h-0 flex-col border-t-2 border-black md:max-h-[30dvh]">
+        <aside class="border-border flex max-h-[38dvh] min-h-0 flex-col border-t-2 md:max-h-[30dvh]">
           <div
             class="flex min-h-0 flex-col gap-4 p-4 md:grid md:grid-cols-[minmax(0,1fr)_minmax(14rem,24rem)] md:items-start"
           >
             <Dialog.Header class="gap-1 p-0 text-center sm:text-center md:text-left">
-              <Dialog.Title class="text-xl font-black tracking-tight uppercase italic select-none md:text-2xl">
+              <Dialog.Title class="text-lg font-bold tracking-tight select-none">
                 {currentImage.name}
               </Dialog.Title>
               {#if descriptionParts.length}
                 <Dialog.Description
-                  class="max-h-24 overflow-hidden text-sm leading-snug wrap-break-word md:max-h-32 [&_a]:underline"
+                  class="max-h-24 overflow-y-auto text-sm leading-snug wrap-break-word md:max-h-32 [&_a]:underline"
                 >
                   {#each descriptionParts as part, index (index)}
                     {#if part.type === 'bold'}

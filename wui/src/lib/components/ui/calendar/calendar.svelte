@@ -64,7 +64,9 @@
   {disableDaysOutsideMonth}
   data-color={color}
   class={cn(
-    'group/calendar neoretro-shadow neoretro-border neoretro-clr rounded p-3 [--cell-size:--spacing(8)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent [&_td]:border-none [&_th]:border-none [&_thead]:bg-transparent [&_tr:nth-child(even)]:bg-transparent',
+    'group/calendar neoretro-shadow neoretro-border neoretro-clr rounded p-3 [--cell-size:--spacing(10)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent [&_td]:border-none [&_th]:border-none [&_thead]:bg-transparent [&_tr:nth-child(even)]:bg-transparent',
+    // Full weekday names need wider columns.
+    weekdayFormat === 'long' && '[--cell-size:--spacing(20)]',
     className,
   )}
   {locale}
@@ -97,9 +99,9 @@
           <Calendar.Grid>
             <Calendar.GridHead>
               <Calendar.GridRow class="select-none">
-                {#each weekdays as weekday (weekday)}
+                {#each weekdays as weekday, i (i)}
                   <Calendar.HeadCell>
-                    {weekday.slice(0, 2)}
+                    {weekdayFormat === 'short' ? weekday.slice(0, 2) : weekday}
                   </Calendar.HeadCell>
                 {/each}
               </Calendar.GridRow>

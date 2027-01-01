@@ -25,16 +25,18 @@
     selectTime,
     selectVolume,
   } from '@videojs/html';
-  import * as Select from '#lib/components/ui/select/index.js';
+  import * as Alert from '#lib/components/ui/alert/index.ts';
+  import { Badge } from '#lib/components/ui/badge/index.ts';
+  import { Button, buttonVariants } from '#lib/components/ui/button/index.ts';
+  import * as Select from '#lib/components/ui/select/index.ts';
   import { cn, type Color } from '#lib/utils.ts';
   import { onMount, untrack } from 'svelte';
   import { get } from 'svelte/store';
 
-  import { mediaSettingsStore } from './mediaSettingsStore.ts';
+  import { mediaSettingsStore, TEXT_TRACK_OFF } from './mediaSettingsStore.ts';
   import { registerMediaProvider, type NeoRetroPlayer } from './videojs-player.ts';
   import { generateFallbackWave } from './waveform.ts';
 
-  import './videojs-player.ts';
   import './media.css';
 
   type MediaSource = string | { src: string; type: string };
@@ -51,6 +53,7 @@
     src: MediaSource | MediaSource[];
     poster?: string;
     thumbnails?: string;
+    crossorigin?: 'anonymous' | 'use-credentials';
     viewType?: 'video' | 'audio';
     title?: string;
     tracks?: MediaTrack[];
@@ -82,6 +85,7 @@
     src,
     poster,
     thumbnails,
+    crossorigin,
     viewType = 'video',
     title,
     tracks = [],
@@ -107,7 +111,7 @@
     preload = 'metadata',
     load = 'visible',
     class: className,
-    ...rest
+    ...restProps
   }: MediaProps = $props();
 
   const speeds = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -137,18 +141,26 @@
   let streamType = $state<ReturnType<typeof selectStreamType>>(undefined);
   let actionError = $state('');
   let settingsMenu = $state<HTMLDetailsElement | null>(null);
-  let preferencesApplied = false;
+  let appliedMedia: unknown;
+  let appliedSrc: string | undefined;
+  let seen: ReturnType<typeof readPlayerSettings>;
   let autoplayAttempted = false;
   let lastSourceKey = '';
   let previousError: unknown;
   let clipFinished = false;
 
+  // Video.js buttons are custom elements, so they take the Button classes directly.
+  const controlClass = buttonVariants({ size: 'icon' });
+  const thumbFocus =
+    'focus-visible:outline-ring focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-solid';
   const activeSource = $derived(sources[Math.min(sourceIndex, Math.max(0, sources.length - 1))]);
   const mediaTag = $derived(viewType === 'audio' ? 'neo-retro-audio-player' : 'neo-retro-video-player');
   const provider = $derived(activeSource ? resolveProvider(activeSource, viewType) : null);
   const providerProps = $derived(
     provider
       ? {
+          // Before src, so the first request is already CORS-enabled.
+          crossorigin,
           src: provider.src,
           type: provider.type,
           source: provider.source,
@@ -213,7 +225,8 @@
       type === 'application/vnd.apple.mpegurl' ||
       type === 'application/x-mpegurl'
     )
-      return { tag: 'hlsjs-video', src: source.src, type: source.type };
+      // hlsjs-video reads the type hint from `source` only.
+      return { tag: 'hlsjs-video', source: { src: source.src, type: source.type } };
     if (
       (url?.pathname ?? source.src.split(/[?#]/, 1)[0]).toLowerCase().endsWith('.mpd') ||
       type === 'application/dash+xml'
@@ -264,8 +277,13 @@
     streamType = selectStreamType(state);
 
     const sourceState = selectSource(state);
-    if (!preferencesApplied && playerEl.store.target && sourceState?.canPlay) applySavedSettings();
-    else if (preferencesApplied) persistChanges();
+    const media = playerEl.store.target?.media;
+    if (media && media === appliedMedia && sourceState?.currentSrc === appliedSrc) persistChanges();
+    else if (media && sourceState?.canPlay) {
+      appliedMedia = media;
+      appliedSrc = sourceState.currentSrc;
+      applySavedSettings();
+    }
 
     if (autoPlay && !autoplayAttempted && sourceState?.canPlay && playback?.play) {
       autoplayAttempted = true;
@@ -277,11 +295,14 @@
       void playback.play().catch(() => (actionError = 'Your browser blocked playback. Press play to try again.'));
     }
 
-    if (clipEndTime > start && (time?.currentTime ?? 0) < start) void time?.seek(start);
+    if (start > 0 && (time?.duration ?? 0) > start && (time?.currentTime ?? 0) < start) void time?.seek(start);
     if (clipEndTime > start && (time?.currentTime ?? 0) >= clipEndTime && !clipFinished) {
       clipFinished = true;
       if (loop) {
-        void time?.seek(start).then(() => playback?.play());
+        void time
+          ?.seek(start)
+          .then(() => playback?.play())
+          .catch(() => (actionError = 'Your browser blocked playback. Press play to try again.'));
       } else {
         playback?.pause();
         void time?.seek(start);
@@ -299,32 +320,58 @@
   function applySavedSettings() {
     if (!playerEl) return;
     const state = playerEl.store.state;
-    selectVolume(state)?.setVolume(saved.volume);
+    seen = readPlayerSettings();
+    applyVolume(saved.volume);
     selectPlaybackRate(state)?.setPlaybackRate(saved.playbackRate);
     const textState = selectTextTrack(state);
+    if (saved.textTrackLabel === TEXT_TRACK_OFF) textState?.selectSubtitlesTrack(null);
     const savedTrack = textState?.textTrackList.find((item) => item.label === saved.textTrackLabel);
     if (savedTrack?.id) textState?.selectSubtitlesTrack(savedTrack.id);
     const qualityState = selectQuality(state);
     const rendition = qualityState?.videoRenditionList.find((item) => item.height === saved.quality);
     if (rendition?.id) qualityState?.selectVideoRendition(rendition.id);
-    preferencesApplied = true;
+  }
+
+  // Written to the media itself because the store's setVolume also unmutes.
+  function applyVolume(value: number) {
+    const media = playerEl?.store.target?.media;
+    if (media) Object.assign(media, { volume: value });
+  }
+
+  function readPlayerSettings() {
+    return {
+      volume: volume?.volume,
+      playbackRate: rate?.playbackRate,
+      // Undefined until the text tracks exist, so a video without them keeps the saved choice.
+      textTrackLabel: text?.textTrackList.length
+        ? (text.textTrackList.find((item) => item.mode === 'showing')?.label ?? TEXT_TRACK_OFF)
+        : undefined,
+      quality: quality?.videoRenditionList.find((rendition) => rendition.selected)?.height ?? ('auto' as const),
+    };
   }
 
   function persistChanges() {
-    if (volume && Math.abs(volume.volume - saved.volume) > 0.001) mediaSettingsStore.setVolume(volume.volume);
-    if (rate && rate.playbackRate !== saved.playbackRate) mediaSettingsStore.setPlaybackRate(rate.playbackRate);
-    const label = text?.textTrackList.find((item) => item.mode === 'showing')?.label ?? null;
-    if (label !== saved.textTrackLabel) mediaSettingsStore.setTextTrackLabel(label);
-    const height = quality?.videoRenditionList.find((rendition) => rendition.selected)?.height ?? 'auto';
-    if (height !== saved.quality) mediaSettingsStore.setQuality(height);
+    // Only what changed on this player, so a video without captions or renditions keeps the saved choice.
+    const previous = seen;
+    const next = readPlayerSettings();
+    seen = next;
+    if (next.volume !== undefined && next.volume !== previous.volume) mediaSettingsStore.setVolume(next.volume);
+    if (next.playbackRate !== undefined && next.playbackRate !== previous.playbackRate)
+      mediaSettingsStore.setPlaybackRate(next.playbackRate);
+    // Tracks that have only just appeared with none showing are not a choice to turn captions off.
+    const justLoaded = previous.textTrackLabel === undefined && next.textTrackLabel === TEXT_TRACK_OFF;
+    if (next.textTrackLabel !== undefined && next.textTrackLabel !== previous.textTrackLabel && !justLoaded)
+      mediaSettingsStore.setTextTrackLabel(next.textTrackLabel);
+    if (next.quality !== previous.quality) mediaSettingsStore.setQuality(next.quality);
   }
 
   function syncSettings(value: typeof saved) {
     saved = value;
     if (!playerEl?.store.target) return;
     const state = playerEl.store.state;
-    selectVolume(state)?.setVolume(value.volume);
+    applyVolume(value.volume);
     selectPlaybackRate(state)?.setPlaybackRate(value.playbackRate);
+    if (value.textTrackLabel === TEXT_TRACK_OFF) selectTextTrack(state)?.selectSubtitlesTrack(null);
     const track = selectTextTrack(state)?.textTrackList.find((item) => item.label === value.textTrackLabel);
     if (track?.id) selectTextTrack(state)?.selectSubtitlesTrack(track.id);
     const rendition = selectQuality(state)?.videoRenditionList.find((item) => item.height === value.quality);
@@ -360,7 +407,6 @@
 
   function retry() {
     actionError = '';
-    previousError = null;
     retryKey += 1;
   }
 
@@ -407,8 +453,6 @@
       sourceIndex = 0;
       retryKey = 0;
     }
-    previousError = null;
-    preferencesApplied = false;
     autoplayAttempted = false;
     clipFinished = false;
   });
@@ -528,27 +572,28 @@
 
 <div
   class={cn(
-    'neoretro-border neoretro-shadow bg-background relative flex w-full flex-col overflow-hidden rounded',
+    'neoretro-border neoretro-shadow bg-background relative flex w-full flex-col overflow-hidden rounded [--ring:var(--color-on-black)]',
     className,
   )}
-  {...rest}
+  {...restProps}
 >
   <svelte:element this={mediaTag} bind:this={playerEl} class="block w-full">
-    <media-container class="relative block w-full overflow-hidden bg-black text-white">
-      <header class="neoretro-border-b flex w-full items-center gap-2 bg-black p-4 font-bold text-white">
+    <media-container class="text-on-black relative block w-full overflow-hidden bg-black">
+      <header class="neoretro-border-b text-on-black flex w-full items-center gap-2 bg-black p-4 font-bold">
         <span class="min-w-0 truncate text-lg">{title ?? ''}</span>
-        {#if live}<span class="neoretro-border bg-red text-on-red rounded px-2 py-1 text-xs font-bold uppercase"
-            >Live</span
-          >{/if}
+        {#if live}<Badge color="red" class="uppercase">Live</Badge>{/if}
         {#if showYoutubeLink && youtubeUrl}
-          <a
+          <Button
             href={youtubeUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Open video on YouTube"
-            class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus ml-auto inline-flex size-9 items-center justify-center rounded"
-            data-color={linkColor}><ExternalLink class="size-4" /></a
+            size="icon"
+            color={linkColor}
+            class="ml-auto"
           >
+            <ExternalLink />
+          </Button>
         {/if}
       </header>
 
@@ -568,14 +613,14 @@
             {/key}
             <media-time-slider
               class="group relative mx-0 flex h-20 w-full cursor-pointer touch-none items-center justify-center outline-none select-none"
-              aria-label="Seek audio"
+              label="Seek audio"
             >
               <div
                 class="pointer-events-none absolute inset-x-0 top-1/2 flex h-14 -translate-y-1/2 items-center gap-0"
                 aria-hidden="true"
               >
                 {#each bars as height, index (index)}<div
-                    class="bg-foreground min-w-0 flex-1 rounded-xs"
+                    class="bg-foreground min-w-0 flex-1 rounded"
                     style="height: {height}%"
                   ></div>{/each}
               </div>
@@ -585,39 +630,39 @@
                 aria-hidden="true"
               >
                 {#each bars as height, index (index)}<div
-                    class="neoretro-clr min-w-0 flex-1 rounded-xs"
+                    class="neoretro-clr min-w-0 flex-1 rounded"
                     data-color={waveformColor}
                     style="height: {height}%"
                   ></div>{/each}
               </div>
               <media-slider-thumb
-                class="media-audio-playhead neoretro-border neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 h-16 w-1.5 -translate-1/2 rounded"
+                class={[
+                  'neoretro-border neoretro-shadow neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 h-16 w-1.5 -translate-1/2 rounded',
+                  thumbFocus,
+                ]}
                 data-color={waveformColor}
-                aria-hidden="true"
               ></media-slider-thumb>
               {#if showSliderValue}<media-slider-preview
                   class="neoretro-border neoretro-shadow bg-background text-foreground absolute bottom-full mb-4 rounded px-2 py-1 text-xs"
-                  ><media-slider-value type="pointer"></media-slider-value></media-slider-preview
-                >{/if}
+                >
+                  <media-slider-value type="pointer"></media-slider-value>
+                </media-slider-preview>{/if}
             </media-time-slider>
           {:else if !loaded}
-            <button
-              type="button"
-              class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus relative z-10 rounded px-4 py-2 font-bold"
-              data-color={actionButtonColor}
-              onclick={() => requestLoad(true)}>Load audio</button
-            >
+            <div class="relative z-10">
+              <Button color={actionButtonColor} onclick={() => requestLoad(true)}>Load audio</Button>
+            </div>
             <div
               class="absolute inset-x-8 top-1/2 flex h-14 -translate-y-1/2 items-center justify-between gap-0.75"
               aria-hidden="true"
             >
               {#each bars as height, index (index)}<div
-                  class="bg-foreground flex-1 rounded-xs"
+                  class="bg-foreground flex-1 rounded"
                   style="height: {height}%"
                 ></div>{/each}
             </div>
           {:else}
-            <p class="text-sm font-bold text-white">Loading audio adapter…</p>
+            <p class="text-on-black text-sm font-bold">Loading audio adapter…</p>
           {/if}
         </div>
       {:else}
@@ -653,14 +698,11 @@
                 loading={posterLoad === 'eager' ? 'eager' : 'lazy'}
                 class="absolute inset-0 size-full object-cover"
               />{/if}
-            <button
-              type="button"
-              class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus absolute z-10 inline-flex items-center gap-2 rounded px-4 py-2 font-bold"
-              data-color={actionButtonColor}
-              onclick={() => requestLoad(true)}><Play class="size-5" /> Load video</button
-            >
+            <div class="absolute z-10">
+              <Button color={actionButtonColor} onclick={() => requestLoad(true)}><Play /> Load video</Button>
+            </div>
           {:else}
-            <p class="text-sm font-bold text-white">Loading video adapter…</p>
+            <p class="text-on-black text-sm font-bold">Loading video adapter…</p>
           {/if}
         </div>
       {/if}
@@ -675,36 +717,29 @@
       {/if}
 
       {#if loaded && (errorState?.error || adapterFailure)}
-        <div
-          class="neoretro-border neoretro-shadow bg-background text-foreground absolute inset-x-4 top-1/2 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] -translate-y-1/2 rounded p-4"
-          role="alert"
-        >
-          <h2 class="font-bold">Playback failed</h2>
-          <p class="mt-1 max-w-md text-sm">
-            {adapterFailure || failureMessage(errorState?.error?.code, errorState?.error?.message)}
-          </p>
-          <div class="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              class="neoretro-border neoretro-shadow neoretro-clr hover:neoretro-hover focus-visible:neoretro-focus rounded px-3 py-2 font-bold"
-              data-color={actionButtonColor}
-              onclick={retry}>Try again</button
-            >
-            {#if sourceIndex < sources.length - 1}<button
-                type="button"
-                class="neoretro-border neoretro-shadow bg-background hover:neoretro-hover focus-visible:neoretro-focus rounded px-3 py-2 font-bold"
-                data-color={actionButtonColor}
-                onclick={() => (sourceIndex += 1)}>Try next source</button
-              >{/if}
-          </div>
+        <div class="absolute inset-x-4 top-1/2 z-30 mx-auto w-fit max-w-[calc(100%-2rem)] -translate-y-1/2">
+          <Alert.Root color="red">
+            <Alert.Title>Playback failed</Alert.Title>
+            <Alert.Description>
+              <p class="max-w-md">
+                {adapterFailure || failureMessage(errorState?.error?.code, errorState?.error?.message)}
+              </p>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <Button color={actionButtonColor} onclick={retry}>Try again</Button>
+                {#if sourceIndex < sources.length - 1}
+                  <Button color={actionButtonColor} onclick={() => (sourceIndex += 1)}>Try next source</Button>
+                {/if}
+              </div>
+            </Alert.Description>
+          </Alert.Root>
         </div>
       {/if}
 
-      <footer class="neoretro-border-t flex w-full flex-col gap-2 bg-black px-4 py-3 text-white">
+      <footer class="neoretro-border-t text-on-black flex w-full flex-col gap-2 bg-black px-4 py-3">
         {#if viewType === 'video' && !live && loaded}
           <media-time-slider
             class="group relative mx-0 flex w-full cursor-pointer touch-none items-center py-2 outline-none select-none"
-            aria-label="Seek video"
+            label="Seek video"
           >
             <div
               class="media-control-track-shadow neoretro-shadow pointer-events-none absolute top-1/2 left-0 z-0 w-full -translate-y-1/2 rounded"
@@ -716,21 +751,22 @@
             ></div>
             <media-slider-track
               class="neoretro-border bg-background relative z-10 block h-3 w-full overflow-hidden rounded"
-              ><media-slider-buffer class="neoretro-clr absolute inset-y-0 left-0" data-color={seekButtonColor}
+            >
+              <media-slider-buffer class="bg-bright-black absolute inset-y-0 left-0"
               ></media-slider-buffer><media-slider-fill
                 class="neoretro-clr absolute inset-y-0 left-0"
                 data-color={seekButtonColor}
-              ></media-slider-fill></media-slider-track
-            >
+              ></media-slider-fill>
+            </media-slider-track>
             <media-slider-thumb
-              class="neoretro-border neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 size-5 -translate-y-1/2 rounded"
+              class={[
+                'neoretro-border neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 size-5 -translate-y-1/2 rounded',
+                thumbFocus,
+              ]}
               data-color={seekButtonColor}
             ></media-slider-thumb>
             {#if thumbnails || showSliderValue}
-              <div
-                class="media-video-scrub-preview"
-                class:media-video-scrub-preview-with-thumbnail={Boolean(thumbnails)}
-              >
+              <div class={['media-video-scrub-preview', thumbnails && 'media-video-scrub-preview-with-thumbnail']}>
                 {#if thumbnails}<media-slider-thumbnail
                     class="neoretro-border neoretro-shadow block aspect-video w-32 overflow-hidden rounded bg-black"
                   ></media-slider-thumbnail>{/if}
@@ -750,44 +786,51 @@
           <div class="flex flex-wrap items-center gap-2">
             {#if !live}<media-seek-button
                 seconds={-seekStep}
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
+                class={controlClass}
+                data-pressable
                 data-color={seekButtonColor}
-                aria-label={`Rewind ${seekStep} seconds`}><Rewind class="size-4" /></media-seek-button
-              >{/if}
-            {#if loaded}<media-play-button
-                class="neoretro-border neoretro-shadow neoretro-clr hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
-                data-color={playButtonColor}
-                >{#if playback?.paused}<Play class="size-4" />{:else}<Pause class="size-4" />{/if}</media-play-button
-              >{:else}<button
-                type="button"
-                class="neoretro-border neoretro-shadow neoretro-clr hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
-                data-color={playButtonColor}
+                label={`Rewind ${seekStep} seconds`}
+              >
+                <Rewind class="size-4" />
+              </media-seek-button>{/if}
+            {#if loaded}<media-play-button class={controlClass} data-pressable data-color={playButtonColor}>
+                {#if playback?.paused}<Play class="size-4" />{:else}<Pause class="size-4" />{/if}
+              </media-play-button>{:else}<Button
+                size="icon"
+                color={playButtonColor}
                 aria-label="Load and play"
-                onclick={togglePlayback}><Play class="size-4" /></button
-              >{/if}
-            {#if live}<button
-                type="button"
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
+                onclick={togglePlayback}
+              >
+                <Play />
+              </Button>{/if}
+            {#if live}<Button
+                size="icon"
+                color={controlButtonColor}
                 aria-label="Restart live stream"
                 title="Restart live stream"
-                data-color={controlButtonColor}
-                onclick={restartLive}><RotateCcw class="size-4" /></button
-              >{/if}
+                onclick={restartLive}
+              >
+                <RotateCcw />
+              </Button>{/if}
             {#if !live}<media-seek-button
                 seconds={seekStep}
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
+                class={controlClass}
+                data-pressable
                 data-color={seekButtonColor}
-                aria-label={`Seek forward ${seekStep} seconds`}><FastForward class="size-4" /></media-seek-button
-              >{/if}
-            <span class="min-w-24 text-xs font-bold sm:text-sm">{formatTime(start + current)} / {formatTime(end)}</span>
+                label={`Seek forward ${seekStep} seconds`}
+              >
+                <FastForward class="size-4" />
+              </media-seek-button>{/if}
+            <span class="min-w-24 text-xs font-bold sm:text-sm">
+              {formatTime(start + current)}{#if !live}&nbsp;/ {formatTime(end)}{/if}
+            </span>
           </div>
 
           <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
             <media-volume-slider
-              class="group relative mr-2 flex h-8 w-24 shrink-0 cursor-pointer touch-none items-center outline-none select-none"
+              class="group relative mr-2 flex h-10 w-24 shrink-0 cursor-pointer touch-none items-center outline-none select-none"
               thumb-alignment="edge"
-              aria-label="Volume"
-              onwheel={setVolumeFromWheel}
+              label="Volume"
             >
               <div
                 class="media-control-track-shadow neoretro-shadow pointer-events-none absolute top-1/2 left-0 z-0 w-full -translate-y-1/2 rounded"
@@ -799,25 +842,34 @@
               ></div>
               <media-slider-track
                 class="neoretro-border bg-background relative z-10 block h-3 w-full overflow-hidden rounded"
-                ><media-slider-fill class="neoretro-clr absolute inset-y-0 left-0" data-color={controlButtonColor}
-                ></media-slider-fill></media-slider-track
-              ><media-slider-thumb
-                class="neoretro-border neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 size-4 -translate-1/2 rounded"
+              >
+                <media-slider-fill class="neoretro-clr absolute inset-y-0 left-0" data-color={controlButtonColor}
+                ></media-slider-fill>
+              </media-slider-track><media-slider-thumb
+                class={[
+                  'neoretro-border neoretro-clr absolute top-1/2 left-(--media-slider-fill) z-20 size-4 -translate-1/2 rounded',
+                  thumbFocus,
+                ]}
                 data-color={controlButtonColor}
-              ></media-slider-thumb></media-volume-slider
-            >
+              ></media-slider-thumb>
+            </media-volume-slider>
             <media-mute-button
-              class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
+              class={controlClass}
+              data-pressable
               data-color={controlButtonColor}
               onwheel={setVolumeFromWheel}
-              >{#if volume?.muted}<VolumeX class="size-4" />{:else}<Volume2 class="size-4" />{/if}</media-mute-button
             >
+              {#if volume?.muted}<VolumeX class="size-4" />{:else}<Volume2 class="size-4" />{/if}
+            </media-mute-button>
             <details bind:this={settingsMenu} class="relative">
               <summary
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 cursor-pointer list-none items-center justify-center rounded"
+                class={[controlClass, 'list-none']}
+                data-pressable
                 data-color={controlButtonColor}
-                aria-label="Playback settings"><Settings class="size-4" /></summary
+                aria-label="Playback settings"
               >
+                <Settings class="size-4" />
+              </summary>
               <div
                 class="neoretro-border neoretro-shadow bg-background text-foreground absolute right-0 bottom-full z-40 mb-2 grid min-w-56 gap-3 rounded p-3"
               >
@@ -829,23 +881,24 @@
                     value={String(rate?.playbackRate ?? saved.playbackRate)}
                     onValueChange={(value) => rate?.setPlaybackRate(Number(value))}
                   >
-                    <Select.Trigger class="h-9 text-xs">{rate?.playbackRate ?? saved.playbackRate}×</Select.Trigger>
+                    <Select.Trigger>{rate?.playbackRate ?? saved.playbackRate}×</Select.Trigger>
                     <Select.Content color={selectorColor}>
                       {#each speeds as speed (speed)}<Select.Item value={String(speed)}>{speed}×</Select.Item>{/each}
                     </Select.Content>
                   </Select.Root>
                 </div>
                 {#if quality?.videoRenditionList.length}
+                  {const picked = $derived(quality.videoRenditionList.find((item) => item.selected))}
                   <div class="grid gap-1 text-xs font-bold">
                     <span>Quality</span>
                     <Select.Root
                       type="single"
                       color={selectorColor}
-                      value={quality.activeVideoRendition?.id ?? 'auto'}
+                      value={picked?.id ?? 'auto'}
                       onValueChange={(value) => quality?.selectVideoRendition(value)}
                     >
-                      <Select.Trigger class="h-9 text-xs">
-                        {quality.activeVideoRendition?.height ? `${quality.activeVideoRendition.height}p` : 'Auto'}
+                      <Select.Trigger>
+                        {picked?.height ? `${picked.height}p` : 'Auto'}
                       </Select.Trigger>
                       <Select.Content color={selectorColor}>
                         <Select.Item value="auto">Auto</Select.Item>
@@ -865,14 +918,14 @@
                       value={audio.audioTrackList.find((item) => item.enabled)?.id ?? ''}
                       onValueChange={(value) => audio?.selectAudioTrack(value)}
                     >
-                      <Select.Trigger class="h-9 text-xs">
+                      <Select.Trigger>
                         {audio.audioTrackList.find((item) => item.enabled)?.label || 'Audio'}
                       </Select.Trigger>
                       <Select.Content color={selectorColor}>
                         {#each audio.audioTrackList as track (track.id ?? track.label ?? track.language)}
-                          {#if track.id}<Select.Item value={track.id}
-                              >{track.label || track.language || 'Audio'}</Select.Item
-                            >{/if}
+                          {#if track.id}<Select.Item value={track.id}>
+                              {track.label || track.language || 'Audio'}
+                            </Select.Item>{/if}
                         {/each}
                       </Select.Content>
                     </Select.Root>
@@ -885,17 +938,17 @@
                       type="single"
                       color={selectorColor}
                       value={text.textTrackList.find((item) => item.mode === 'showing')?.id ?? 'off'}
-                      onValueChange={(value) => text?.selectSubtitlesTrack(value === 'off' ? 'off' : value)}
+                      onValueChange={(value) => text?.selectSubtitlesTrack(value === 'off' ? null : value)}
                     >
-                      <Select.Trigger class="h-9 text-xs">
+                      <Select.Trigger>
                         {text.textTrackList.find((item) => item.mode === 'showing')?.label ?? 'Off'}
                       </Select.Trigger>
                       <Select.Content color={selectorColor}>
                         <Select.Item value="off">Off</Select.Item>
                         {#each text.textTrackList.filter((item) => item.kind === 'captions' || item.kind === 'subtitles') as track (track.id ?? track.label ?? track.language)}
-                          {#if track.id}<Select.Item value={track.id}
-                              >{track.label || track.language || 'Captions'}</Select.Item
-                            >{/if}
+                          {#if track.id}<Select.Item value={track.id}>
+                              {track.label || track.language || 'Captions'}
+                            </Select.Item>{/if}
                         {/each}
                       </Select.Content>
                     </Select.Root>
@@ -904,22 +957,16 @@
               </div>
             </details>
             {#if viewType === 'video'}
-              <media-pip-button
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
-                data-color={controlButtonColor}
-                aria-label="Picture in picture"><PictureInPicture2 class="size-4" /></media-pip-button
-              >
-              <media-fullscreen-button
-                class="neoretro-border neoretro-shadow bg-background text-foreground hover:neoretro-hover focus-visible:neoretro-focus inline-flex size-9 items-center justify-center rounded"
-                data-color={controlButtonColor}
-                >{#if fullscreen?.isFullscreen}<Minimize class="size-4" />{:else}<Maximize
-                    class="size-4"
-                  />{/if}</media-fullscreen-button
-              >
+              <media-pip-button class={controlClass} data-pressable data-color={controlButtonColor}>
+                <PictureInPicture2 class="size-4" />
+              </media-pip-button>
+              <media-fullscreen-button class={controlClass} data-pressable data-color={controlButtonColor}>
+                {#if fullscreen?.isFullscreen}<Minimize class="size-4" />{:else}<Maximize class="size-4" />{/if}
+              </media-fullscreen-button>
             {/if}
           </div>
         </div>
-        {#if actionError}<p class="text-yellow text-sm font-bold" role="status">{actionError}</p>{/if}
+        {#if actionError}<p class="text-on-black text-sm font-bold" role="status">{actionError}</p>{/if}
       </footer>
     </media-container>
   </svelte:element>

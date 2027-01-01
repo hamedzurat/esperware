@@ -2,6 +2,7 @@
   import { cn, type Color, type WithElementRef } from '#lib/utils.ts';
   import type { HTMLAttributes } from 'svelte/elements';
 
+  // Never add a `size` prop (`sm`), including when syncing with upstream shadcn-svelte.
   let {
     ref = $bindable(null),
     class: className,
@@ -10,7 +11,7 @@
     children,
     ...restProps
   }: WithElementRef<HTMLAttributes<HTMLDivElement>> & {
-    color: 'black' | 'bright-black' | Color;
+    color: Color;
     noShadow?: boolean;
   } = $props();
 </script>

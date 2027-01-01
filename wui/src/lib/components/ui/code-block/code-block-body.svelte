@@ -88,7 +88,10 @@
     if (token.color) styles.push(`color:${token.color}`);
     if ((token.fontStyle ?? 0) & 1) styles.push('font-style:italic');
     if ((token.fontStyle ?? 0) & 2) styles.push('font-weight:700');
-    if ((token.fontStyle ?? 0) & 4) styles.push('text-decoration:underline');
+    const decorations = [];
+    if ((token.fontStyle ?? 0) & 4) decorations.push('underline');
+    if ((token.fontStyle ?? 0) & 8) decorations.push('line-through');
+    if (decorations.length) styles.push(`text-decoration:${decorations.join(' ')}`);
     return styles.join(';');
   }
 
@@ -131,18 +134,20 @@
         class={cn(
           '-mx-4 flex min-h-6 px-4 whitespace-pre',
           wrap && 'whitespace-pre-wrap',
-          lineIsHighlighted(line) && 'border-l-4 border-current bg-current/10 pl-3',
+          lineIsHighlighted(line) && 'border-l-4 border-current pl-3',
         )}
         data-highlighted={lineIsHighlighted(line) || undefined}
       >
         {#if numbered}
           <span class="w-10 shrink-0 pr-4 text-right tabular-nums select-none">{line.lineNumber}</span>
         {/if}
-        <span class="min-w-0 flex-1"
-          >{#if line.tokens.length === 0}&nbsp;{/if}{#each line.tokens as token, index (index)}{#if token.content}<span
-                style={tokenStyle(token)}>{token.content}</span
-              >{/if}{/each}</span
-        >
+        <span class="min-w-0 flex-1">
+          {#if line.tokens.length === 0}&nbsp;{/if}{#each line.tokens as token, index (index)}{#if token.content}<span
+                style={tokenStyle(token)}
+              >
+                {token.content}
+              </span>{/if}{/each}
+        </span>
       </div>
     {/each}
   </div>

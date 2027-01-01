@@ -16,7 +16,7 @@
 </script>
 
 {#snippet Fallback()}
-  <ChevronLeftIcon class="size-4" />
+  <ChevronLeftIcon class="size-5" />
 {/snippet}
 
 <RangeCalendarPrimitive.PrevButton
@@ -25,7 +25,7 @@
   data-color={getColors().navColor}
   class={cn(
     buttonVariants({ size: 'icon', noShadow: false }),
-    'size-(--cell-size) p-0 select-none rtl:rotate-180',
+    'size-(--cell-size) p-0 select-none rtl:rotate-180 [&_svg]:size-5',
     className,
   )}
   children={children || Fallback}

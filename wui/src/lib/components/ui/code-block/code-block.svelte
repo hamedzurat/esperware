@@ -22,7 +22,7 @@
     effectiveLineLimit,
     hasTruncatedLines,
     initialViewMode,
-    isClickToExpand,
+    overflowsPreview,
     showBodyContent,
     toggleHeaderCollapse,
     type ViewMode,
@@ -90,10 +90,14 @@
     actions?: Snippet;
   } = $props();
 
-  const themes = $derived(shiki?.themes ?? themesProp ?? []);
+  const listedThemes = $derived(shiki?.themes ?? themesProp ?? []);
   const langs = $derived(shiki?.langs ?? langsProp ?? []);
   const resolvedLightTheme = $derived(lightTheme ?? shiki?.lightTheme);
   const resolvedDarkTheme = $derived(darkTheme ?? shiki?.darkTheme);
+  // Themes named by a prop are loaded too, so they are never swapped for a listed one.
+  const themes = $derived(
+    [...listedThemes, theme, resolvedLightTheme, resolvedDarkTheme].filter((name): name is string => !!name),
+  );
   const showDownload = $derived(download !== undefined && download !== false);
   const downloadFilename = $derived(typeof download === 'string' ? download : title || `code.${lang || 'txt'}`);
   const variants = $derived(variantInputs.map(normalizeVariant));
@@ -106,6 +110,7 @@
   let hasExpanded = $state(false);
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let htmlText = $state('');
 
   const activeMode = $derived.by((): 'light' | 'dark' => {
     const derived = mode.current;
@@ -138,7 +143,9 @@
   const themeKey = $derived(`${activeMode}:${resolvedTheme}`);
   const activeVariantLabel = $derived(activeVariant?.label ?? 'Variant');
   const languageLabel = $derived(!title ? lang : undefined);
-  const totalLines = $derived(activeCode ? activeCode.split('\n').length : 0);
+  // Source for copy, download and line counting. Falls back to the text of `html`.
+  const plainText = $derived(activeCode || htmlText);
+  const totalLines = $derived(plainText ? plainText.split('\n').length : 0);
   const lineLimit = $derived(effectiveLineLimit(viewMode, lines));
   const truncated = $derived(hasTruncatedLines(viewMode, lines, totalLines));
   const bodyVisible = $derived(showBodyContent(viewMode, hasContent));
@@ -148,7 +155,10 @@
   const visibleBodyHeight = $derived(
     maxHeight ? Math.min(Number.parseFloat(maxHeight), naturalBodyHeight) : naturalBodyHeight,
   );
-  const clickToExpand = $derived(isClickToExpand(viewMode));
+  const overflows = $derived(overflowsPreview(lines, totalLines));
+  const clickToExpand = $derived(viewMode === 'hidden' || truncated);
+  // A preview that already shows every line counts as expanded.
+  const expanded = $derived(viewMode === 'full' || (viewMode === 'lines' && (hasExpanded || !overflows)));
   const codePreClass = $derived(cn('m-0 p-4 leading-6', !wrap && 'min-w-max', wrap && 'break-all whitespace-pre-wrap'));
 
   $effect(() => {
@@ -174,6 +184,16 @@
     };
   });
 
+  // DOMParser is browser-only and does not run scripts or load resources.
+  $effect(() => {
+    const parsed = preHighlightedHtml
+      ? new DOMParser().parseFromString(preHighlightedHtml, 'text/html').body.textContent
+      : '';
+    htmlText = parsed?.replace(/\n$/, '') ?? '';
+  });
+
+  $effect(() => () => clearTimeout(copyTimer));
+
   function normalizeVariant(input: CodeBlockVariant): Variant {
     return { value: input.value, label: input.label ?? input.value, code: input.code };
   }
@@ -197,7 +217,7 @@
 
   function toggleCollapse() {
     if (viewMode === 'full') hasExpanded = true;
-    const nextViewMode = toggleHeaderCollapse(viewMode, lines, hasExpanded);
+    const nextViewMode = toggleHeaderCollapse(viewMode, overflows, hasExpanded);
     if (nextViewMode === 'full') hasExpanded = true;
     viewMode = nextViewMode;
   }
@@ -205,6 +225,16 @@
   function handleBlockClick(event: MouseEvent) {
     if (!clickToExpand) return;
     if ((event.target as HTMLElement).closest('button, a, [role="menu"]')) return;
+    expandToFull();
+  }
+
+  // Without a header there is no toggle button, so the block itself has to take the keyboard.
+  const keyboardExpand = $derived(!showHeader && clickToExpand);
+
+  function handleBlockKeydown(event: KeyboardEvent) {
+    if (!keyboardExpand || event.target !== event.currentTarget) return;
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
     expandToFull();
   }
 
@@ -231,9 +261,9 @@
   });
 
   async function handleCopy() {
-    if (!navigator.clipboard || !activeCode) return;
+    if (!navigator.clipboard || !plainText) return;
     try {
-      await navigator.clipboard.writeText(activeCode);
+      await navigator.clipboard.writeText(plainText);
       copied = true;
       if (copyTimer) clearTimeout(copyTimer);
       copyTimer = setTimeout(() => {
@@ -245,8 +275,8 @@
   }
 
   function handleDownload() {
-    if (!activeCode) return;
-    const blob = new Blob([activeCode], { type: 'text/plain' });
+    if (!plainText) return;
+    const blob = new Blob([plainText], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -303,17 +333,22 @@
   />
 {/snippet}
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (focusable only for keyboard handling) -->
 <div
   bind:this={ref}
   data-slot="code-block"
   class={cn(
     'neoretro-shadow neoretro-border bg-background text-foreground overflow-hidden rounded',
     clickToExpand && 'cursor-pointer',
+    keyboardExpand && 'neoretro-focus',
     className,
   )}
   aria-expanded={collapseToggle ? viewMode !== 'hidden' : undefined}
   aria-label={truncated ? `Show ${totalLines - lineLimit!} more lines` : undefined}
   onclick={handleBlockClick}
+  onkeydown={handleBlockKeydown}
+  role={keyboardExpand ? 'button' : undefined}
+  tabindex={keyboardExpand ? 0 : undefined}
   {...restProps}
 >
   {#if showHeader}
@@ -336,7 +371,7 @@
         {:else if !hasContent}
           <Badge {color} class="text-xs font-black uppercase">No code to display</Badge>
         {:else if title}
-          <span class="min-w-0 truncate text-sm font-black">{title}</span>
+          <span class="min-w-0 truncate text-sm font-bold">{title}</span>
         {:else if languageLabel}
           <Badge {color} class="text-xs font-black uppercase">
             {languageLabel}
@@ -344,14 +379,17 @@
         {/if}
       </div>
 
+      <!-- Header controls are 32px on purpose (not 40px), so they sit inside the header with space around them. -->
       <div class="ml-auto flex shrink-0 items-center gap-1.5">
         {#if hasVariants}
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
-              <Button {color} size="sm" class="h-8 px-2 text-xs">
-                {activeVariantLabel}
-                <ChevronDownIcon class="size-3.5" />
-              </Button>
+              {#snippet child({ props })}
+                <Button {...props} {color} size="sm" class="h-8 px-2 text-xs">
+                  {activeVariantLabel}
+                  <ChevronDownIcon class="size-3.5" />
+                </Button>
+              {/snippet}
             </DropdownMenu.Trigger>
             <DropdownMenu.Content {color} align="end" class="min-w-36">
               <DropdownMenu.RadioGroup value={activeValue} onValueChange={(value) => selectVariant(value)}>
@@ -372,24 +410,24 @@
             {color}
             size="icon-sm"
             onclick={toggleCollapse}
-            aria-label={viewMode === 'full' || (viewMode === 'lines' && hasExpanded) ? 'Collapse code' : 'Expand code'}
+            aria-label={expanded ? 'Collapse code' : 'Expand code'}
           >
             <ChevronDownIcon
               class={cn(
                 'pointer-events-none size-4 shrink-0 transition-transform duration-200',
-                (viewMode === 'full' || (viewMode === 'lines' && hasExpanded)) && 'rotate-180',
+                expanded && 'rotate-180',
               )}
             />
           </Button>
         {/if}
 
-        {#if showDownload}
+        {#if showDownload && plainText}
           <Button {color} size="icon-sm" onclick={handleDownload} aria-label="Download code">
             <DownloadIcon class="size-4" />
           </Button>
         {/if}
 
-        {#if copy}
+        {#if copy && plainText}
           <Button {color} size="icon-sm" onclick={handleCopy} aria-label={copied ? 'Copied' : 'Copy code'}>
             {#if copied}
               <CheckIcon class="size-4" />
@@ -417,16 +455,8 @@
           style:tab-size={tabSize}
         >
           {#if preHighlightedHtml}
-            {#if truncated}
-              {@render limitedBody(preHtml)}
-            {:else}
-              <pre class={codePreClass}>
-                <code>
-                  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-                  {@html preHighlightedHtml}
-                </code>
-              </pre>
-            {/if}
+            <!-- Always measured: the line count of `html` cannot size the body. -->
+            {@render limitedBody(preHtml)}
           {:else if activeCode && normalizedLang && resolvedTheme}
             {#key themeKey}
               {@render limitedBody(highlightedCode)}
@@ -449,12 +479,9 @@
 </div>
 
 {#snippet preHtml()}
-  <pre class={codePreClass}>
-    <code>
-      <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-      {@html preHighlightedHtml}
-    </code>
-  </pre>
+  <!-- One line: whitespace inside <pre> is rendered. -->
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+  <pre class={codePreClass}><code>{@html preHighlightedHtml}</code></pre>
 {/snippet}
 
 {#snippet plainBody()}

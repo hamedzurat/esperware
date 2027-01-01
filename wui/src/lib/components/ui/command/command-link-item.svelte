@@ -13,7 +13,7 @@
   data-slot="command-item"
   data-hover-color={getColor()}
   class={cn(
-    "neoretro-focus neoretro-hover neoretro-link data-[disabled=true]:neoretro-disable relative flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm select-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+    "neoretro-focus neoretro-hover neoretro-link data-disabled:neoretro-disable relative flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm select-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
     className,
   )}
   {...restProps}

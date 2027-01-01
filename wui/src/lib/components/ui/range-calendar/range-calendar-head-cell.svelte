@@ -7,6 +7,6 @@
 
 <RangeCalendarPrimitive.HeadCell
   bind:ref
-  class={cn('flex size-(--cell-size) w-full items-center justify-center p-0', className)}
+  class={cn('flex size-(--cell-size) w-full min-w-0 items-center justify-center truncate p-0', className)}
   {...restProps}
 />

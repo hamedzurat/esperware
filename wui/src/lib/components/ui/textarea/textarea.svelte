@@ -21,7 +21,7 @@
   data-slot={dataSlot}
   data-color={color}
   class={cn(
-    'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable neoretro-invalid flex min-h-20 w-full rounded p-2 text-sm placeholder:text-current/50',
+    'peer neoretro-border focus-visible:neoretro-focus disabled:neoretro-disable aria-invalid:border-red neoretro-invalid flex min-h-20 w-full rounded px-3 py-2 text-sm placeholder:text-current/50',
     color ? 'neoretro-clr' : 'bg-background text-foreground selection:bg-foreground selection:text-background',
     !noShadow && 'neoretro-shadow',
     className,

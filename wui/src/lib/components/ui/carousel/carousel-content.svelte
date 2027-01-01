@@ -1,6 +1,7 @@
 <script lang="ts">
   import { cn, type WithElementRef } from '#lib/utils.ts';
   import emblaCarouselSvelte from 'embla-carousel-svelte';
+  import { fromAction } from 'svelte/attachments';
   import type { HTMLAttributes } from 'svelte/elements';
 
   import { getEmblaContext } from './context.ts';
@@ -18,20 +19,26 @@
 <div
   data-slot="carousel-content"
   class="w-full overflow-hidden"
-  use:emblaCarouselSvelte={{
+  {@attach fromAction(emblaCarouselSvelte, () => ({
     options: {
       container: '[data-embla-container]',
       slides: '[data-embla-slide]',
       ...emblaCtx.options,
-      axis: emblaCtx.orientation === 'horizontal' ? 'x' : 'y',
+      axis: emblaCtx.orientation === 'horizontal' ? ('x' as const) : ('y' as const),
     },
     plugins: emblaCtx.plugins,
-  }}
-  onemblaInit={emblaCtx.onInit}
+  }))}
+  {...{ onemblaInit: emblaCtx.onInit }}
 >
   <div
     bind:this={ref}
-    class={cn('flex flex-1', emblaCtx.orientation === 'horizontal' ? '-ml-4' : '-mt-4 flex-col', className)}
+    class={cn(
+      'flex flex-1',
+      emblaCtx.orientation === 'horizontal'
+        ? '-ml-4 touch-pan-y touch-pinch-zoom'
+        : '-mt-4 touch-pan-x touch-pinch-zoom flex-col',
+      className,
+    )}
     data-embla-container=""
     {...restProps}
   >
